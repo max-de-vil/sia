@@ -16,6 +16,12 @@ import { Route as AlumnoRouteImport } from './routes/alumno'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as ActivarCuentaRouteImport } from './routes/activar-cuenta'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AlumnoIndexRouteImport } from './routes/alumno.index'
+import { Route as AlumnoPerfilRouteImport } from './routes/alumno.perfil'
+import { Route as AlumnoMateriasRouteImport } from './routes/alumno.materias'
+import { Route as AlumnoHistorialRouteImport } from './routes/alumno.historial'
+import { Route as AlumnoCredencialRouteImport } from './routes/alumno.credencial'
+import { Route as AlumnoCalendarioRouteImport } from './routes/alumno.calendario'
 
 const RecuperarRoute = RecuperarRouteImport.update({
   id: '/recuperar',
@@ -52,34 +58,81 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AlumnoIndexRoute = AlumnoIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AlumnoRoute,
+} as any)
+const AlumnoPerfilRoute = AlumnoPerfilRouteImport.update({
+  id: '/perfil',
+  path: '/perfil',
+  getParentRoute: () => AlumnoRoute,
+} as any)
+const AlumnoMateriasRoute = AlumnoMateriasRouteImport.update({
+  id: '/materias',
+  path: '/materias',
+  getParentRoute: () => AlumnoRoute,
+} as any)
+const AlumnoHistorialRoute = AlumnoHistorialRouteImport.update({
+  id: '/historial',
+  path: '/historial',
+  getParentRoute: () => AlumnoRoute,
+} as any)
+const AlumnoCredencialRoute = AlumnoCredencialRouteImport.update({
+  id: '/credencial',
+  path: '/credencial',
+  getParentRoute: () => AlumnoRoute,
+} as any)
+const AlumnoCalendarioRoute = AlumnoCalendarioRouteImport.update({
+  id: '/calendario',
+  path: '/calendario',
+  getParentRoute: () => AlumnoRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/activar-cuenta': typeof ActivarCuentaRoute
   '/admin': typeof AdminRoute
-  '/alumno': typeof AlumnoRoute
+  '/alumno': typeof AlumnoRouteWithChildren
   '/login': typeof LoginRoute
   '/profesor': typeof ProfesorRoute
   '/recuperar': typeof RecuperarRoute
+  '/alumno/calendario': typeof AlumnoCalendarioRoute
+  '/alumno/credencial': typeof AlumnoCredencialRoute
+  '/alumno/historial': typeof AlumnoHistorialRoute
+  '/alumno/materias': typeof AlumnoMateriasRoute
+  '/alumno/perfil': typeof AlumnoPerfilRoute
+  '/alumno/': typeof AlumnoIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/activar-cuenta': typeof ActivarCuentaRoute
   '/admin': typeof AdminRoute
-  '/alumno': typeof AlumnoRoute
   '/login': typeof LoginRoute
   '/profesor': typeof ProfesorRoute
   '/recuperar': typeof RecuperarRoute
+  '/alumno/calendario': typeof AlumnoCalendarioRoute
+  '/alumno/credencial': typeof AlumnoCredencialRoute
+  '/alumno/historial': typeof AlumnoHistorialRoute
+  '/alumno/materias': typeof AlumnoMateriasRoute
+  '/alumno/perfil': typeof AlumnoPerfilRoute
+  '/alumno': typeof AlumnoIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/activar-cuenta': typeof ActivarCuentaRoute
   '/admin': typeof AdminRoute
-  '/alumno': typeof AlumnoRoute
+  '/alumno': typeof AlumnoRouteWithChildren
   '/login': typeof LoginRoute
   '/profesor': typeof ProfesorRoute
   '/recuperar': typeof RecuperarRoute
+  '/alumno/calendario': typeof AlumnoCalendarioRoute
+  '/alumno/credencial': typeof AlumnoCredencialRoute
+  '/alumno/historial': typeof AlumnoHistorialRoute
+  '/alumno/materias': typeof AlumnoMateriasRoute
+  '/alumno/perfil': typeof AlumnoPerfilRoute
+  '/alumno/': typeof AlumnoIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -91,15 +144,26 @@ export interface FileRouteTypes {
     | '/login'
     | '/profesor'
     | '/recuperar'
+    | '/alumno/calendario'
+    | '/alumno/credencial'
+    | '/alumno/historial'
+    | '/alumno/materias'
+    | '/alumno/perfil'
+    | '/alumno/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/activar-cuenta'
     | '/admin'
-    | '/alumno'
     | '/login'
     | '/profesor'
     | '/recuperar'
+    | '/alumno/calendario'
+    | '/alumno/credencial'
+    | '/alumno/historial'
+    | '/alumno/materias'
+    | '/alumno/perfil'
+    | '/alumno'
   id:
     | '__root__'
     | '/'
@@ -109,13 +173,19 @@ export interface FileRouteTypes {
     | '/login'
     | '/profesor'
     | '/recuperar'
+    | '/alumno/calendario'
+    | '/alumno/credencial'
+    | '/alumno/historial'
+    | '/alumno/materias'
+    | '/alumno/perfil'
+    | '/alumno/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ActivarCuentaRoute: typeof ActivarCuentaRoute
   AdminRoute: typeof AdminRoute
-  AlumnoRoute: typeof AlumnoRoute
+  AlumnoRoute: typeof AlumnoRouteWithChildren
   LoginRoute: typeof LoginRoute
   ProfesorRoute: typeof ProfesorRoute
   RecuperarRoute: typeof RecuperarRoute
@@ -172,14 +242,77 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/alumno/': {
+      id: '/alumno/'
+      path: '/'
+      fullPath: '/alumno/'
+      preLoaderRoute: typeof AlumnoIndexRouteImport
+      parentRoute: typeof AlumnoRoute
+    }
+    '/alumno/perfil': {
+      id: '/alumno/perfil'
+      path: '/perfil'
+      fullPath: '/alumno/perfil'
+      preLoaderRoute: typeof AlumnoPerfilRouteImport
+      parentRoute: typeof AlumnoRoute
+    }
+    '/alumno/materias': {
+      id: '/alumno/materias'
+      path: '/materias'
+      fullPath: '/alumno/materias'
+      preLoaderRoute: typeof AlumnoMateriasRouteImport
+      parentRoute: typeof AlumnoRoute
+    }
+    '/alumno/historial': {
+      id: '/alumno/historial'
+      path: '/historial'
+      fullPath: '/alumno/historial'
+      preLoaderRoute: typeof AlumnoHistorialRouteImport
+      parentRoute: typeof AlumnoRoute
+    }
+    '/alumno/credencial': {
+      id: '/alumno/credencial'
+      path: '/credencial'
+      fullPath: '/alumno/credencial'
+      preLoaderRoute: typeof AlumnoCredencialRouteImport
+      parentRoute: typeof AlumnoRoute
+    }
+    '/alumno/calendario': {
+      id: '/alumno/calendario'
+      path: '/calendario'
+      fullPath: '/alumno/calendario'
+      preLoaderRoute: typeof AlumnoCalendarioRouteImport
+      parentRoute: typeof AlumnoRoute
+    }
   }
 }
+
+interface AlumnoRouteChildren {
+  AlumnoCalendarioRoute: typeof AlumnoCalendarioRoute
+  AlumnoCredencialRoute: typeof AlumnoCredencialRoute
+  AlumnoHistorialRoute: typeof AlumnoHistorialRoute
+  AlumnoMateriasRoute: typeof AlumnoMateriasRoute
+  AlumnoPerfilRoute: typeof AlumnoPerfilRoute
+  AlumnoIndexRoute: typeof AlumnoIndexRoute
+}
+
+const AlumnoRouteChildren: AlumnoRouteChildren = {
+  AlumnoCalendarioRoute: AlumnoCalendarioRoute,
+  AlumnoCredencialRoute: AlumnoCredencialRoute,
+  AlumnoHistorialRoute: AlumnoHistorialRoute,
+  AlumnoMateriasRoute: AlumnoMateriasRoute,
+  AlumnoPerfilRoute: AlumnoPerfilRoute,
+  AlumnoIndexRoute: AlumnoIndexRoute,
+}
+
+const AlumnoRouteWithChildren =
+  AlumnoRoute._addFileChildren(AlumnoRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ActivarCuentaRoute: ActivarCuentaRoute,
   AdminRoute: AdminRoute,
-  AlumnoRoute: AlumnoRoute,
+  AlumnoRoute: AlumnoRouteWithChildren,
   LoginRoute: LoginRoute,
   ProfesorRoute: ProfesorRoute,
   RecuperarRoute: RecuperarRoute,
@@ -187,13 +320,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
