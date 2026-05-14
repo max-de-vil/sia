@@ -16,12 +16,18 @@ import { Route as AlumnoRouteImport } from './routes/alumno'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as ActivarCuentaRouteImport } from './routes/activar-cuenta'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ProfesorIndexRouteImport } from './routes/profesor.index'
 import { Route as AlumnoIndexRouteImport } from './routes/alumno.index'
+import { Route as ProfesorManualRouteImport } from './routes/profesor.manual'
+import { Route as ProfesorGruposRouteImport } from './routes/profesor.grupos'
+import { Route as ProfesorClasesRouteImport } from './routes/profesor.clases'
+import { Route as ProfesorCalendarioRouteImport } from './routes/profesor.calendario'
 import { Route as AlumnoPerfilRouteImport } from './routes/alumno.perfil'
 import { Route as AlumnoMateriasRouteImport } from './routes/alumno.materias'
 import { Route as AlumnoHistorialRouteImport } from './routes/alumno.historial'
 import { Route as AlumnoCredencialRouteImport } from './routes/alumno.credencial'
 import { Route as AlumnoCalendarioRouteImport } from './routes/alumno.calendario'
+import { Route as ProfesorClaseClaveRouteImport } from './routes/profesor.clase.$clave'
 
 const RecuperarRoute = RecuperarRouteImport.update({
   id: '/recuperar',
@@ -58,10 +64,35 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProfesorIndexRoute = ProfesorIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ProfesorRoute,
+} as any)
 const AlumnoIndexRoute = AlumnoIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AlumnoRoute,
+} as any)
+const ProfesorManualRoute = ProfesorManualRouteImport.update({
+  id: '/manual',
+  path: '/manual',
+  getParentRoute: () => ProfesorRoute,
+} as any)
+const ProfesorGruposRoute = ProfesorGruposRouteImport.update({
+  id: '/grupos',
+  path: '/grupos',
+  getParentRoute: () => ProfesorRoute,
+} as any)
+const ProfesorClasesRoute = ProfesorClasesRouteImport.update({
+  id: '/clases',
+  path: '/clases',
+  getParentRoute: () => ProfesorRoute,
+} as any)
+const ProfesorCalendarioRoute = ProfesorCalendarioRouteImport.update({
+  id: '/calendario',
+  path: '/calendario',
+  getParentRoute: () => ProfesorRoute,
 } as any)
 const AlumnoPerfilRoute = AlumnoPerfilRouteImport.update({
   id: '/perfil',
@@ -88,6 +119,11 @@ const AlumnoCalendarioRoute = AlumnoCalendarioRouteImport.update({
   path: '/calendario',
   getParentRoute: () => AlumnoRoute,
 } as any)
+const ProfesorClaseClaveRoute = ProfesorClaseClaveRouteImport.update({
+  id: '/clase/$clave',
+  path: '/clase/$clave',
+  getParentRoute: () => ProfesorRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -95,28 +131,39 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRoute
   '/alumno': typeof AlumnoRouteWithChildren
   '/login': typeof LoginRoute
-  '/profesor': typeof ProfesorRoute
+  '/profesor': typeof ProfesorRouteWithChildren
   '/recuperar': typeof RecuperarRoute
   '/alumno/calendario': typeof AlumnoCalendarioRoute
   '/alumno/credencial': typeof AlumnoCredencialRoute
   '/alumno/historial': typeof AlumnoHistorialRoute
   '/alumno/materias': typeof AlumnoMateriasRoute
   '/alumno/perfil': typeof AlumnoPerfilRoute
+  '/profesor/calendario': typeof ProfesorCalendarioRoute
+  '/profesor/clases': typeof ProfesorClasesRoute
+  '/profesor/grupos': typeof ProfesorGruposRoute
+  '/profesor/manual': typeof ProfesorManualRoute
   '/alumno/': typeof AlumnoIndexRoute
+  '/profesor/': typeof ProfesorIndexRoute
+  '/profesor/clase/$clave': typeof ProfesorClaseClaveRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/activar-cuenta': typeof ActivarCuentaRoute
   '/admin': typeof AdminRoute
   '/login': typeof LoginRoute
-  '/profesor': typeof ProfesorRoute
   '/recuperar': typeof RecuperarRoute
   '/alumno/calendario': typeof AlumnoCalendarioRoute
   '/alumno/credencial': typeof AlumnoCredencialRoute
   '/alumno/historial': typeof AlumnoHistorialRoute
   '/alumno/materias': typeof AlumnoMateriasRoute
   '/alumno/perfil': typeof AlumnoPerfilRoute
+  '/profesor/calendario': typeof ProfesorCalendarioRoute
+  '/profesor/clases': typeof ProfesorClasesRoute
+  '/profesor/grupos': typeof ProfesorGruposRoute
+  '/profesor/manual': typeof ProfesorManualRoute
   '/alumno': typeof AlumnoIndexRoute
+  '/profesor': typeof ProfesorIndexRoute
+  '/profesor/clase/$clave': typeof ProfesorClaseClaveRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -125,14 +172,20 @@ export interface FileRoutesById {
   '/admin': typeof AdminRoute
   '/alumno': typeof AlumnoRouteWithChildren
   '/login': typeof LoginRoute
-  '/profesor': typeof ProfesorRoute
+  '/profesor': typeof ProfesorRouteWithChildren
   '/recuperar': typeof RecuperarRoute
   '/alumno/calendario': typeof AlumnoCalendarioRoute
   '/alumno/credencial': typeof AlumnoCredencialRoute
   '/alumno/historial': typeof AlumnoHistorialRoute
   '/alumno/materias': typeof AlumnoMateriasRoute
   '/alumno/perfil': typeof AlumnoPerfilRoute
+  '/profesor/calendario': typeof ProfesorCalendarioRoute
+  '/profesor/clases': typeof ProfesorClasesRoute
+  '/profesor/grupos': typeof ProfesorGruposRoute
+  '/profesor/manual': typeof ProfesorManualRoute
   '/alumno/': typeof AlumnoIndexRoute
+  '/profesor/': typeof ProfesorIndexRoute
+  '/profesor/clase/$clave': typeof ProfesorClaseClaveRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -149,21 +202,32 @@ export interface FileRouteTypes {
     | '/alumno/historial'
     | '/alumno/materias'
     | '/alumno/perfil'
+    | '/profesor/calendario'
+    | '/profesor/clases'
+    | '/profesor/grupos'
+    | '/profesor/manual'
     | '/alumno/'
+    | '/profesor/'
+    | '/profesor/clase/$clave'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/activar-cuenta'
     | '/admin'
     | '/login'
-    | '/profesor'
     | '/recuperar'
     | '/alumno/calendario'
     | '/alumno/credencial'
     | '/alumno/historial'
     | '/alumno/materias'
     | '/alumno/perfil'
+    | '/profesor/calendario'
+    | '/profesor/clases'
+    | '/profesor/grupos'
+    | '/profesor/manual'
     | '/alumno'
+    | '/profesor'
+    | '/profesor/clase/$clave'
   id:
     | '__root__'
     | '/'
@@ -178,7 +242,13 @@ export interface FileRouteTypes {
     | '/alumno/historial'
     | '/alumno/materias'
     | '/alumno/perfil'
+    | '/profesor/calendario'
+    | '/profesor/clases'
+    | '/profesor/grupos'
+    | '/profesor/manual'
     | '/alumno/'
+    | '/profesor/'
+    | '/profesor/clase/$clave'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -187,7 +257,7 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRoute
   AlumnoRoute: typeof AlumnoRouteWithChildren
   LoginRoute: typeof LoginRoute
-  ProfesorRoute: typeof ProfesorRoute
+  ProfesorRoute: typeof ProfesorRouteWithChildren
   RecuperarRoute: typeof RecuperarRoute
 }
 
@@ -242,12 +312,47 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/profesor/': {
+      id: '/profesor/'
+      path: '/'
+      fullPath: '/profesor/'
+      preLoaderRoute: typeof ProfesorIndexRouteImport
+      parentRoute: typeof ProfesorRoute
+    }
     '/alumno/': {
       id: '/alumno/'
       path: '/'
       fullPath: '/alumno/'
       preLoaderRoute: typeof AlumnoIndexRouteImport
       parentRoute: typeof AlumnoRoute
+    }
+    '/profesor/manual': {
+      id: '/profesor/manual'
+      path: '/manual'
+      fullPath: '/profesor/manual'
+      preLoaderRoute: typeof ProfesorManualRouteImport
+      parentRoute: typeof ProfesorRoute
+    }
+    '/profesor/grupos': {
+      id: '/profesor/grupos'
+      path: '/grupos'
+      fullPath: '/profesor/grupos'
+      preLoaderRoute: typeof ProfesorGruposRouteImport
+      parentRoute: typeof ProfesorRoute
+    }
+    '/profesor/clases': {
+      id: '/profesor/clases'
+      path: '/clases'
+      fullPath: '/profesor/clases'
+      preLoaderRoute: typeof ProfesorClasesRouteImport
+      parentRoute: typeof ProfesorRoute
+    }
+    '/profesor/calendario': {
+      id: '/profesor/calendario'
+      path: '/calendario'
+      fullPath: '/profesor/calendario'
+      preLoaderRoute: typeof ProfesorCalendarioRouteImport
+      parentRoute: typeof ProfesorRoute
     }
     '/alumno/perfil': {
       id: '/alumno/perfil'
@@ -284,6 +389,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AlumnoCalendarioRouteImport
       parentRoute: typeof AlumnoRoute
     }
+    '/profesor/clase/$clave': {
+      id: '/profesor/clase/$clave'
+      path: '/clase/$clave'
+      fullPath: '/profesor/clase/$clave'
+      preLoaderRoute: typeof ProfesorClaseClaveRouteImport
+      parentRoute: typeof ProfesorRoute
+    }
   }
 }
 
@@ -308,13 +420,35 @@ const AlumnoRouteChildren: AlumnoRouteChildren = {
 const AlumnoRouteWithChildren =
   AlumnoRoute._addFileChildren(AlumnoRouteChildren)
 
+interface ProfesorRouteChildren {
+  ProfesorCalendarioRoute: typeof ProfesorCalendarioRoute
+  ProfesorClasesRoute: typeof ProfesorClasesRoute
+  ProfesorGruposRoute: typeof ProfesorGruposRoute
+  ProfesorManualRoute: typeof ProfesorManualRoute
+  ProfesorIndexRoute: typeof ProfesorIndexRoute
+  ProfesorClaseClaveRoute: typeof ProfesorClaseClaveRoute
+}
+
+const ProfesorRouteChildren: ProfesorRouteChildren = {
+  ProfesorCalendarioRoute: ProfesorCalendarioRoute,
+  ProfesorClasesRoute: ProfesorClasesRoute,
+  ProfesorGruposRoute: ProfesorGruposRoute,
+  ProfesorManualRoute: ProfesorManualRoute,
+  ProfesorIndexRoute: ProfesorIndexRoute,
+  ProfesorClaseClaveRoute: ProfesorClaseClaveRoute,
+}
+
+const ProfesorRouteWithChildren = ProfesorRoute._addFileChildren(
+  ProfesorRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ActivarCuentaRoute: ActivarCuentaRoute,
   AdminRoute: AdminRoute,
   AlumnoRoute: AlumnoRouteWithChildren,
   LoginRoute: LoginRoute,
-  ProfesorRoute: ProfesorRoute,
+  ProfesorRoute: ProfesorRouteWithChildren,
   RecuperarRoute: RecuperarRoute,
 }
 export const routeTree = rootRouteImport
