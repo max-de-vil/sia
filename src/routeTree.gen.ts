@@ -10,7 +10,10 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as RecuperarRouteImport } from './routes/recuperar'
+import { Route as ProfesorRouteImport } from './routes/profesor'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as AlumnoRouteImport } from './routes/alumno'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as ActivarCuentaRouteImport } from './routes/activar-cuenta'
 import { Route as IndexRouteImport } from './routes/index'
 
@@ -19,9 +22,24 @@ const RecuperarRoute = RecuperarRouteImport.update({
   path: '/recuperar',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProfesorRoute = ProfesorRouteImport.update({
+  id: '/profesor',
+  path: '/profesor',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AlumnoRoute = AlumnoRouteImport.update({
+  id: '/alumno',
+  path: '/alumno',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ActivarCuentaRoute = ActivarCuentaRouteImport.update({
@@ -38,34 +56,68 @@ const IndexRoute = IndexRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/activar-cuenta': typeof ActivarCuentaRoute
+  '/admin': typeof AdminRoute
+  '/alumno': typeof AlumnoRoute
   '/login': typeof LoginRoute
+  '/profesor': typeof ProfesorRoute
   '/recuperar': typeof RecuperarRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/activar-cuenta': typeof ActivarCuentaRoute
+  '/admin': typeof AdminRoute
+  '/alumno': typeof AlumnoRoute
   '/login': typeof LoginRoute
+  '/profesor': typeof ProfesorRoute
   '/recuperar': typeof RecuperarRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/activar-cuenta': typeof ActivarCuentaRoute
+  '/admin': typeof AdminRoute
+  '/alumno': typeof AlumnoRoute
   '/login': typeof LoginRoute
+  '/profesor': typeof ProfesorRoute
   '/recuperar': typeof RecuperarRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/activar-cuenta' | '/login' | '/recuperar'
+  fullPaths:
+    | '/'
+    | '/activar-cuenta'
+    | '/admin'
+    | '/alumno'
+    | '/login'
+    | '/profesor'
+    | '/recuperar'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/activar-cuenta' | '/login' | '/recuperar'
-  id: '__root__' | '/' | '/activar-cuenta' | '/login' | '/recuperar'
+  to:
+    | '/'
+    | '/activar-cuenta'
+    | '/admin'
+    | '/alumno'
+    | '/login'
+    | '/profesor'
+    | '/recuperar'
+  id:
+    | '__root__'
+    | '/'
+    | '/activar-cuenta'
+    | '/admin'
+    | '/alumno'
+    | '/login'
+    | '/profesor'
+    | '/recuperar'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ActivarCuentaRoute: typeof ActivarCuentaRoute
+  AdminRoute: typeof AdminRoute
+  AlumnoRoute: typeof AlumnoRoute
   LoginRoute: typeof LoginRoute
+  ProfesorRoute: typeof ProfesorRoute
   RecuperarRoute: typeof RecuperarRoute
 }
 
@@ -78,11 +130,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RecuperarRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/profesor': {
+      id: '/profesor'
+      path: '/profesor'
+      fullPath: '/profesor'
+      preLoaderRoute: typeof ProfesorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login': {
       id: '/login'
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/alumno': {
+      id: '/alumno'
+      path: '/alumno'
+      fullPath: '/alumno'
+      preLoaderRoute: typeof AlumnoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/activar-cuenta': {
@@ -105,9 +178,22 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ActivarCuentaRoute: ActivarCuentaRoute,
+  AdminRoute: AdminRoute,
+  AlumnoRoute: AlumnoRoute,
   LoginRoute: LoginRoute,
+  ProfesorRoute: ProfesorRoute,
   RecuperarRoute: RecuperarRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
