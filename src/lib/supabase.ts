@@ -8,24 +8,24 @@ export const SUPABASE_ENABLED =
   Boolean(url) &&
   Boolean(anonKey);
 
-let _client: SupabaseClient<Database> | null = null;
+let _client: SupabaseClient | null = null;
 
 /**
- * Devuelve el cliente Supabase tipado. Lanza error si las variables
+ * Devuelve el cliente Supabase. Lanza error si las variables
  * VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY no están configuradas.
  *
  * Uso:
  *   import { supabase } from "@/lib/supabase";
  *   const { data, error } = await supabase().from("students").select("*");
  */
-export function supabase(): SupabaseClient<Database> {
+export function supabase(): SupabaseClient {
   if (_client) return _client;
   if (!url || !anonKey) {
     throw new Error(
       "Supabase no configurado. Define VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY en tu .env",
     );
   }
-  _client = createClient<Database>(url, anonKey, {
+  _client = createClient(url, anonKey, {
     auth: {
       persistSession: true,
       autoRefreshToken: true,
