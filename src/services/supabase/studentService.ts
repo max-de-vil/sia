@@ -44,7 +44,7 @@ export const studentService = {
   async enroll(studentId: string, subjectId: string): Promise<EnrollmentRow> {
     const { data, error } = await supabase()
       .from("enrollments")
-      .insert({ student_id: studentId, subject_id: subjectId })
+      .insert([{ student_id: studentId, subject_id: subjectId }] as any)
       .select()
       .single();
     if (error) throw error;
