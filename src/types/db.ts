@@ -24,6 +24,8 @@ export interface ProfileRow {
   last_name_paternal: string;
   last_name_maternal: string | null;
   active: boolean;
+  auth_user_id: string | null;
+  activated_at: string | null;
   created_at: string;
   updated_at: string;
 }

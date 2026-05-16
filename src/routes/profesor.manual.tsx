@@ -24,11 +24,15 @@ export default function ManualEdit() {
     (s) => !filter || (`${s.codigo} ${s.nombre} ${s.apellido_paterno}`.toLowerCase().includes(filter.toLowerCase())),
   );
 
-  function setEstado(alumno_codigo: string, estado: AttendanceStatus) {
+  async function setEstado(alumno_codigo: string, estado: AttendanceStatus) {
     if (!user || !subj) return;
-    recordAttendance({ alumno_codigo, materia_clave: subj, fecha: date, estado, registrado_por: user.code });
-    toast.success(`${estado} guardada`);
-    bump((n) => n + 1);
+    try {
+      await recordAttendance({ alumno_codigo, materia_clave: subj, fecha: date, estado, registrado_por: user.code });
+      toast.success(`${estado} guardada`);
+      bump((n) => n + 1);
+    } catch (err: any) {
+      toast.error(err?.message || "Error al guardar");
+    }
   }
 
   return (

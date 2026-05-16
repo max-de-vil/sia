@@ -7,6 +7,8 @@ import Index from "@/routes/index";
 import LoginPage from "@/routes/login";
 import RecoverPage from "@/routes/recuperar";
 import ActivatePage from "@/routes/activar-cuenta";
+import AuthCallbackPage from "@/routes/auth.callback";
+import ResetPasswordPage from "@/routes/reset-password";
 
 import AlumnoLayout from "@/routes/alumno";
 import AlumnoHome from "@/routes/alumno.index";
@@ -57,7 +59,9 @@ export default function App() {
           <Route path="/" element={<Index />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/recuperar" element={<RecoverPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/activar-cuenta" element={<ActivatePage />} />
+          <Route path="/auth/callback" element={<AuthCallbackPage />} />
 
           <Route path="/alumno" element={<AlumnoLayout />}>
             <Route index element={<AlumnoHome />} />

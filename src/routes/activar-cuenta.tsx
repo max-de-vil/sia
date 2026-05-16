@@ -7,40 +7,26 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { LOGIN_BG, LOGO_WHITE } from "@/lib/brand";
-import * as authService from "@/services/authService";
+import { startActivation } from "@/services/authService";
 
 export default function ActivatePage() {
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  const [step, setStep] = useState<1 | 2>(1);
   const [code, setCode] = useState("");
   const [email, setEmail] = useState("");
-  const [pwd, setPwd] = useState("");
-  const [pwd2, setPwd2] = useState("");
   const [loading, setLoading] = useState(false);
 
   async function onValidate(e: FormEvent) {
     e.preventDefault();
     setLoading(true);
     try {
-      authService.startActivation(code, email);
-      toast.success("Se ha enviado un correo de activación");
+      await startActivation(code, email);
       setStep(2);
+      toast.success("Correo de activación enviado");
     } catch (err: any) {
       toast.error(err?.message || "Datos no válidos");
-    } finally { setLoading(false); }
-  }
-
-  async function onSetPassword(e: FormEvent) {
-    e.preventDefault();
-    if (pwd.length < 6) return toast.error("La contraseña debe tener al menos 6 caracteres");
-    if (pwd !== pwd2) return toast.error("Las contraseñas no coinciden");
-    setLoading(true);
-    try {
-      authService.completeActivation(code, pwd);
-      setStep(4);
-      toast.success("Cuenta activada exitosamente");
-    } catch (err: any) {
-      toast.error(err?.message || "No se pudo activar la cuenta");
-    } finally { setLoading(false); }
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -59,8 +45,6 @@ export default function ActivatePage() {
             <p className="mt-1 text-sm text-white/70">
               {step === 1 && "Confirma tu identidad institucional"}
               {step === 2 && "Revisa tu correo institucional"}
-              {step === 3 && "Crea tu contraseña"}
-              {step === 4 && "¡Listo!"}
             </p>
           </div>
 
@@ -68,11 +52,22 @@ export default function ActivatePage() {
             <form onSubmit={onValidate} className="space-y-4">
               <div>
                 <Label className="text-white/85">Código institucional</Label>
-                <Input value={code} onChange={(e) => setCode(e.target.value)} required className="mt-1.5 h-11 border-white/20 bg-white/10 text-white" />
+                <Input
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  required
+                  className="mt-1.5 h-11 border-white/20 bg-white/10 text-white"
+                />
               </div>
               <div>
                 <Label className="text-white/85">Correo institucional</Label>
-                <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required className="mt-1.5 h-11 border-white/20 bg-white/10 text-white" />
+                <Input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  className="mt-1.5 h-11 border-white/20 bg-white/10 text-white"
+                />
               </div>
               <Button disabled={loading} className="h-11 w-full bg-gold text-black hover:bg-gold/90">
                 {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Continuar"}
@@ -83,36 +78,18 @@ export default function ActivatePage() {
           {step === 2 && (
             <div className="text-center space-y-5">
               <Mail className="mx-auto h-12 w-12 text-gold" />
-              <p className="text-white/85">Se ha enviado un correo de activación a <b>{email}</b>.</p>
-              <p className="text-xs text-white/60">(Demo: continúa para crear tu contraseña)</p>
-              <Button onClick={() => setStep(3)} className="h-11 w-full bg-gold text-black hover:bg-gold/90">Crear contraseña</Button>
-            </div>
-          )}
-
-          {step === 3 && (
-            <form onSubmit={onSetPassword} className="space-y-4">
-              <div>
-                <Label className="text-white/85">Nueva contraseña</Label>
-                <Input type="password" value={pwd} onChange={(e) => setPwd(e.target.value)} required minLength={6} className="mt-1.5 h-11 border-white/20 bg-white/10 text-white" />
-              </div>
-              <div>
-                <Label className="text-white/85">Confirmar contraseña</Label>
-                <Input type="password" value={pwd2} onChange={(e) => setPwd2(e.target.value)} required minLength={6} className="mt-1.5 h-11 border-white/20 bg-white/10 text-white" />
-              </div>
-              <Button disabled={loading} className="h-11 w-full bg-gold text-black hover:bg-gold/90">
-                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Activar cuenta"}
-              </Button>
-            </form>
-          )}
-
-          {step === 4 && (
-            <motion.div initial={{ scale: 0.9 }} animate={{ scale: 1 }} className="text-center space-y-5">
-              <CheckCircle2 className="mx-auto h-14 w-14 text-[color:var(--success)]" />
-              <p className="text-lg font-medium">Cuenta activada exitosamente</p>
+              <p className="text-white/85">
+                Te enviamos un enlace de activación a <b>{email}</b>.
+              </p>
+              <p className="text-xs text-white/60">
+                Abre tu correo y haz click. Te pediremos crear tu contraseña.
+              </p>
               <Link to="/login" className="block">
-                <Button className="h-11 w-full bg-gold text-black hover:bg-gold/90">Ir a iniciar sesión</Button>
+                <Button className="h-11 w-full bg-gold text-black hover:bg-gold/90">
+                  <CheckCircle2 className="mr-2 h-4 w-4" /> Volver al login
+                </Button>
               </Link>
-            </motion.div>
+            </div>
           )}
 
           <div className="mt-6 text-center text-sm text-white/70">

@@ -1,5 +1,4 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/types/db";
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
@@ -12,7 +11,9 @@ if (!url || !anonKey) {
   );
 }
 
-export const supabase: SupabaseClient<Database> = createClient<Database>(
+// Cliente sin tipar (genérico) para evitar fricción de tipos generados.
+// Los servicios casean explícitamente los resultados a los tipos en src/types/db.ts.
+export const supabase: SupabaseClient = createClient(
   url ?? "https://invalid.supabase.co",
   anonKey ?? "invalid",
   {

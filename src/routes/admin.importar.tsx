@@ -32,14 +32,23 @@ export default function ImportPage() {
     }
   }
 
-  function onImport() {
+  async function onImport() {
     if (missing.length) return toast.error("Corrige las columnas faltantes antes de importar");
-    const res = importRows(tpl, rows);
-    toast.success(`${res.inserted} registros insertados`);
-    if (res.errors.length) {
-      toast.error(`${res.errors.length} errores`, { description: res.errors.slice(0, 3).map((e) => `Fila ${e.row}: ${e.msg}`).join("\n") });
+    try {
+      const res = await importRows(tpl, rows);
+      toast.success(`${res.inserted} registros insertados`);
+      if (res.errors.length) {
+        toast.error(`${res.errors.length} errores`, {
+          description: res.errors
+            .slice(0, 3)
+            .map((e: { row: number; msg: string }) => `Fila ${e.row}: ${e.msg}`)
+            .join("\n"),
+        });
+      }
+      setRows([]); setHeaders([]); setMissing([]);
+    } catch (err: any) {
+      toast.error(err?.message || "Error al importar");
     }
-    setRows([]); setHeaders([]); setMissing([]);
   }
 
   return (
