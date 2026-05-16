@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { Link , useParams} from "react-router-dom";
 import { ArrowLeft, Check, Link2, Pause, Play, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
@@ -17,10 +17,6 @@ import { Switch } from "@/components/ui/switch";
 import { Scanner } from "@/components/attendance/Scanner";
 import { EstadoBadge } from "./alumno.historial";
 
-export const Route = createFileRoute("/profesor/clase/$clave")({
-  component: ClasePage,
-});
-
 interface ScanEvent {
   code: string;
   name: string;
@@ -29,8 +25,8 @@ interface ScanEvent {
   msg?: string;
 }
 
-function ClasePage() {
-  const { clave } = Route.useParams();
+export default function ClasePage() {
+  const { clave } = useParams() as Record<string, string>;
   const { user } = useAuth();
   const subject = db().subjects.find((s) => s.clave_materia === clave);
   const [active, setActive] = useState(false);

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Loader2, KeyRound, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
@@ -9,17 +9,7 @@ import { Button } from "@/components/ui/button";
 import { LOGIN_BG, LOGO_WHITE } from "@/lib/brand";
 import * as authService from "@/services/authService";
 
-export const Route = createFileRoute("/recuperar")({
-  component: RecoverPage,
-  head: () => ({
-    meta: [
-      { title: "Recuperar contraseña — SCAA" },
-      { name: "description", content: "Recupera el acceso a tu cuenta institucional." },
-    ],
-  }),
-});
-
-function RecoverPage() {
+export default function RecoverPage() {
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [code, setCode] = useState("");
   const [hint, setHint] = useState("");

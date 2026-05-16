@@ -1,4 +1,4 @@
-import { Link, createFileRoute } from "@tanstack/react-router";
+import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowRight, Calendar, GraduationCap, IdCard, TrendingUp } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -9,11 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 
-export const Route = createFileRoute("/alumno/")({
-  component: AlumnoHome,
-});
-
-function AlumnoHome() {
+export default function AlumnoHome() {
   const { user } = useAuth();
   if (!user) return null;
   const stats = statsForStudent(user.code);

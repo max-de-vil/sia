@@ -1,14 +1,10 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowRight, Building2, GraduationCap, ListChecks, Upload, Users } from "lucide-react";
 import { adminService } from "@/services/adminService";
 import { Card } from "@/components/ui/card";
 
-export const Route = createFileRoute("/admin/")({
-  component: AdminHome,
-});
-
-function AdminHome() {
+export default function AdminHome() {
   const s = adminService.stats();
   return (
     <div className="space-y-6">

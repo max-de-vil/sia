@@ -1,15 +1,11 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { getStudent } from "@/services/studentService";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { LogOut } from "lucide-react";
 
-export const Route = createFileRoute("/alumno/perfil")({
-  component: PerfilPage,
-});
-
-function PerfilPage() {
+export default function PerfilPage() {
   const { user, logout } = useAuth();
   const nav = useNavigate();
   if (!user) return null;
@@ -34,7 +30,7 @@ function PerfilPage() {
       <Card className="p-6 flex flex-col">
         <h3 className="text-lg font-semibold">Sesión</h3>
         <p className="mt-2 text-sm text-muted-foreground">Cierra tu sesión cuando termines de usar el sistema.</p>
-        <Button onClick={() => { logout(); nav({ to: "/login" }); }} variant="outline" className="mt-auto">
+        <Button onClick={() => { logout(); nav("/login"); }} variant="outline" className="mt-auto">
           <LogOut className="h-4 w-4 mr-2" /> Cerrar sesión
         </Button>
       </Card>

@@ -1,4 +1,4 @@
-import { Outlet, createFileRoute, useRouterState } from "@tanstack/react-router";
+import { Outlet , useLocation} from "react-router-dom";
 import { BarChart3, Building2, FileSpreadsheet, GraduationCap, LayoutDashboard, ListChecks, Upload, Users } from "lucide-react";
 import { AppShell, type NavItem } from "@/components/layout/AppShell";
 
@@ -13,12 +13,8 @@ const items: NavItem[] = [
   { to: "/admin/estadisticas", label: "Estadísticas", icon: BarChart3 },
 ];
 
-export const Route = createFileRoute("/admin")({
-  component: AdminLayout,
-});
-
-function AdminLayout() {
-  const path = useRouterState({ select: (s) => s.location.pathname });
+export default function AdminLayout() {
+  const path = useLocation().pathname;
   const titleMap: Record<string, string> = {
     "/admin": "Panel administrativo",
     "/admin/usuarios": "Usuarios",

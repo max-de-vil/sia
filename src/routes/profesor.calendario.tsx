@@ -1,15 +1,11 @@
-import { Link, createFileRoute } from "@tanstack/react-router";
+import { Link } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { listMySubjects } from "@/services/teacherService";
 import { db } from "@/mock/store";
 import { weekDates } from "@/utils/dateFmt";
 import { Card } from "@/components/ui/card";
 
-export const Route = createFileRoute("/profesor/calendario")({
-  component: TeacherCalendar,
-});
-
-function TeacherCalendar() {
+export default function TeacherCalendar() {
   const { user } = useAuth();
   if (!user) return null;
   const subjects = listMySubjects(user.code);
@@ -27,7 +23,7 @@ function TeacherCalendar() {
             <div className="mt-3 space-y-2">
               {list.length === 0 && <p className="text-xs text-muted-foreground">Libre</p>}
               {list.map(({ s, sc }) => (
-                <Link key={s.clave_materia + sc.hora_inicio} to="/profesor/clase/$clave" params={{ clave: s.clave_materia }} className="block rounded-lg border border-border bg-card p-2 hover:border-gold">
+                <Link key={s.clave_materia + sc.hora_inicio} to={`/profesor/clase/${s.clave_materia}`} className="block rounded-lg border border-border bg-card p-2 hover:border-gold">
                   <p className="text-xs font-semibold leading-tight">{s.nombre}</p>
                   <p className="mt-1 text-[11px] text-muted-foreground">{sc.hora_inicio}–{sc.hora_fin} · {sc.aula}</p>
                   <p className="text-[11px] text-muted-foreground">Grupo {s.grupo}</p>

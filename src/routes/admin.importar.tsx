@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+
 import { Download, FileSpreadsheet, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
@@ -10,9 +10,7 @@ import { importRows, parseCsvFile, validateAgainstTemplate } from "@/services/cs
 
 const KEYS: TemplateKey[] = ["alumnos", "profesores", "materias", "horarios", "grupos", "carreras"];
 
-export const Route = createFileRoute("/admin/importar")({ component: ImportPage });
-
-function ImportPage() {
+export default function ImportPage() {
   const [tpl, setTpl] = useState<TemplateKey>("alumnos");
   const [headers, setHeaders] = useState<string[]>([]);
   const [rows, setRows] = useState<Record<string, string>[]>([]);

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Eye, EyeOff, Loader2, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
@@ -10,17 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 
-export const Route = createFileRoute("/login")({
-  component: LoginPage,
-  head: () => ({
-    meta: [
-      { title: "Iniciar sesión — SCAA" },
-      { name: "description", content: "Acceso institucional al sistema de control de asistencia." },
-    ],
-  }),
-});
-
-function LoginPage() {
+export default function LoginPage() {
   const { login } = useAuth();
   const nav = useNavigate();
   const [code, setCode] = useState("");
@@ -35,7 +25,7 @@ function LoginPage() {
     try {
       const u = await login(code, pwd, remember);
       toast.success(`Bienvenido, ${u.name}`);
-      nav({ to: u.role === "alumno" ? "/alumno" : u.role === "profesor" ? "/profesor" : "/admin" });
+      nav(u.role === "alumno" ? "/alumno" : u.role === "profesor" ? "/profesor" : "/admin");
     } catch (err: any) {
       toast.error(err?.message || "No se pudo iniciar sesión");
     } finally {

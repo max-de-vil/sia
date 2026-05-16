@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+
 import { useAuth } from "@/context/AuthContext";
 import { historyForStudent, listMySubjects } from "@/services/studentService";
 import { fmtDate } from "@/utils/dateFmt";
@@ -7,11 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 
-export const Route = createFileRoute("/alumno/historial")({
-  component: HistorialPage,
-});
-
-function HistorialPage() {
+export default function HistorialPage() {
   const { user } = useAuth();
   const [filter, setFilter] = useState<string>("all");
   if (!user) return null;

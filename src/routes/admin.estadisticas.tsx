@@ -1,12 +1,10 @@
-import { createFileRoute } from "@tanstack/react-router";
+
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { db } from "@/mock/store";
 import { adminService } from "@/services/adminService";
 import { Card } from "@/components/ui/card";
 
-export const Route = createFileRoute("/admin/estadisticas")({ component: Page });
-
-function Page() {
+export default function Page() {
   const data = db();
   const stats = adminService.stats();
 

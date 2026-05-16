@@ -1,14 +1,10 @@
-import { createFileRoute } from "@tanstack/react-router";
+
 import { useAuth } from "@/context/AuthContext";
 import { statsForStudent } from "@/services/studentService";
 import { weekDates } from "@/utils/dateFmt";
 import { Card } from "@/components/ui/card";
 
-export const Route = createFileRoute("/alumno/calendario")({
-  component: CalendarioPage,
-});
-
-function CalendarioPage() {
+export default function CalendarioPage() {
   const { user } = useAuth();
   if (!user) return null;
   const stats = statsForStudent(user.code);
