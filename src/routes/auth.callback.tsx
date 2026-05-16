@@ -13,7 +13,7 @@ import { useAuth } from "@/context/AuthContext";
 
 export default function AuthCallbackPage() {
   const [params] = useSearchParams();
-  const code = params.get("code") ?? "";
+  const code = params.get("institutional_code") ?? "";
   const [email, setEmail] = useState("");
   const [pwd, setPwd] = useState("");
   const [pwd2, setPwd2] = useState("");
