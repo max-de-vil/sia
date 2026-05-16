@@ -13,7 +13,7 @@ const items: NavItem[] = [
   { to: "/admin/estadisticas", label: "Estadísticas", icon: BarChart3 },
 ];
 
-function AdminLayout() {
+export default function AdminLayout() {
   const path = useLocation().pathname;
   const titleMap: Record<string, string> = {
     "/admin": "Panel administrativo",

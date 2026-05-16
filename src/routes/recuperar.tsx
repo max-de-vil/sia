@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { LOGIN_BG, LOGO_WHITE } from "@/lib/brand";
 import * as authService from "@/services/authService";
 
-function RecoverPage() {
+export default function RecoverPage() {
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [code, setCode] = useState("");
   const [hint, setHint] = useState("");

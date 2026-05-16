@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { EstadoBadge } from "./alumno.historial";
 import type { AttendanceStatus } from "@/types";
 
-function ManualEdit() {
+export default function ManualEdit() {
   const { user } = useAuth();
   const subjects = user ? listMySubjects(user.code) : [];
   const [subj, setSubj] = useState(subjects[0]?.clave_materia ?? "");

@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
 
-function Clases() {
+export default function Clases() {
   const { user } = useAuth();
   if (!user) return null;
   const stats = statsForTeacher(user.code);

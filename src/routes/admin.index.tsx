@@ -4,7 +4,7 @@ import { ArrowRight, Building2, GraduationCap, ListChecks, Upload, Users } from 
 import { adminService } from "@/services/adminService";
 import { Card } from "@/components/ui/card";
 
-function AdminHome() {
+export default function AdminHome() {
   const s = adminService.stats();
   return (
     <div className="space-y-6">

@@ -7,7 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 
-function HistorialPage() {
+export default function HistorialPage() {
   const { user } = useAuth();
   const [filter, setFilter] = useState<string>("all");
   if (!user) return null;

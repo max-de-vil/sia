@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { LOGIN_BG, LOGO_WHITE } from "@/lib/brand";
 import * as authService from "@/services/authService";
 
-function ActivatePage() {
+export default function ActivatePage() {
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [code, setCode] = useState("");
   const [email, setEmail] = useState("");

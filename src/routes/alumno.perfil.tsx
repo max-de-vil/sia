@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { LogOut } from "lucide-react";
 
-function PerfilPage() {
+export default function PerfilPage() {
   const { user, logout } = useAuth();
   const nav = useNavigate();
   if (!user) return null;

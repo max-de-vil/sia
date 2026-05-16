@@ -6,7 +6,7 @@ import { pct, standingFor } from "@/utils/attendanceRules";
 import { Card } from "@/components/ui/card";
 import { AlertTriangle } from "lucide-react";
 
-function GruposRiesgo() {
+export default function GruposRiesgo() {
   const { user } = useAuth();
   if (!user) return null;
   const data = db();

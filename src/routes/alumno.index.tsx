@@ -9,7 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 
-function AlumnoHome() {
+export default function AlumnoHome() {
   const { user } = useAuth();
   if (!user) return null;
   const stats = statsForStudent(user.code);

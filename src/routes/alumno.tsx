@@ -12,7 +12,7 @@ const items: NavItem[] = [
   { to: "/alumno/perfil", label: "Perfil", icon: User },
 ];
 
-function AlumnoLayout() {
+export default function AlumnoLayout() {
   const path = useLocation().pathname;
   const titleMap: Record<string, string> = {
     "/alumno": "Mi panel académico",

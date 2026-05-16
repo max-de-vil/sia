@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { db } from "@/mock/store";
 
-function MateriasPage() {
+export default function MateriasPage() {
   const { user } = useAuth();
   if (!user) return null;
   const stats = statsForStudent(user.code);

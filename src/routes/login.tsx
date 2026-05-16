@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 
-function LoginPage() {
+export default function LoginPage() {
   const { login } = useAuth();
   const nav = useNavigate();
   const [code, setCode] = useState("");

@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 
-function Page() {
+export default function Page() {
   const [q, setQ] = useState("");
   const students = adminService.listStudents().filter((s) => `${s.codigo} ${s.nombre} ${s.apellido_paterno}`.toLowerCase().includes(q.toLowerCase()));
   const teachers = adminService.listTeachers().filter((t) => `${t.codigo} ${t.nombre} ${t.apellido_paterno}`.toLowerCase().includes(q.toLowerCase()));

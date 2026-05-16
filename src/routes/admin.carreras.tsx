@@ -1,7 +1,7 @@
 
 import { adminService } from "@/services/adminService";
 import { Card } from "@/components/ui/card";
-function List() {
+export default function List() {
   const items = adminService.listCarreras();
   return (
     <Card className="p-6">

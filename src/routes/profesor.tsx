@@ -10,7 +10,7 @@ const items: NavItem[] = [
   { to: "/profesor/manual", label: "Edición manual", icon: Pencil },
 ];
 
-function ProfesorLayout() {
+export default function ProfesorLayout() {
   const path = useLocation().pathname;
   const titleMap: Record<string, string> = {
     "/profesor": "Panel del profesor",

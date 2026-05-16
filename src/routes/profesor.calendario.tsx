@@ -5,7 +5,7 @@ import { db } from "@/mock/store";
 import { weekDates } from "@/utils/dateFmt";
 import { Card } from "@/components/ui/card";
 
-function TeacherCalendar() {
+export default function TeacherCalendar() {
   const { user } = useAuth();
   if (!user) return null;
   const subjects = listMySubjects(user.code);

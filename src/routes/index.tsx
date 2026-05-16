@@ -1,7 +1,7 @@
 import { Navigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 
-function Index() {
+export default function Index() {
   const { user, loading } = useAuth();
   if (loading) {
     return (

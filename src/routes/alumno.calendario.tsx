@@ -4,7 +4,7 @@ import { statsForStudent } from "@/services/studentService";
 import { weekDates } from "@/utils/dateFmt";
 import { Card } from "@/components/ui/card";
 
-function CalendarioPage() {
+export default function CalendarioPage() {
   const { user } = useAuth();
   if (!user) return null;
   const stats = statsForStudent(user.code);

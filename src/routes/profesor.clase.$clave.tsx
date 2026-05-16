@@ -25,7 +25,7 @@ interface ScanEvent {
   msg?: string;
 }
 
-function ClasePage() {
+export default function ClasePage() {
   const { clave } = useParams() as Record<string, string>;
   const { user } = useAuth();
   const subject = db().subjects.find((s) => s.clave_materia === clave);

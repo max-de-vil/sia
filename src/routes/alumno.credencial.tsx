@@ -10,7 +10,7 @@ import { LOGO_COLOR } from "@/lib/brand";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
-function CredencialPage() {
+export default function CredencialPage() {
   const { user } = useAuth();
   const [bright, setBright] = useState(false);
 

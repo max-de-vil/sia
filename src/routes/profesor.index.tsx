@@ -8,7 +8,7 @@ import { db } from "@/mock/store";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
-function ProfesorHome() {
+export default function ProfesorHome() {
   const { user } = useAuth();
   if (!user) return null;
   const subjects = listMySubjects(user.code);
