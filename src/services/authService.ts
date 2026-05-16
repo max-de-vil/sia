@@ -80,15 +80,20 @@ export async function startActivation(code: string, email: string) {
  * con la sesión auth recién creada y establece la contraseña definitiva.
  */
 export async function completeActivation(code: string, email: string, newPassword: string) {
-  const { data: sessionData } = await supabase.auth.getSession();
-  if (!sessionData.session) throw new Error("Sesión de activación no válida");
+  const { data: userData, error: userErr } = await supabase.auth.getUser();
+  if (userErr || !userData.user) throw new Error("Sesión de activación no válida");
+
+  const authEmail = userData.user.email ?? email;
+  if (authEmail.toLowerCase() !== email.trim().toLowerCase()) {
+    throw new Error("El correo autenticado no coincide con el perfil");
+  }
 
   const { error: pwdErr } = await supabase.auth.updateUser({ password: newPassword });
   if (pwdErr) throw pwdErr;
 
   const { error: linkErr } = await supabase.rpc("link_profile_to_auth", {
-    p_code: code,
-    p_email: email,
+    p_code: code.trim(),
+    p_email: authEmail,
   });
   if (linkErr) throw linkErr;
 }
