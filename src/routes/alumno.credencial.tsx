@@ -23,9 +23,9 @@ export default function CredencialPage() {
       <div className="grid gap-6 lg:grid-cols-[420px_1fr]">
         <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }}>
           <Card className="overflow-hidden p-0 shadow-2xl border-0 bg-gradient-to-br from-[color:var(--primary)] to-black text-white">
-            <div className="flex items-center justify-between p-5 border-b border-white/10">
-              <img src={LOGO_COLOR} alt="" className="h-9 brightness-0 invert" />
-              <span className="text-xs font-semibold tracking-widest text-gold">CREDENCIAL DIGITAL</span>
+            <div className="flex flex-col items-center gap-2 px-5 pt-6 pb-5 border-b border-white/10">
+              <img src={LOGO_COLOR} alt="Universidad" className="h-12 brightness-0 invert" />
+              <span className="text-[10px] font-semibold tracking-[0.25em] text-gold">CREDENCIAL DIGITAL</span>
             </div>
             <div className="p-5">
               <div className="flex items-center gap-4">
@@ -45,13 +45,17 @@ export default function CredencialPage() {
                 <Field k="Correo" v={s.correo} />
               </div>
 
-              <div className="mt-5 rounded-2xl bg-white p-4 text-center">
-                <QRCodeSVG value={s.codigo} size={150} level="H" includeMargin={false} />
-                <p className="mt-2 text-[11px] font-mono text-black">{s.codigo}</p>
+              <div className="mt-5 flex justify-center">
+                <div className="inline-flex flex-col items-center rounded-2xl bg-white px-4 py-4">
+                  <QRCodeSVG value={s.codigo} size={160} level="H" includeMargin={false} />
+                  <p className="mt-2 text-[11px] font-mono text-black tracking-wider">{s.codigo}</p>
+                </div>
               </div>
 
-              <div className="mt-3 rounded-2xl bg-white p-3">
-                <Barcode value={s.codigo} format="CODE128" height={56} fontSize={12} margin={0} displayValue />
+              <div className="mt-3 flex justify-center">
+                <div className="inline-flex rounded-2xl bg-white px-3 py-2">
+                  <Barcode value={s.codigo} format="CODE128" height={56} fontSize={12} margin={0} displayValue />
+                </div>
               </div>
             </div>
             <div className="border-t border-white/10 p-3 text-center text-[10px] uppercase tracking-widest text-white/40">

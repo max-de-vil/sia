@@ -1,17 +1,24 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Eye, EyeOff, Loader2, ShieldCheck } from "lucide-react";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
-import { LOGIN_BG, LOGO_WHITE } from "@/lib/brand";
+import { LOGIN_BG, LOGO_WHITE, LOGO_COLOR } from "@/lib/brand";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 
+function dashboardPath(role?: string) {
+  if (role === "alumno") return "/alumno";
+  if (role === "profesor") return "/profesor";
+  if (role === "admin") return "/admin";
+  return "/login";
+}
+
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, user } = useAuth();
   const nav = useNavigate();
   const [code, setCode] = useState("");
   const [pwd, setPwd] = useState("");
@@ -25,7 +32,7 @@ export default function LoginPage() {
     try {
       const u = await login(code, pwd, remember);
       toast.success(`Bienvenido, ${u.name}`);
-      nav(u.role === "alumno" ? "/alumno" : u.role === "profesor" ? "/profesor" : "/admin");
+      nav(dashboardPath(u.role));
     } catch (err: any) {
       toast.error(err?.message || "No se pudo iniciar sesión");
     } finally {
@@ -33,44 +40,65 @@ export default function LoginPage() {
     }
   }
 
+  function handleLogoClick(e: React.MouseEvent) {
+    if (user) {
+      e.preventDefault();
+      nav(dashboardPath(user.role));
+    }
+  }
+
   return (
     <div className="relative min-h-screen overflow-hidden">
       <img src={LOGIN_BG} alt="" className="absolute inset-0 h-full w-full object-cover" />
-      <div className="absolute inset-0 bg-gradient-to-br from-black/80 via-black/55 to-black/80" />
+      <div className="absolute inset-0 bg-gradient-to-br from-black/85 via-black/60 to-black/85" />
 
-      <div className="relative z-10 mx-auto flex min-h-screen max-w-7xl flex-col items-center justify-center px-4 py-10 lg:flex-row lg:gap-16">
+      <div className="relative z-10 mx-auto flex min-h-screen max-w-7xl flex-col items-center justify-center px-4 py-10 lg:flex-row lg:gap-20">
+        {/* Brand side (desktop) */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
-          className="hidden flex-1 text-white lg:block"
+          className="hidden flex-1 items-center justify-center lg:flex"
         >
-          <img src={LOGO_WHITE} alt="Universidad" className="h-16 w-auto mb-8" />
-          <h1 className="text-5xl font-bold leading-tight tracking-tight">
-            Control de Asistencia <span className="text-gold">Académica</span>
-          </h1>
-          <p className="mt-5 max-w-lg text-lg font-light text-white/80">
-            Plataforma institucional moderna para alumnos, profesores y coordinación. Pase de lista por escáner, estadísticas en tiempo real y gestión académica unificada.
-          </p>
-          <div className="mt-10 flex items-center gap-3 text-sm text-white/70">
-            <ShieldCheck className="h-5 w-5 text-gold" />
-            <span>Acceso seguro mediante código institucional</span>
-          </div>
+          <button
+            type="button"
+            onClick={handleLogoClick}
+            className="group block focus:outline-none"
+            aria-label="Inicio"
+          >
+            <img
+              src={LOGO_WHITE}
+              alt="Universidad"
+              className="h-32 w-auto opacity-95 transition-opacity group-hover:opacity-100 [image-rendering:-webkit-optimize-contrast]"
+              draggable={false}
+            />
+          </button>
         </motion.div>
 
+        {/* Login card */}
         <motion.div
           initial={{ opacity: 0, scale: 0.97, y: 10 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.1 }}
-          className="glass-dark w-full max-w-md rounded-3xl p-8 text-white shadow-2xl"
+          className="glass-dark w-full max-w-md rounded-3xl p-8 sm:p-10 text-white shadow-2xl"
         >
-          <div className="mb-6 flex flex-col items-center text-center lg:hidden">
-            <img src={LOGO_WHITE} alt="Universidad" className="h-12 w-auto" />
+          {/* Mobile logo (clickable) */}
+          <div className="mb-8 flex justify-center lg:hidden">
+            <button
+              type="button"
+              onClick={handleLogoClick}
+              className="focus:outline-none"
+              aria-label="Inicio"
+            >
+              <img src={LOGO_WHITE} alt="Universidad" className="h-16 w-auto" draggable={false} />
+            </button>
           </div>
-          <h2 className="text-2xl font-semibold tracking-tight">Iniciar sesión</h2>
-          <p className="mt-1 text-sm text-white/70">Ingresa tu código institucional para continuar.</p>
 
-          <form onSubmit={onSubmit} className="mt-6 space-y-4">
+          <h2 className="text-center text-2xl font-semibold tracking-tight sm:text-3xl">
+            Iniciar sesión
+          </h2>
+
+          <form onSubmit={onSubmit} className="mt-8 space-y-5">
             <div className="space-y-1.5">
               <Label htmlFor="code" className="text-white/85">Código institucional</Label>
               <Input
@@ -137,6 +165,16 @@ export default function LoginPage() {
           </div>
         </motion.div>
       </div>
+
+      {/* Footer institucional (visible en todas las pantallas, discreto) */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 pb-5">
+        <p className="text-center text-[11px] font-medium uppercase tracking-[0.2em] text-white/45">
+          CUVALLES — Sistema Integral de Asistencia
+        </p>
+      </div>
+
+      {/* Hidden logo color (for reference / future use, also clickable) */}
+      <img src={LOGO_COLOR} alt="" className="hidden" />
     </div>
   );
 }
