@@ -52,28 +52,24 @@ export default function LoginPage() {
       <img src={LOGIN_BG} alt="" className="absolute inset-0 h-full w-full object-cover" />
       <div className="absolute inset-0 bg-gradient-to-br from-black/85 via-black/60 to-black/85" />
 
-      <div className="relative z-10 mx-auto flex min-h-screen max-w-7xl flex-col items-center justify-center px-4 py-10 lg:flex-row lg:gap-20">
-        {/* Brand side (desktop) */}
-        <motion.div
+      <div className="relative z-10 mx-auto flex min-h-screen max-w-md flex-col items-center justify-center px-4 py-10">
+        {/* Logo (clickable) — centrado encima del login en todas las resoluciones */}
+        <motion.button
+          type="button"
+          onClick={handleLogoClick}
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
-          className="hidden flex-1 items-center justify-center lg:flex"
+          className="mb-8 focus:outline-none"
+          aria-label="Inicio"
         >
-          <button
-            type="button"
-            onClick={handleLogoClick}
-            className="group block focus:outline-none"
-            aria-label="Inicio"
-          >
-            <img
-              src={LOGO_WHITE}
-              alt="Universidad"
-              className="h-32 w-auto opacity-95 transition-opacity group-hover:opacity-100 [image-rendering:-webkit-optimize-contrast]"
-              draggable={false}
-            />
-          </button>
-        </motion.div>
+          <img
+            src={LOGO_WHITE}
+            alt="Universidad"
+            className="h-20 w-auto opacity-95 transition-opacity hover:opacity-100 sm:h-24 lg:h-28 [image-rendering:-webkit-optimize-contrast]"
+            draggable={false}
+          />
+        </motion.button>
 
         {/* Login card */}
         <motion.div
@@ -82,17 +78,6 @@ export default function LoginPage() {
           transition={{ duration: 0.5, delay: 0.1 }}
           className="glass-dark w-full max-w-md rounded-3xl p-8 sm:p-10 text-white shadow-2xl"
         >
-          {/* Mobile logo (clickable) */}
-          <div className="mb-8 flex justify-center lg:hidden">
-            <button
-              type="button"
-              onClick={handleLogoClick}
-              className="focus:outline-none"
-              aria-label="Inicio"
-            >
-              <img src={LOGO_WHITE} alt="Universidad" className="h-16 w-auto" draggable={false} />
-            </button>
-          </div>
 
           <h2 className="text-center text-2xl font-semibold tracking-tight sm:text-3xl">
             Iniciar sesión
