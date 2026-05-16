@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
+import { useDbVersion } from "@/lib/dataStore";
 import { statsForTeacher } from "@/services/teacherService";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -7,6 +8,7 @@ import { ArrowRight } from "lucide-react";
 
 export default function Clases() {
   const { user } = useAuth();
+  useDbVersion(); // re-render cuando el bootstrap (Supabase) llena el store
   if (!user) return null;
   const stats = statsForTeacher(user.code);
   return (
