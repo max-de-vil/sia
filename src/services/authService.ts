@@ -42,6 +42,11 @@ export async function loginWithCode(code: string, password: string): Promise<voi
     }
     throw error;
   }
+  const { error: linkErr } = await supabase.rpc("link_profile_to_auth", {
+    p_code: code.trim(),
+    p_email: email,
+  });
+  if (linkErr) throw linkErr;
 }
 
 export async function logout() {
