@@ -8,6 +8,7 @@ import { ArrowRight } from "lucide-react";
 
 export default function Clases() {
   const { user } = useAuth();
+  useDbVersion(); // re-render cuando el bootstrap (Supabase) llena el store
   if (!user) return null;
   const stats = statsForTeacher(user.code);
   return (
