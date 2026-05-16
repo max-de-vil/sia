@@ -47,8 +47,9 @@ export default function AuthCallbackPage() {
       setDone(true);
       toast.success("Cuenta activada");
       setTimeout(() => nav("/"), 800);
-    } catch (err: any) {
-      toast.error(err?.message || "No se pudo activar la cuenta");
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "No se pudo activar la cuenta";
+      toast.error(message);
     } finally {
       setLoading(false);
     }
@@ -103,7 +104,10 @@ export default function AuthCallbackPage() {
                   className="mt-1.5 h-11 border-white/20 bg-white/10 text-white"
                 />
               </div>
-              <Button disabled={loading} className="h-11 w-full bg-gold text-black hover:bg-gold/90">
+              <Button
+                disabled={loading}
+                className="h-11 w-full bg-gold text-black hover:bg-gold/90"
+              >
                 {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Activar cuenta"}
               </Button>
             </form>
