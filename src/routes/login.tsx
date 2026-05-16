@@ -90,7 +90,6 @@ export default function LoginPage() {
                 id="code"
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
-                placeholder="Ej. A1001"
                 required
                 autoComplete="username"
                 className="h-11 border-white/20 bg-white/10 text-white placeholder:text-white/40 focus-visible:ring-gold"
