@@ -5,7 +5,7 @@
 // (asistencia, CSV import) escriben en Supabase y luego refrescan el store.
 
 import { supabase } from "@/lib/supabase";
-import { replaceDb, resetDb } from "@/mock/store";
+import { replaceDb, resetDb } from "@/lib/dataStore";
 import type {
   AttendanceRecord,
   Carrera,

@@ -4,7 +4,7 @@ import { statsForStudent } from "@/services/studentService";
 import { standingFor } from "@/utils/attendanceRules";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { db } from "@/mock/store";
+import { db } from "@/lib/dataStore";
 
 export default function MateriasPage() {
   const { user } = useAuth();

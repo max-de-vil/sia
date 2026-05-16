@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { listMySubjects, recordAttendance, studentsInSubject } from "@/services/teacherService";
-import { db } from "@/mock/store";
+import { db } from "@/lib/dataStore";
 import { Card } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";

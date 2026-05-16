@@ -1,6 +1,6 @@
 // adminService — lecturas síncronas del store local + mutaciones contra Supabase.
 
-import { db, patchDb } from "@/mock/store";
+import { db, patchDb } from "@/lib/dataStore";
 import { supabase } from "@/lib/supabase";
 import { DAY_UI_TO_DB, idMaps } from "@/services/bootstrap";
 import type { Carrera, Grupo, Schedule, Student, Subject, Teacher } from "@/types";

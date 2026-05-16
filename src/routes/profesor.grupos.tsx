@@ -1,7 +1,7 @@
 
 import { useAuth } from "@/context/AuthContext";
 import { listMySubjects, studentsInSubject } from "@/services/teacherService";
-import { db } from "@/mock/store";
+import { db } from "@/lib/dataStore";
 import { pct, standingFor } from "@/utils/attendanceRules";
 import { Card } from "@/components/ui/card";
 import { AlertTriangle } from "lucide-react";
