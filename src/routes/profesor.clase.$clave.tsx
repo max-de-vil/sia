@@ -53,8 +53,9 @@ export default function ClasePage() {
         if (isEnrolled(student.codigo, clave)) {
           toast.info(`${student.nombre} ya estaba vinculado`);
         } else {
-          enrollStudent(student.codigo, clave);
-          toast.success(`Vinculado: ${student.nombre} ${student.apellido_paterno}`);
+          enrollStudent(student.codigo, clave)
+            .then(() => toast.success(`Vinculado: ${student.nombre}`))
+            .catch((err: any) => toast.error(err?.message || "Error al vincular"));
         }
         setEvents((e) => [{ code: student.codigo, name: `${student.nombre} ${student.apellido_paterno}`, ts: Date.now(), ok: true, msg: "Vinculado" }, ...e].slice(0, 50));
         return;
@@ -66,18 +67,18 @@ export default function ClasePage() {
         return;
       }
 
-      const res = recordAttendance({
+      recordAttendance({
         alumno_codigo: student.codigo,
         materia_clave: clave,
         fecha: today,
         estado: "asistencia",
         registrado_por: user.code,
-      });
-      if (res.created) {
-        toast.success(`Asistencia registrada: ${student.nombre}`);
-      } else {
-        toast.info(`Ya marcado: ${student.nombre}`);
-      }
+      })
+        .then((res) => {
+          if (res.created) toast.success(`Asistencia registrada: ${student.nombre}`);
+          else toast.info(`Ya marcado: ${student.nombre}`);
+        })
+        .catch((err: any) => toast.error(err?.message || "Error al registrar"));
       setEvents((e) => [{ code: student.codigo, name: `${student.nombre} ${student.apellido_paterno}`, ts: Date.now(), ok: true }, ...e].slice(0, 50));
     },
     [user, subject, vinc, clave, today],

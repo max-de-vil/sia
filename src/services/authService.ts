@@ -1,101 +1,136 @@
-import type { Role, SessionUser } from "@/types";
-import { db, persist } from "@/mock/store";
+// authService — capa fina sobre Supabase Auth.
+// El flujo de activación usa OTP magic link + updateUser({ password }).
 
-const SESSION_KEY = "uni.attn.session.v1";
-const REMEMBER_KEY = "uni.attn.remember.v1";
+import { supabase } from "@/lib/supabase";
+import type { Session } from "@supabase/supabase-js";
 
-export function getSession(): SessionUser | null {
-  if (typeof localStorage === "undefined") return null;
-  const raw = localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY);
-  if (!raw) return null;
-  try { return JSON.parse(raw); } catch { return null; }
+export interface AppProfile {
+  profileId: string;
+  authUserId: string;
+  code: string;
+  role: "alumno" | "profesor" | "admin";
+  name: string;
+  email: string;
 }
 
-export function login(code: string, password: string, remember = true): SessionUser {
-  const upper = code.trim().toUpperCase();
-  const data = db();
+const ROLE_MAP: Record<string, AppProfile["role"]> = {
+  student: "alumno",
+  teacher: "profesor",
+  admin: "admin",
+};
 
-  const admin = data.admins.find((a) => a.codigo.toUpperCase() === upper);
-  if (admin) {
-    if (admin.password !== password) throw new Error("Contraseña incorrecta");
-    return persistSession({ code: admin.codigo, role: "admin", name: admin.nombre, email: admin.correo }, remember);
+/** Resuelve el código institucional → email via RPC pública. */
+async function resolveEmailByCode(code: string): Promise<string> {
+  const { data, error } = await supabase.rpc("get_email_by_code", {
+    p_code: code.trim(),
+  });
+  if (error) throw error;
+  if (!data) throw new Error("Código institucional no encontrado");
+  return data as string;
+}
+
+export async function loginWithCode(code: string, password: string): Promise<void> {
+  const email = await resolveEmailByCode(code);
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) {
+    // Mapea errores comunes a mensajes claros en español
+    if (error.message.includes("Invalid login")) {
+      throw new Error("Contraseña incorrecta");
+    }
+    if (error.message.includes("Email not confirmed")) {
+      throw new Error("Cuenta no activada. Revisa tu correo.");
+    }
+    throw error;
   }
-  const teacher = data.teachers.find((t) => t.codigo.toUpperCase() === upper);
-  if (teacher) {
-    if (!teacher.activated) throw new Error("Cuenta no activada. Activa tu cuenta primero.");
-    if (teacher.password !== password) throw new Error("Contraseña incorrecta");
-    return persistSession(
-      { code: teacher.codigo, role: "profesor", name: `${teacher.nombre} ${teacher.apellido_paterno}`, email: teacher.correo },
-      remember,
-    );
+}
+
+export async function logout() {
+  await supabase.auth.signOut();
+}
+
+export async function getSession(): Promise<Session | null> {
+  const { data } = await supabase.auth.getSession();
+  return data.session;
+}
+
+/**
+ * Activación paso 1: valida que el código + correo correspondan a un profile
+ * pre-cargado y aún sin auth_user_id, y envía un magic link al correo.
+ * Cuando el usuario haga click, aterriza en /auth/callback con sesión activa.
+ */
+export async function startActivation(code: string, email: string) {
+  // Verifica que el código institucional resuelva al mismo correo provisto.
+  const expected = await resolveEmailByCode(code);
+  if (expected.toLowerCase() !== email.trim().toLowerCase()) {
+    throw new Error("El correo no coincide con el código institucional");
   }
-  const student = data.students.find((s) => s.codigo.toUpperCase() === upper);
-  if (student) {
-    if (!student.activated) throw new Error("Cuenta no activada. Activa tu cuenta primero.");
-    if (student.password !== password) throw new Error("Contraseña incorrecta");
-    return persistSession(
-      { code: student.codigo, role: "alumno", name: `${student.nombre} ${student.apellido_paterno}`, email: student.correo },
-      remember,
-    );
-  }
-  throw new Error("Código institucional no encontrado");
+  const redirectTo = `${window.location.origin}/auth/callback?flow=activate&code=${encodeURIComponent(code.trim())}`;
+  const { error } = await supabase.auth.signInWithOtp({
+    email: email.trim(),
+    options: {
+      shouldCreateUser: true,
+      emailRedirectTo: redirectTo,
+    },
+  });
+  if (error) throw error;
 }
 
-export function logout() {
-  localStorage.removeItem(SESSION_KEY);
-  sessionStorage.removeItem(SESSION_KEY);
+/**
+ * Activación paso final (en /auth/callback): vincula el profile pre-existente
+ * con la sesión auth recién creada y establece la contraseña definitiva.
+ */
+export async function completeActivation(code: string, email: string, newPassword: string) {
+  const { data: sessionData } = await supabase.auth.getSession();
+  if (!sessionData.session) throw new Error("Sesión de activación no válida");
+
+  const { error: pwdErr } = await supabase.auth.updateUser({ password: newPassword });
+  if (pwdErr) throw pwdErr;
+
+  const { error: linkErr } = await supabase.rpc("link_profile_to_auth", {
+    p_code: code,
+    p_email: email,
+  });
+  if (linkErr) throw linkErr;
 }
 
-function persistSession(s: SessionUser, remember: boolean) {
-  const json = JSON.stringify(s);
-  if (remember) {
-    localStorage.setItem(SESSION_KEY, json);
-    localStorage.setItem(REMEMBER_KEY, "1");
-  } else {
-    sessionStorage.setItem(SESSION_KEY, json);
-  }
-  return s;
+/** Recuperación paso 1: envía correo con link de reset al usuario. */
+export async function requestPasswordReset(code: string): Promise<string> {
+  const email = await resolveEmailByCode(code);
+  const { data: masked } = await supabase.rpc("get_masked_email_by_code", {
+    p_code: code.trim(),
+  });
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${window.location.origin}/reset-password`,
+  });
+  if (error) throw error;
+  return (masked as string) || email;
 }
 
-/** Activación: paso 1 valida código + correo. */
-export function startActivation(code: string, email: string): { ok: true } {
-  const upper = code.trim().toUpperCase();
-  const lowerMail = email.trim().toLowerCase();
-  const data = db();
-  const found =
-    data.students.find((s) => s.codigo.toUpperCase() === upper && s.correo.toLowerCase() === lowerMail) ||
-    data.teachers.find((t) => t.codigo.toUpperCase() === upper && t.correo.toLowerCase() === lowerMail);
-  if (!found) throw new Error("No se encontró un usuario con esos datos institucionales");
-  return { ok: true };
+/** Recuperación paso 2: actualiza la contraseña con la sesión recovery activa. */
+export async function setNewPassword(newPassword: string) {
+  const { data } = await supabase.auth.getSession();
+  if (!data.session) throw new Error("Sesión de recuperación no válida");
+  const { error } = await supabase.auth.updateUser({ password: newPassword });
+  if (error) throw error;
 }
 
-/** Activación paso 2: crea contraseña. */
-export function completeActivation(code: string, password: string) {
-  const upper = code.trim().toUpperCase();
-  const data = db();
-  const s = data.students.find((x) => x.codigo.toUpperCase() === upper);
-  if (s) { s.password = password; s.activated = true; persist(); return; }
-  const t = data.teachers.find((x) => x.codigo.toUpperCase() === upper);
-  if (t) { t.password = password; t.activated = true; persist(); return; }
-  throw new Error("Usuario no encontrado");
-}
-
-/** Recuperación: validar código y devolver hint de correo. */
-export function startRecovery(code: string): { email: string; role: Role } {
-  const upper = code.trim().toUpperCase();
-  const data = db();
-  const s = data.students.find((x) => x.codigo.toUpperCase() === upper);
-  if (s) return { email: maskEmail(s.correo), role: "alumno" };
-  const t = data.teachers.find((x) => x.codigo.toUpperCase() === upper);
-  if (t) return { email: maskEmail(t.correo), role: "profesor" };
-  throw new Error("Código no encontrado");
-}
-
-export function resetPassword(code: string, password: string) {
-  completeActivation(code, password);
-}
-
-function maskEmail(email: string) {
-  const [u, d] = email.split("@");
-  return `${u.slice(0, 2)}•••@${d}`;
+/** Resuelve el AppProfile a partir de la sesión actual. */
+export async function loadAppProfile(authUserId: string): Promise<AppProfile | null> {
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("id, code, role, first_name, last_name_paternal, last_name_maternal, email")
+    .eq("auth_user_id", authUserId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  return {
+    profileId: data.id,
+    authUserId,
+    code: data.code,
+    role: ROLE_MAP[data.role] ?? "alumno",
+    name: [data.first_name, data.last_name_paternal, data.last_name_maternal]
+      .filter(Boolean)
+      .join(" "),
+    email: data.email,
+  };
 }

@@ -1,4 +1,9 @@
-import { db, persist } from "@/mock/store";
+// studentService — lecturas sincrónicas desde el store local (poblado por
+// bootstrap desde Supabase). Las mutaciones (enrollStudent) escriben en Supabase.
+
+import { db, patchDb } from "@/mock/store";
+import { supabase } from "@/lib/supabase";
+import { idMaps } from "@/services/bootstrap";
 import type { AttendanceRecord, Schedule, Subject } from "@/types";
 import { pct } from "@/utils/attendanceRules";
 
@@ -8,7 +13,9 @@ export function getStudent(code: string) {
 
 export function listMySubjects(code: string): Subject[] {
   const data = db();
-  const claves = data.enrollments.filter((e) => e.alumno_codigo === code).map((e) => e.materia_clave);
+  const claves = data.enrollments
+    .filter((e) => e.alumno_codigo === code)
+    .map((e) => e.materia_clave);
   return data.subjects.filter((s) => claves.includes(s.clave_materia));
 }
 
@@ -24,9 +31,10 @@ export interface SubjectStats {
 
 export function statsForStudent(code: string): SubjectStats[] {
   const data = db();
-  const subjects = listMySubjects(code);
-  return subjects.map((s) => {
-    const recs = data.attendance.filter((a) => a.alumno_codigo === code && a.materia_clave === s.clave_materia);
+  return listMySubjects(code).map((s) => {
+    const recs = data.attendance.filter(
+      (a) => a.alumno_codigo === code && a.materia_clave === s.clave_materia,
+    );
     const asistencias = recs.filter((r) => r.estado === "asistencia").length;
     const faltas = recs.filter((r) => r.estado === "falta").length;
     const justificadas = recs.filter((r) => r.estado === "justificada").length;
@@ -56,10 +64,23 @@ export function historyForStudent(code: string): AttendanceRecord[] {
     .sort((a, b) => b.fecha.localeCompare(a.fecha));
 }
 
-export function enrollStudent(alumno_codigo: string, materia_clave: string) {
-  const data = db();
-  if (!data.enrollments.find((e) => e.alumno_codigo === alumno_codigo && e.materia_clave === materia_clave)) {
-    data.enrollments.push({ alumno_codigo, materia_clave });
-    persist();
-  }
+/** Inscribe a un alumno en una materia. Escribe en Supabase y refresca el store. */
+export async function enrollStudent(alumno_codigo: string, materia_clave: string) {
+  const studentId = idMaps.studentIdByCode.get(alumno_codigo.toUpperCase());
+  const subjectId = idMaps.subjectIdByCode.get(materia_clave.toUpperCase());
+  if (!studentId || !subjectId) throw new Error("Alumno o materia no encontrados");
+  const { error } = await supabase
+    .from("enrollments")
+    .insert([{ student_id: studentId, subject_id: subjectId }]);
+  // 23505 = duplicado, lo ignoramos silenciosamente
+  if (error && (error as any).code !== "23505") throw error;
+  patchDb((d) => {
+    if (
+      !d.enrollments.find(
+        (e) => e.alumno_codigo === alumno_codigo && e.materia_clave === materia_clave,
+      )
+    ) {
+      d.enrollments.push({ alumno_codigo, materia_clave });
+    }
+  });
 }

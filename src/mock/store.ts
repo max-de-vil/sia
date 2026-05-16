@@ -1,4 +1,7 @@
-import * as seed from "./seed";
+// Tipos derivados del esquema Supabase reutilizados por la UI con shape "mock".
+// El bootstrap (src/services/bootstrap.ts) carga desde Supabase y popula este store.
+// Las páginas siguen leyendo de forma síncrona vía db().
+
 import type {
   Admin,
   AttendanceRecord,
@@ -10,8 +13,6 @@ import type {
   Subject,
   Teacher,
 } from "@/types";
-
-const KEY = "uni.attn.db.v1";
 
 export interface DB {
   carreras: Carrera[];
@@ -25,51 +26,60 @@ export interface DB {
   attendance: AttendanceRecord[];
 }
 
-function load(): DB {
-  if (typeof localStorage === "undefined") return seedDB();
-  const raw = localStorage.getItem(KEY);
-  if (!raw) {
-    const db = seedDB();
-    save(db);
-    return db;
-  }
-  try {
-    return JSON.parse(raw) as DB;
-  } catch {
-    const db = seedDB();
-    save(db);
-    return db;
-  }
-}
-
-function seedDB(): DB {
+function emptyDB(): DB {
   return {
-    carreras: [...seed.carreras],
-    grupos: [...seed.grupos],
-    students: [...seed.students],
-    teachers: [...seed.teachers],
-    admins: [...seed.admins],
-    subjects: [...seed.subjects],
-    schedules: [...seed.schedules],
-    enrollments: [...seed.enrollments],
-    attendance: [...seed.attendance],
+    carreras: [],
+    grupos: [],
+    students: [],
+    teachers: [],
+    admins: [],
+    subjects: [],
+    schedules: [],
+    enrollments: [],
+    attendance: [],
   };
 }
 
-function save(db: DB) {
-  if (typeof localStorage === "undefined") return;
-  localStorage.setItem(KEY, JSON.stringify(db));
-}
+let _db: DB = emptyDB();
+const listeners = new Set<() => void>();
 
-let _db: DB | null = null;
 export function db(): DB {
-  if (!_db) _db = load();
   return _db;
 }
-export function persist() {
-  if (_db) save(_db);
+
+export function replaceDb(next: Partial<DB>) {
+  _db = { ..._db, ...next };
+  notify();
 }
-export function reset() {
-  _db = seedDB();
-  save(_db);
+
+export function patchDb(mutator: (cur: DB) => void) {
+  mutator(_db);
+  notify();
+}
+
+export function resetDb() {
+  _db = emptyDB();
+  notify();
+}
+
+export function subscribeDb(fn: () => void): () => void {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
+function notify() {
+  for (const l of listeners) l();
+}
+
+// Para componentes que necesitan re-renderizar cuando cambia el store.
+import { useEffect, useState } from "react";
+export function useDbVersion() {
+  const [v, setV] = useState(0);
+  useEffect(() => subscribeDb(() => setV((n) => n + 1)), []);
+  return v;
+}
+
+// Mantiene compatibilidad con el código mock anterior.
+export function persist() {
+  /* no-op: el estado de verdad vive en Supabase */
 }

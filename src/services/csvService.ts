@@ -1,23 +1,17 @@
+// csvService — parseo PapaParse + import contra Supabase usando adminService.
+
 import Papa from "papaparse";
 import { adminService } from "./adminService";
 import { CSV_TEMPLATES, type TemplateKey } from "@/utils/csvTemplates";
 
-export interface ParsedCsv {
-  headers: string[];
-  rows: Record<string, string>[];
-  expected: string[];
-  missing: string[];
-  extra: string[];
-}
-
-export function parseCsvFile(file: File): Promise<{ headers: string[]; rows: Record<string, string>[] }> {
+export function parseCsvFile(
+  file: File,
+): Promise<{ headers: string[]; rows: Record<string, string>[] }> {
   return new Promise((resolve, reject) => {
     Papa.parse<Record<string, string>>(file, {
       header: true,
       skipEmptyLines: true,
-      complete: (res) => {
-        resolve({ headers: res.meta.fields ?? [], rows: res.data });
-      },
+      complete: (res) => resolve({ headers: res.meta.fields ?? [], rows: res.data }),
       error: (err) => reject(err),
     });
   });
@@ -30,14 +24,19 @@ export function validateAgainstTemplate(headers: string[], key: TemplateKey) {
   return { expected, missing, extra };
 }
 
-export function importRows(key: TemplateKey, rows: Record<string, string>[]) {
+export async function importRows(
+  key: TemplateKey,
+  rows: Record<string, string>[],
+): Promise<{ inserted: number; errors: { row: number; msg: string }[] }> {
   let inserted = 0;
   const errors: { row: number; msg: string }[] = [];
-  rows.forEach((r, i) => {
+
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
     try {
       switch (key) {
         case "alumnos":
-          adminService.addStudent({
+          await adminService.addStudent({
             codigo: r.codigo,
             nombre: r.nombre,
             apellido_paterno: r.apellido_paterno,
@@ -51,7 +50,7 @@ export function importRows(key: TemplateKey, rows: Record<string, string>[]) {
           });
           break;
         case "profesores":
-          adminService.addTeacher({
+          await adminService.addTeacher({
             codigo: r.codigo,
             nombre: r.nombre,
             apellido_paterno: r.apellido_paterno,
@@ -62,7 +61,7 @@ export function importRows(key: TemplateKey, rows: Record<string, string>[]) {
           });
           break;
         case "materias":
-          adminService.addSubject({
+          await adminService.addSubject({
             clave_materia: r.clave_materia,
             nombre: r.nombre,
             carrera: r.carrera,
@@ -73,7 +72,7 @@ export function importRows(key: TemplateKey, rows: Record<string, string>[]) {
           });
           break;
         case "horarios":
-          adminService.addSchedule({
+          await adminService.addSchedule({
             materia_clave: r.materia_clave,
             dia: r.dia as any,
             hora_inicio: r.hora_inicio,
@@ -82,7 +81,7 @@ export function importRows(key: TemplateKey, rows: Record<string, string>[]) {
           });
           break;
         case "grupos":
-          adminService.addGrupo({
+          await adminService.addGrupo({
             grupo: r.grupo,
             carrera: r.carrera,
             semestre: Number(r.semestre),
@@ -90,7 +89,7 @@ export function importRows(key: TemplateKey, rows: Record<string, string>[]) {
           });
           break;
         case "carreras":
-          adminService.addCarrera({
+          await adminService.addCarrera({
             clave: r.clave,
             nombre: r.nombre,
             coordinador: r.coordinador,
@@ -100,8 +99,10 @@ export function importRows(key: TemplateKey, rows: Record<string, string>[]) {
       }
       inserted++;
     } catch (e: any) {
-      errors.push({ row: i + 2, msg: e?.message || "Error desconocido" });
+      const msg = e?.message || e?.error_description || "Error desconocido";
+      errors.push({ row: i + 2, msg });
     }
-  });
+  }
+
   return { inserted, errors };
 }
