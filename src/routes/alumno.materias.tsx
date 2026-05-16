@@ -1,14 +1,10 @@
-import { createFileRoute } from "@tanstack/react-router";
+
 import { useAuth } from "@/context/AuthContext";
 import { statsForStudent } from "@/services/studentService";
 import { standingFor } from "@/utils/attendanceRules";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { db } from "@/mock/store";
-
-export const Route = createFileRoute("/alumno/materias")({
-  component: MateriasPage,
-});
 
 function MateriasPage() {
   const { user } = useAuth();

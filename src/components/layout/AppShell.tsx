@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Link, Navigate, useNavigate, useRouterState } from "@tanstack/react-router";
+import { Link, Navigate, useNavigate , useLocation} from "react-router-dom";
 import { motion } from "framer-motion";
 import { LogOut, Menu, Moon, Sun, X } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -26,7 +26,7 @@ export function AppShell({ role, items, children, title }: Props) {
   const { user, logout, loading } = useAuth();
   const { theme, toggle } = useTheme();
   const nav = useNavigate();
-  const path = useRouterState({ select: (s) => s.location.pathname });
+  const path = useLocation().pathname;
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
 
@@ -42,7 +42,7 @@ export function AppShell({ role, items, children, title }: Props) {
 
   function onLogout() {
     logout();
-    nav({ to: "/login" });
+    nav("/login");
   }
 
   const logo = theme === "dark" ? LOGO_WHITE : LOGO_COLOR;

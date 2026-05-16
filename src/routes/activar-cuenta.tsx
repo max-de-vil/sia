@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { CheckCircle2, Loader2, Mail } from "lucide-react";
 import { toast } from "sonner";
@@ -8,16 +8,6 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { LOGIN_BG, LOGO_WHITE } from "@/lib/brand";
 import * as authService from "@/services/authService";
-
-export const Route = createFileRoute("/activar-cuenta")({
-  component: ActivatePage,
-  head: () => ({
-    meta: [
-      { title: "Activación de cuenta — SCAA" },
-      { name: "description", content: "Activa tu cuenta institucional para acceder al sistema." },
-    ],
-  }),
-});
 
 function ActivatePage() {
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);

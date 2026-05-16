@@ -1,4 +1,4 @@
-import { Outlet, createFileRoute, useRouterState } from "@tanstack/react-router";
+import { Outlet , useLocation} from "react-router-dom";
 import { Calendar, ClipboardList, LayoutDashboard, Pencil, Users } from "lucide-react";
 import { AppShell, type NavItem } from "@/components/layout/AppShell";
 
@@ -10,12 +10,8 @@ const items: NavItem[] = [
   { to: "/profesor/manual", label: "Edición manual", icon: Pencil },
 ];
 
-export const Route = createFileRoute("/profesor")({
-  component: ProfesorLayout,
-});
-
 function ProfesorLayout() {
-  const path = useRouterState({ select: (s) => s.location.pathname });
+  const path = useLocation().pathname;
   const titleMap: Record<string, string> = {
     "/profesor": "Panel del profesor",
     "/profesor/calendario": "Agenda semanal",

@@ -1,14 +1,10 @@
-import { createFileRoute } from "@tanstack/react-router";
+
 import { useAuth } from "@/context/AuthContext";
 import { listMySubjects, studentsInSubject } from "@/services/teacherService";
 import { db } from "@/mock/store";
 import { pct, standingFor } from "@/utils/attendanceRules";
 import { Card } from "@/components/ui/card";
 import { AlertTriangle } from "lucide-react";
-
-export const Route = createFileRoute("/profesor/grupos")({
-  component: GruposRiesgo,
-});
 
 function GruposRiesgo() {
   const { user } = useAuth();

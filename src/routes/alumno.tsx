@@ -1,7 +1,7 @@
-import { Outlet, createFileRoute } from "@tanstack/react-router";
+import { Outlet , useLocation} from "react-router-dom";
 import { Calendar, GraduationCap, History, IdCard, LayoutDashboard, User } from "lucide-react";
 import { AppShell, type NavItem } from "@/components/layout/AppShell";
-import { useRouterState } from "@tanstack/react-router";
+
 
 const items: NavItem[] = [
   { to: "/alumno", label: "Inicio", icon: LayoutDashboard },
@@ -12,12 +12,8 @@ const items: NavItem[] = [
   { to: "/alumno/perfil", label: "Perfil", icon: User },
 ];
 
-export const Route = createFileRoute("/alumno")({
-  component: AlumnoLayout,
-});
-
 function AlumnoLayout() {
-  const path = useRouterState({ select: (s) => s.location.pathname });
+  const path = useLocation().pathname;
   const titleMap: Record<string, string> = {
     "/alumno": "Mi panel académico",
     "/alumno/credencial": "Credencial digital",

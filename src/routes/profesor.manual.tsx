@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { listMySubjects, recordAttendance, studentsInSubject } from "@/services/teacherService";
@@ -10,10 +10,6 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { EstadoBadge } from "./alumno.historial";
 import type { AttendanceStatus } from "@/types";
-
-export const Route = createFileRoute("/profesor/manual")({
-  component: ManualEdit,
-});
 
 function ManualEdit() {
   const { user } = useAuth();

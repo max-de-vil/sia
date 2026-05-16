@@ -1,4 +1,4 @@
-import { Link, createFileRoute } from "@tanstack/react-router";
+import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowRight, ClipboardList, TrendingUp, Users } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -7,10 +7,6 @@ import { todayDayKey } from "@/utils/dateFmt";
 import { db } from "@/mock/store";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-
-export const Route = createFileRoute("/profesor/")({
-  component: ProfesorHome,
-});
 
 function ProfesorHome() {
   const { user } = useAuth();
@@ -52,7 +48,7 @@ function ProfesorHome() {
                   <p className="font-semibold">{s.nombre}</p>
                   <p className="text-xs text-muted-foreground">Grupo {s.grupo} · Aula {sc.aula} · {sc.hora_inicio}–{sc.hora_fin}</p>
                 </div>
-                <Link to="/profesor/clase/$clave" params={{ clave: s.clave_materia }}>
+                <Link to={`/profesor/clase/${s.clave_materia}`}>
                   <Button size="sm" className="bg-gold text-black hover:bg-gold/90">
                     Iniciar asistencia <ArrowRight className="ml-1 h-3 w-3" />
                   </Button>

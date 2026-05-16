@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+
 import { QRCodeSVG } from "qrcode.react";
 import Barcode from "react-barcode";
 import { Sun } from "lucide-react";
@@ -9,10 +9,6 @@ import { getStudent } from "@/services/studentService";
 import { LOGO_COLOR } from "@/lib/brand";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-
-export const Route = createFileRoute("/alumno/credencial")({
-  component: CredencialPage,
-});
 
 function CredencialPage() {
   const { user } = useAuth();
