@@ -49,8 +49,22 @@ export default function LoginPage() {
 
   return (
     <div className="relative min-h-screen overflow-hidden">
-      <img src={LOGIN_BG} alt="" className="absolute inset-0 h-full w-full object-cover" />
-      <div className="absolute inset-0 bg-gradient-to-br from-black/85 via-black/60 to-black/85" />
+      <video
+        autoPlay
+        muted
+        loop
+        playsInline
+        preload="auto"
+        poster={LOGIN_BG}
+        className="fixed inset-0 h-full w-full object-cover -z-10"
+        aria-hidden="true"
+      >
+        <source
+          src="https://res.cloudinary.com/dfjdu2mzt/video/upload/v1778964166/Gen-4_Turbo_-_Static_locked_camera_shot_of_a_modern_university_campus_building_fixed_architecture_a_qwsbr8.mp4"
+          type="video/mp4"
+        />
+      </video>
+      <div className="fixed inset-0 -z-10 bg-gradient-to-br from-black/80 via-black/60 to-black/85" />
 
       <div className="relative z-10 mx-auto flex min-h-screen max-w-md flex-col items-center justify-center px-4 py-10">
         {/* Logo (clickable) — centrado encima del login en todas las resoluciones */}
