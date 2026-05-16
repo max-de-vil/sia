@@ -135,15 +135,6 @@ export default function LoginPage() {
               Activar cuenta
             </Link>
           </div>
-
-          <details className="mt-4 rounded-lg border border-white/10 bg-white/5 p-3 text-xs text-white/70">
-            <summary className="cursor-pointer text-white/80">Cuentas demo</summary>
-            <ul className="mt-2 space-y-1 font-mono">
-              <li>Alumno: <b>A1001</b> / 123456</li>
-              <li>Profesor: <b>P201</b> / 123456</li>
-              <li>Admin: <b>ADMIN</b> / admin123</li>
-            </ul>
-          </details>
         </motion.div>
       </div>
     </div>

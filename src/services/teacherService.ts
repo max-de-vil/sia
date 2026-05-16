@@ -1,7 +1,7 @@
 // teacherService — lecturas sync del store local + escritura a Supabase para
 // recordAttendance (write-through).
 
-import { db, patchDb } from "@/mock/store";
+import { db, patchDb } from "@/lib/dataStore";
 import { supabase } from "@/lib/supabase";
 import { idMaps, STATUS_UI_TO_DB } from "@/services/bootstrap";
 import type { AttendanceRecord, AttendanceStatus, Subject } from "@/types";

@@ -4,7 +4,7 @@ import { ArrowLeft, Check, Link2, Pause, Play, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
-import { db } from "@/mock/store";
+import { db } from "@/lib/dataStore";
 import {
   isEnrolled,
   recordAttendance,

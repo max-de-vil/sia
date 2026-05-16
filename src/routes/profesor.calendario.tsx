@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { listMySubjects } from "@/services/teacherService";
-import { db } from "@/mock/store";
+import { db } from "@/lib/dataStore";
 import { weekDates } from "@/utils/dateFmt";
 import { Card } from "@/components/ui/card";
 

@@ -1,6 +1,6 @@
 
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { db } from "@/mock/store";
+import { db } from "@/lib/dataStore";
 import { adminService } from "@/services/adminService";
 import { Card } from "@/components/ui/card";
 

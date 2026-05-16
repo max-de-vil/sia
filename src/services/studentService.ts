@@ -1,7 +1,7 @@
 // studentService — lecturas sincrónicas desde el store local (poblado por
 // bootstrap desde Supabase). Las mutaciones (enrollStudent) escriben en Supabase.
 
-import { db, patchDb } from "@/mock/store";
+import { db, patchDb } from "@/lib/dataStore";
 import { supabase } from "@/lib/supabase";
 import { idMaps } from "@/services/bootstrap";
 import type { AttendanceRecord, Schedule, Subject } from "@/types";

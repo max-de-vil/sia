@@ -4,7 +4,7 @@ import { ArrowRight, ClipboardList, TrendingUp, Users } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { listMySubjects, statsForTeacher } from "@/services/teacherService";
 import { todayDayKey } from "@/utils/dateFmt";
-import { db } from "@/mock/store";
+import { db } from "@/lib/dataStore";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
