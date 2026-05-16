@@ -1,148 +1,123 @@
 
-# Auditoría técnica final — SCAA
+# Fase B — Migración real a Supabase (Auth + Datos)
 
-> Veredicto: **el proyecto NO está listo** para los objetivos pedidos (Vite+React puro, sin TanStack, sin SSR, sin Lovable Cloud, conectado a Supabase). Cumple ~40%. Hay bloqueantes estructurales que deben resolverse **antes** de migrar mocks a Supabase.
+Reemplazar todos los mocks por Supabase real conservando intactos UI, layouts, scanner, dashboards, navegación y estilos.
 
----
+## 1. Variables de entorno
 
-## 1. Estado actual — resumen ejecutivo
+`.env.example` y `.env.local` quedan así:
 
-| Requisito | Estado | Nota |
-|---|---|---|
-| React + Vite puro | ❌ NO | Es TanStack Start sobre Vite + Cloudflare plugin |
-| Sin TanStack | ❌ NO | `@tanstack/react-router`, `@tanstack/react-start`, `@tanstack/router-plugin`, `@tanstack/react-query` instalados y en uso en **29 archivos** |
-| Sin SSR | ❌ NO | `__root.tsx` define `shellComponent` con `<html>/<body>/<Scripts/>` (SSR shell). `src/server.ts` + `src/start.ts` activos |
-| Sin Lovable Cloud | ⚠️ Parcial | No hay SDK Lovable Cloud, **pero** `vite.config.ts` depende de `@lovable.dev/vite-tanstack-config` y `@cloudflare/vite-plugin` (target Cloudflare Workers, no Vercel estático) |
-| `react-router-dom` | ❌ NO instalado | Se usa `@tanstack/react-router` en su lugar |
-| `@supabase/supabase-js` | ✅ Sí | v2.105.4 instalado |
-| Servicios Supabase async | ✅ Sí | `src/services/supabase/*.ts` listos |
-| Schema + seed SQL | ✅ Sí | `supabase/schema.sql` + `seed.sql` válidos |
-| Pantallas usan Supabase | ❌ NO | **0 de 27** archivos importan de `@/services/supabase/*`. **27 archivos** siguen usando mocks |
-| `.env` vars | ✅ Definidas | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_USE_SUPABASE` |
-| Build Vercel | ⚠️ No estándar | Build sale para Cloudflare Workers (`wrangler.jsonc`), no SPA estática |
+```
+VITE_SUPABASE_URL=
+VITE_SUPABASE_ANON_KEY=
+```
 
----
+Se elimina `VITE_USE_SUPABASE` (ya no hay modo mock). `src/lib/supabase.ts` deja de exponer `SUPABASE_ENABLED` y exporta un `supabase` singleton listo para usar.
 
-## 2. Dependencias — qué sobra y qué falta
+## 2. Ajustes mínimos al esquema (1 migración SQL)
 
-**Sobran (incompatibles con "Vite+React puro SPA"):**
-- `@tanstack/react-router`
-- `@tanstack/react-start`
-- `@tanstack/router-plugin`
-- `@tanstack/react-query` (opcional mantener, pero no se usa hoy fuera del provider)
-- `@cloudflare/vite-plugin`
-- `@lovable.dev/vite-tanstack-config` (dependencia propietaria Lovable — viola "control total")
-- `vite-tsconfig-paths` (lo inyecta el preset; quedaría huérfano tras quitarlo)
+El esquema actual usa `profiles.id = gen_random_uuid()` y se generó antes de activar Supabase Auth. Para enlazar limpiamente con `auth.users` sin romper FKs de `students/teachers`:
 
-**Faltan:**
-- `react-router-dom`
+- Añadir columna `profiles.auth_user_id uuid unique references auth.users(id) on delete cascade`.
+- Añadir columna `profiles.activated_at timestamptz`.
+- Eliminar `profiles.password_hash` (las contraseñas viven solo en `auth.users`).
+- Reescribir helpers RLS (`current_role`, `is_admin`, `current_teacher_id`, `current_student_id`) para resolver el profile vía `where auth_user_id = auth.uid()` en lugar de `id = auth.uid()`.
+- Política de lectura pública mínima sobre `profiles` para permitir el lookup `code → email` durante login (solo expone `code`, `email`, `role`, `active`; el resto sigue protegido — se implementa con una **vista** `public.profile_lookup` con `security_invoker = off` y grant a `anon`).
 
-**OK (mantener):** react, react-dom, vite, @vitejs/plugin-react, @supabase/supabase-js, tailwindcss v4, radix-ui, framer-motion, html5-qrcode, papaparse, qrcode.react, react-barcode, recharts, sonner, zod, react-hook-form, lucide-react.
+Archivo: `supabase/migrations/0002_auth_link.sql`. `supabase/schema.sql` y `supabase/seed.sql` se actualizan en paralelo (seed deja de incluir password_hash y crea solo profiles "pendientes de activación" sin auth_user_id).
 
----
+## 3. Configuración Supabase Auth (instrucciones para el usuario, no código)
 
-## 3. Mocks restantes — inventario completo
+Documentar en `SUPABASE_MIGRATION.md`:
+- En el dashboard Supabase → Authentication → URL Configuration:
+  - Site URL: dominio Vercel de producción.
+  - Redirect URLs: `https://<dominio>/auth/callback`, `https://<dominio>/reset-password`, `http://localhost:5173/auth/callback`, `http://localhost:5173/reset-password`.
+- Email templates de confirmación y recuperación (los default funcionan).
 
-**Servicios mock activos (`src/services/`):** `authService.ts`, `studentService.ts`, `teacherService.ts`, `adminService.ts`, `csvService.ts` — los 5 siguen siendo síncronos sobre `localStorage`.
+## 4. Capa de servicios — reescritura completa
 
-**Store mock:** `src/mock/store.ts`, `src/mock/seed.ts` — sigue siendo la fuente de verdad real de la app.
+Eliminar `src/mock/`, `src/services/authService.ts`, `adminService.ts`, `csvService.ts`, `studentService.ts`, `teacherService.ts` (los mocks). Renombrar `src/services/supabase/*` → `src/services/*` (ya existen como base async). Ajustes por servicio:
 
-**Pantallas/contextos consumiendo mocks (27):**
-- `src/context/AuthContext.tsx`
-- Alumno: `alumno.index.tsx`, `alumno.materias.tsx`, `alumno.calendario.tsx`, `alumno.historial.tsx`, `alumno.credencial.tsx`, `alumno.perfil.tsx`
-- Profesor: `profesor.index.tsx`, `profesor.clases.tsx`, `profesor.clase.$clave.tsx`, `profesor.calendario.tsx`, `profesor.grupos.tsx`, `profesor.manual.tsx`
-- Admin: `admin.index.tsx`, `admin.usuarios.tsx`, `admin.materias.tsx`, `admin.carreras.tsx`, `admin.grupos.tsx`, `admin.horarios.tsx`, `admin.importar.tsx`, `admin.estadisticas.tsx`
-- Auth: `login.tsx` (vía AuthContext), `recuperar.tsx`, `activar-cuenta.tsx`
+- **authService**: 
+  - `loginWithCode(code, password)`: SELECT email FROM `profile_lookup` WHERE code → `supabase.auth.signInWithPassword({ email, password })`.
+  - `startActivation(code, email)`: valida que existe profile con ese `code+email` y `auth_user_id IS NULL`, llama `supabase.auth.signUp({ email, password: tempRandom, options: { emailRedirectTo: '/auth/callback?flow=activate' } })`. Como Supabase requiere password en signUp, en lugar de eso se usa el flujo OTP: `supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: ... } })` para enviar magic link, y la contraseña se establece en el paso final con `updateUser({ password })`.
+  - `completeActivation()`: ejecuta tras callback; hace UPDATE en `profiles` set `auth_user_id = auth.uid(), activated_at = now(), active = true` (vía RPC `link_profile_to_auth(code)` SECURITY DEFINER para evitar exposición de UPDATE público).
+  - `requestPasswordReset(code)`: lookup email por code → `resetPasswordForEmail(email, { redirectTo: '/reset-password' })`.
+  - `setNewPassword(newPwd)`: `updateUser({ password })` después de aterrizar en `/reset-password` con sesión recovery.
+  - `getSession`, `onAuthStateChange`, `logout`.
+- **studentService / teacherService / adminService**: ya están async contra Supabase; se ajustan firmas para usar `code` cuando la UI lo pide (las pantallas siguen pensando en "codigo institucional") añadiendo joins `profile:profiles(code, first_name, last_name_paternal, last_name_maternal, email)`.
+- **csvService**: usa `importCsvRows` real. Para alumnos/profesores: inserta primero en `profiles` (sin `auth_user_id`), luego en `students`/`teachers`. Valida duplicados por unique constraints y reporta `inserted/skipped/errors` (ya implementado).
 
-**Pantallas que ya usan `@/services/supabase/*`:** **ninguna**.
+## 5. AuthContext
 
-**Flag `VITE_USE_SUPABASE`:** declarada en `lib/supabase.ts`, pero **ningún servicio la consulta** para alternar mock↔real. No hace nada hoy.
+Reescribir `src/context/AuthContext.tsx`:
 
----
+```ts
+useEffect(() => {
+  const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
+    if (!session) { setUser(null); return; }
+    // Lookup profile by auth_user_id (RLS-safe)
+    loadAppUser(session.user.id).then(setUser);
+  });
+  supabase.auth.getSession().then(({ data }) => {
+    if (data.session) loadAppUser(data.session.user.id).then(setUser);
+    setLoading(false);
+  });
+  return () => sub.subscription.unsubscribe();
+}, []);
+```
 
-## 4. Schema Supabase — revisión
+`SessionUser` se mapea desde `profiles` (code, role, first_name+apellidos, email). `login()` llama a `authService.loginWithCode`; `logout()` llama a `supabase.auth.signOut()`. Sin tocar la UI del login.
 
-`supabase/schema.sql` y `seed.sql` revisados previamente: enums, 9 tablas, FKs, índices y RLS presentes. Observaciones:
+## 6. Pantallas afectadas (solo cableado interno, cero cambios visuales)
 
-- ✅ Estructura relacional coherente con `src/types/db.ts`.
-- ⚠️ `password_hash` en texto plano para demo — documentado, aceptable solo en dev.
-- ⚠️ Las RLS asumen futuro `profiles.id = auth.uid()`. Con login custom contra `profiles`, las políticas bloquearán lecturas autenticadas → en dev hay que **desactivar RLS** o migrar a Supabase Auth (ya documentado en `SUPABASE_MIGRATION.md` §7).
-- ✅ Servicios async en `src/services/supabase/*` son correctos y mapean 1:1 con el schema.
+- `/login`: cambia el handler `useAuth().login` (ya conectado).
+- `/activar-cuenta`: el paso 1 dispara `startActivation`, paso 2 espera confirmación por email (muestra mensaje), paso 3 vive en `/auth/callback` que detecta sesión recovery/signup y muestra el form de contraseña usando los mismos componentes visuales.
+- `/recuperar`: paso 1 → `requestPasswordReset(code)`. Crear nueva ruta **`/reset-password`** que reutiliza el mismo `glass-dark` y el form de "nueva contraseña" (copia visual del paso 3 de `/activar-cuenta`).
+- `/auth/callback`: ruta pública nueva que detecta `type=signup` (activación) o `type=recovery` (reset), pide nueva contraseña, llama `completeActivation` o `setNewPassword`, redirige al dashboard correspondiente.
+- 27 rutas de alumno/profesor/admin: cambian solo `useEffect + useState` (o `react-query`) para llamar a los nuevos servicios async. Sin cambios JSX salvo loaders/skeletons donde antes había datos síncronos (mismos componentes Skeleton ya presentes).
+- **Scanner**: misma UI, pero el handler en `/profesor/clase/:clave` ahora llama `teacherService.findStudentByCode → isEnrolled → recordAttendance`, mostrando toasts reales de éxito/duplicado/no-inscrito.
 
----
+## 7. Tipos TypeScript
 
-## 5. Build / Vercel
+Se mantiene `src/types/db.ts` (ya correcto). Se eliminan los tipos del mock (`Student`, `Teacher`, `Carrera`, etc. en `src/types/index.ts`) excepto `SessionUser` y `Role`. Servicios devuelven los `*Row` tipados.
 
-- Scripts: `vite dev` / `vite build` ✅
-- Pero `vite.config.ts` usa preset Cloudflare → emite Worker, no SPA estática plana en `dist/`. Vercel lo aceptaría como build, pero **no es portable** y depende de `@lovable.dev/*`.
-- `wrangler.jsonc` presente → target real es Cloudflare Workers.
-- No se puede declarar "build limpia para Vercel SPA" hasta migrar a Vite plain.
+## 8. Limpieza
 
----
+Borrar:
+- `src/mock/seed.ts`, `src/mock/store.ts`
+- `src/services/authService.ts`, `adminService.ts`, `csvService.ts`, `studentService.ts`, `teacherService.ts` (los mocks).
+- Mover `src/services/supabase/*` a `src/services/*`.
+- Quitar bloque "Cuentas demo" del login (ya no aplica con Auth real). *Cambio visual mínimo — confirmar si quieres conservarlo apuntando a usuarios demo creados en Supabase.*
 
-## 6. Checklist de migración final
+## 9. Validación
 
-### Fase A — Reestructurar a Vite + React Router puro (BLOQUEANTE)
-- [ ] Reescribir `vite.config.ts` con `@vitejs/plugin-react` + `@tailwindcss/vite` solamente
-- [ ] Eliminar `@lovable.dev/vite-tanstack-config`, `@cloudflare/vite-plugin`, `wrangler.jsonc`
-- [ ] Desinstalar `@tanstack/react-router`, `@tanstack/react-start`, `@tanstack/router-plugin`
-- [ ] Instalar `react-router-dom`
-- [ ] Crear `index.html` + `src/main.tsx` + `src/App.tsx` con `<BrowserRouter>`
-- [ ] Migrar las 27 rutas de `src/routes/*.tsx` (file-based) a `<Route>` JSX:
-  - reemplazar `createFileRoute` → componente exportado
-  - reemplazar `<Link to="/x">` de TanStack por `Link` de react-router-dom
-  - reemplazar `Route.useParams()` por `useParams()`
-  - reemplazar `useNavigate`, `useLocation` (imports)
-- [ ] Borrar `src/routeTree.gen.ts`, `src/router.tsx`, `src/server.ts`, `src/start.ts`, `src/routes/__root.tsx`
-- [ ] Mover meta tags a `index.html` (estático) o `react-helmet-async`
-- [ ] Quitar `@tanstack/react-query` si no se usará (o mantener su provider en `App.tsx`)
-- [ ] Crear `vercel.json` con rewrite SPA → `/index.html`
+```
+npm install
+npm run dev       # smoke local con .env.local
+npm run build     # debe pasar limpio
+npm run preview   # deep-link a /reset-password OK
+```
 
-### Fase B — Migración mock → Supabase (una vez Fase A esté verde)
-- [ ] `AuthContext` → usar `services/supabase/authService` (async login, setSession async)
-- [ ] `login.tsx`, `recuperar.tsx`, `activar-cuenta.tsx`
-- [ ] Alumno (6 pantallas) → `services/supabase/studentService`
-- [ ] Profesor (6 pantallas) → `services/supabase/teacherService` (incluye escáner en `profesor.clase.$clave.tsx` con `recordAttendance` real)
-- [ ] Admin (8 pantallas) → `services/supabase/adminService`
-- [ ] Importar CSV → `services/supabase/csvService.importCsvRows`
-- [ ] Convertir lecturas síncronas a `useEffect + useState` o `@tanstack/react-query` (si se conserva)
-- [ ] Añadir estados de loading/skeleton y manejo de errores con `sonner`
-- [ ] Borrar `src/services/{auth,student,teacher,admin,csv}Service.ts` mock
-- [ ] Borrar `src/mock/store.ts`, `src/mock/seed.ts`
-- [ ] Eliminar flag `VITE_USE_SUPABASE` (ya no hace falta)
+Checklist manual:
+- Activar cuenta demo → recibe email → setea password → login OK.
+- Login con código → redirige por rol.
+- Recuperar password → email → /reset-password → login OK.
+- Profesor escanea código → asistencia creada en Supabase, duplicado detectado por unique constraint.
+- Admin importa CSV → registros visibles en Supabase, errores por fila.
+- RLS: alumno solo ve sus materias/asistencias; profesor solo sus grupos; admin todo.
+- Refresh de página mantiene sesión.
 
-### Fase C — Validación final
-- [ ] `npm install` limpio
-- [ ] `npm run dev` arranca sin warnings
-- [ ] `npm run build` produce `dist/` plano
-- [ ] `npm run preview` sirve SPA con deep-link OK
-- [ ] Test manual de cada rol con credenciales seed
-- [ ] Deploy Vercel preview con env vars
+## 10. Riesgos y decisiones pendientes
+
+- **Lookup `code → email` antes del login**: requiere exponer una vista pública `profile_lookup`. Alternativa más segura: RPC `get_email_by_code(code)` SECURITY DEFINER con rate-limit. **Propongo la RPC** — más estrecha y auditable.
+- **CSV import desde el navegador**: con RLS activa, solo `admin` autenticado puede insertar en `profiles/students/teachers`. Si quieres bootstrap inicial (cuando aún no hay admin), debes crear el primer admin manualmente en Supabase y vincular su profile.
+- **Magic link vs password en signUp**: el flujo "valida code+email → envía email → usuario crea contraseña" se implementa con OTP magic link + `updateUser({ password })` para no requerir contraseña en el paso 1. Si prefieres pedir la contraseña desde el inicio y enviar email de confirmación, se hace con `signUp({ email, password, options.emailRedirectTo })` — dime cuál.
+- **Cuentas demo del login**: si quieres conservarlas, se crean manualmente en Supabase y se documenta. Si no, se elimina el `<details>` del LoginPage (único cambio visual del plan).
 
 ---
 
-## 7. Riesgos detectados
-
-1. **Trabajo grande**: migrar 27 archivos de TanStack Router a react-router-dom no es trivial; alto riesgo de regresiones de navegación.
-2. **RLS rompe login custom**: comparar `password_hash` desde el cliente con RLS activa requiere policy `select` pública en `profiles` → expone hashes. Mitigación: migrar a Supabase Auth (recomendado) o Edge Function de login.
-3. **Password en texto plano** en seed/profiles → no usar en prod.
-4. **Sin Lovable Cloud preview**: tras eliminar el preset Lovable, el preview en lovable.dev puede dejar de funcionar. Si interesa mantener preview, decidir antes de Fase A.
-5. **Sync→Async**: cambiar firmas de servicios romperá renders que hoy hacen `service.foo()` inline. Cada pantalla necesita refactor a estado/efecto.
-6. **`og:image` en root** sobrescribe leaf — menor.
-
----
-
-## 8. Recomendaciones antes de producción
-
-- Decidir hoy: **(a)** mantener TanStack Start (renunciar al requisito "Vite puro") **vs (b)** migrar a Vite + react-router-dom (cumple requisito, ~1 día de trabajo).
-- Migrar autenticación a **Supabase Auth** (`auth.signInWithPassword`) en lugar de comparar `password_hash` en cliente; alinear `profiles.id = auth.uid()` y habilitar RLS real.
-- Generar tipos con `supabase gen types` en CI.
-- Añadir `.env.local` a `.gitignore` (verificar).
-- Configurar Vercel: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` + framework preset Vite.
-- No deployar hasta completar Fases A+B; el estado actual mostraría datos mock en producción.
-
----
-
-## 9. Próximo paso sugerido
-
-Aprobar este plan y decidir **(a) vs (b)** en respuesta. Si eliges (b), el siguiente plan detallará la reescritura archivo por archivo de Fase A.
+¿Procedo? Si sí, dime también:
+1. RPC `get_email_by_code` (recomendado) **o** vista pública `profile_lookup`.
+2. Activación con **OTP magic link + set password al final** (recomendado) **o** `signUp(password)` desde el paso 1.
+3. ¿Conservar bloque "Cuentas demo" en login?
