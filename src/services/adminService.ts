@@ -118,85 +118,50 @@ export const adminService = {
   },
 
   /**
-   * Crea profile + student. NO crea la cuenta auth — el alumno la activa después.
+   * Crea/actualiza profile + student (idempotente vía RPC server-side).
+   * Garantiza la fila en students aunque el profile ya exista.
    */
   async addStudent(s: Student) {
-    const careerId = idMaps.careerIdByCode.get(s.carrera.toUpperCase());
-    if (!careerId) throw new Error(`Carrera no encontrada: ${s.carrera}`);
-    const groupKey = `${s.carrera}|${s.grupo}|${s.grado}`.toUpperCase();
-    const groupId = idMaps.groupIdByName.get(groupKey);
-    if (!groupId) throw new Error(`Grupo no encontrado: ${s.grupo} (sem ${s.grado})`);
-
-    const { data: prof, error: pErr } = await supabase
-      .from("profiles")
-      .insert([
-        {
-          code: s.codigo,
-          email: s.correo,
-          role: "student" as any,
-          first_name: s.nombre,
-          last_name_paternal: s.apellido_paterno,
-          last_name_maternal: s.apellido_materno || null,
-          active: true,
-        },
-      ])
-      .select()
-      .single();
-    if (pErr) throw pErr;
-
-    const { data: stu, error: sErr } = await supabase
-      .from("students")
-      .insert([
-        {
-          profile_id: prof!.id,
-          career_id: careerId,
-          group_id: groupId,
-          semester: s.grado,
-          shift: shiftToDb(s.turno) as any,
-          status: s.estatus,
-        },
-      ])
-      .select()
-      .single();
-    if (sErr) throw sErr;
-
-    idMaps.profileIdByCode.set(s.codigo.toUpperCase(), prof!.id);
-    idMaps.studentIdByCode.set(s.codigo.toUpperCase(), stu!.id);
-    patchDb((d) => d.students.push({ ...s, activated: false }));
+    const { data: studentId, error } = await supabase.rpc("upsert_student", {
+      p_code: s.codigo,
+      p_email: s.correo,
+      p_first_name: s.nombre,
+      p_last_name_paternal: s.apellido_paterno,
+      p_last_name_maternal: s.apellido_materno || "",
+      p_career_code: s.carrera,
+      p_group_name: s.grupo,
+      p_semester: s.grado,
+      p_shift: shiftToDb(s.turno) as any,
+      p_status: s.estatus,
+    });
+    if (error) throw error;
+    idMaps.studentIdByCode.set(s.codigo.toUpperCase(), studentId as string);
+    patchDb((d) => {
+      const idx = d.students.findIndex((x) => x.codigo === s.codigo);
+      const next = { ...s, activated: false };
+      if (idx >= 0) d.students[idx] = next;
+      else d.students.push(next);
+    });
   },
 
   async addTeacher(t: Teacher) {
-    const { data: prof, error: pErr } = await supabase
-      .from("profiles")
-      .insert([
-        {
-          code: t.codigo,
-          email: t.correo,
-          role: "teacher" as any,
-          first_name: t.nombre,
-          last_name_paternal: t.apellido_paterno,
-          last_name_maternal: t.apellido_materno || null,
-          active: true,
-        },
-      ])
-      .select()
-      .single();
-    if (pErr) throw pErr;
-    const { data: tea, error: tErr } = await supabase
-      .from("teachers")
-      .insert([
-        {
-          profile_id: prof!.id,
-          department: t.departamento || null,
-          status: t.estatus,
-        },
-      ])
-      .select()
-      .single();
-    if (tErr) throw tErr;
-    idMaps.profileIdByCode.set(t.codigo.toUpperCase(), prof!.id);
-    idMaps.teacherIdByCode.set(t.codigo.toUpperCase(), tea!.id);
-    patchDb((d) => d.teachers.push({ ...t, activated: false }));
+    const { data: teacherId, error } = await supabase.rpc("upsert_teacher", {
+      p_code: t.codigo,
+      p_email: t.correo,
+      p_first_name: t.nombre,
+      p_last_name_paternal: t.apellido_paterno,
+      p_last_name_maternal: t.apellido_materno || "",
+      p_department: t.departamento || "",
+      p_status: t.estatus,
+    });
+    if (error) throw error;
+    idMaps.teacherIdByCode.set(t.codigo.toUpperCase(), teacherId as string);
+    patchDb((d) => {
+      const idx = d.teachers.findIndex((x) => x.codigo === t.codigo);
+      const next = { ...t, activated: false };
+      if (idx >= 0) d.teachers[idx] = next;
+      else d.teachers.push(next);
+    });
   },
 
   /** Reset NO disponible: los datos viven en Supabase. */
