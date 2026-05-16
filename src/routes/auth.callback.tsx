@@ -25,13 +25,13 @@ export default function AuthCallbackPage() {
 
   useEffect(() => {
     (async () => {
-      const { data } = await supabase.auth.getSession();
-      if (!data.session) {
+      const { data, error } = await supabase.auth.getUser();
+      if (error || !data.user) {
         toast.error("Sesión de activación expirada");
         nav("/login");
         return;
       }
-      setEmail(data.session.user.email ?? "");
+      setEmail(data.user.email ?? "");
       setReady(true);
     })();
   }, [nav]);
