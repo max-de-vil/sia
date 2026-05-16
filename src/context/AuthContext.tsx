@@ -1,12 +1,26 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import type { SessionUser } from "@/types";
-import * as authService from "@/services/authService";
+import { supabase } from "@/lib/supabase";
+import {
+  loadAppProfile,
+  loginWithCode,
+  logout as authLogout,
+} from "@/services/authService";
+import { bootstrapFromSupabase, clearStore } from "@/services/bootstrap";
 
 interface AuthCtx {
   user: SessionUser | null;
   loading: boolean;
+  bootstrapping: boolean;
   login: (code: string, password: string, remember?: boolean) => Promise<SessionUser>;
-  logout: () => void;
+  logout: () => Promise<void>;
+  refresh: () => Promise<void>;
 }
 
 const Ctx = createContext<AuthCtx | null>(null);
@@ -14,23 +28,83 @@ const Ctx = createContext<AuthCtx | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<SessionUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const [bootstrapping, setBootstrapping] = useState(false);
+
+  async function syncFromAuthUserId(authUserId: string | null) {
+    if (!authUserId) {
+      setUser(null);
+      clearStore();
+      return;
+    }
+    const profile = await loadAppProfile(authUserId);
+    if (!profile) {
+      // Sesión auth válida pero sin profile vinculado todavía (mid-activación).
+      setUser(null);
+      return;
+    }
+    const session: SessionUser = {
+      code: profile.code,
+      role: profile.role,
+      name: profile.name,
+      email: profile.email,
+    };
+    setUser(session);
+    try {
+      setBootstrapping(true);
+      await bootstrapFromSupabase(profile.role, profile.code);
+    } catch (err) {
+      // eslint-disable-next-line no-console
+      console.error("[bootstrap]", err);
+    } finally {
+      setBootstrapping(false);
+    }
+  }
 
   useEffect(() => {
-    setUser(authService.getSession());
-    setLoading(false);
+    let mounted = true;
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!mounted) return;
+      syncFromAuthUserId(session?.user.id ?? null);
+    });
+    supabase.auth.getSession().then(({ data }) => {
+      if (!mounted) return;
+      syncFromAuthUserId(data.session?.user.id ?? null).finally(() => {
+        if (mounted) setLoading(false);
+      });
+    });
+    return () => {
+      mounted = false;
+      sub.subscription.unsubscribe();
+    };
   }, []);
 
   const value: AuthCtx = {
     user,
     loading,
-    login: async (code, password, remember = true) => {
-      const u = authService.login(code, password, remember);
-      setUser(u);
-      return u;
+    bootstrapping,
+    login: async (code, password) => {
+      await loginWithCode(code, password);
+      // onAuthStateChange disparará el sync; aún así devolvemos el usuario.
+      const { data } = await supabase.auth.getSession();
+      const profile = data.session
+        ? await loadAppProfile(data.session.user.id)
+        : null;
+      if (!profile) throw new Error("No se pudo cargar el perfil");
+      return {
+        code: profile.code,
+        role: profile.role,
+        name: profile.name,
+        email: profile.email,
+      };
     },
-    logout: () => {
-      authService.logout();
+    logout: async () => {
+      await authLogout();
       setUser(null);
+      clearStore();
+    },
+    refresh: async () => {
+      const { data } = await supabase.auth.getSession();
+      await syncFromAuthUserId(data.session?.user.id ?? null);
     },
   };
 
