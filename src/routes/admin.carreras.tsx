@@ -1,7 +1,6 @@
 
 import { adminService } from "@/services/adminService";
 import { Card } from "@/components/ui/card";
-export const Route = createFileRoute("/admin/carreras")({ component: () => <List /> });
 function List() {
   const items = adminService.listCarreras();
   return (

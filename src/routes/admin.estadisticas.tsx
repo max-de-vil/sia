@@ -4,8 +4,6 @@ import { db } from "@/mock/store";
 import { adminService } from "@/services/adminService";
 import { Card } from "@/components/ui/card";
 
-export const Route = createFileRoute("/admin/estadisticas")({ component: Page });
-
 function Page() {
   const data = db();
   const stats = adminService.stats();

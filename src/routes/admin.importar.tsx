@@ -10,8 +10,6 @@ import { importRows, parseCsvFile, validateAgainstTemplate } from "@/services/cs
 
 const KEYS: TemplateKey[] = ["alumnos", "profesores", "materias", "horarios", "grupos", "carreras"];
 
-export const Route = createFileRoute("/admin/importar")({ component: ImportPage });
-
 function ImportPage() {
   const [tpl, setTpl] = useState<TemplateKey>("alumnos");
   const [headers, setHeaders] = useState<string[]>([]);

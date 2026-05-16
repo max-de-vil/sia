@@ -5,8 +5,6 @@ import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 
-export const Route = createFileRoute("/admin/usuarios")({ component: Page });
-
 function Page() {
   const [q, setQ] = useState("");
   const students = adminService.listStudents().filter((s) => `${s.codigo} ${s.nombre} ${s.apellido_paterno}`.toLowerCase().includes(q.toLowerCase()));

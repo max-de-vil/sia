@@ -1,7 +1,6 @@
 
 import { adminService } from "@/services/adminService";
 import { Card } from "@/components/ui/card";
-export const Route = createFileRoute("/admin/horarios")({ component: () => <List /> });
 function List() {
   const items = adminService.listSchedules();
   return (
