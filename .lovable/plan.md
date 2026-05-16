@@ -1,118 +1,148 @@
 
-# Sistema de Control de Asistencia Académica — Plan
+# Auditoría técnica final — SCAA
 
-## Nota importante sobre el stack
+> Veredicto: **el proyecto NO está listo** para los objetivos pedidos (Vite+React puro, sin TanStack, sin SSR, sin Lovable Cloud, conectado a Supabase). Cumple ~40%. Hay bloqueantes estructurales que deben resolverse **antes** de migrar mocks a Supabase.
 
-Tu brief pide **Vite + React Router DOM puro y prohíbe TanStack**, pero los proyectos de Lovable se generan **obligatoriamente sobre TanStack Start** y el framework base no se puede cambiar. Para no bloquear el trabajo, propongo:
+---
 
-- Usar **TanStack Router en modo SPA** (file-based routing en `src/routes/`), **sin SSR, sin server functions, sin Lovable Cloud, sin backend**.
-- El resultado es funcionalmente equivalente a un Vite SPA: 100% client-side, con `localStorage` para "sesión", mocks locales, y listo para Vercel + Supabase manual.
-- Cuando bajes el repo y quieras migrar a `react-router-dom` puro, el cambio es mecánico (los componentes de página son iguales, solo se reemplazan `createFileRoute` y `<Link>` por `Route`/`Link` de RRD). Documentaré esto en el README.
+## 1. Estado actual — resumen ejecutivo
 
-Si esto no es aceptable, dímelo y paramos antes de construir.
+| Requisito | Estado | Nota |
+|---|---|---|
+| React + Vite puro | ❌ NO | Es TanStack Start sobre Vite + Cloudflare plugin |
+| Sin TanStack | ❌ NO | `@tanstack/react-router`, `@tanstack/react-start`, `@tanstack/router-plugin`, `@tanstack/react-query` instalados y en uso en **29 archivos** |
+| Sin SSR | ❌ NO | `__root.tsx` define `shellComponent` con `<html>/<body>/<Scripts/>` (SSR shell). `src/server.ts` + `src/start.ts` activos |
+| Sin Lovable Cloud | ⚠️ Parcial | No hay SDK Lovable Cloud, **pero** `vite.config.ts` depende de `@lovable.dev/vite-tanstack-config` y `@cloudflare/vite-plugin` (target Cloudflare Workers, no Vercel estático) |
+| `react-router-dom` | ❌ NO instalado | Se usa `@tanstack/react-router` en su lugar |
+| `@supabase/supabase-js` | ✅ Sí | v2.105.4 instalado |
+| Servicios Supabase async | ✅ Sí | `src/services/supabase/*.ts` listos |
+| Schema + seed SQL | ✅ Sí | `supabase/schema.sql` + `seed.sql` válidos |
+| Pantallas usan Supabase | ❌ NO | **0 de 27** archivos importan de `@/services/supabase/*`. **27 archivos** siguen usando mocks |
+| `.env` vars | ✅ Definidas | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_USE_SUPABASE` |
+| Build Vercel | ⚠️ No estándar | Build sale para Cloudflare Workers (`wrangler.jsonc`), no SPA estática |
 
-## Decisiones por defecto (porque saltaste las preguntas)
+---
 
-- **Entrega por fases** (la app es enorme; entregarla de un golpe sacrifica calidad).
-- **Credenciales demo precargadas:**
-  - Alumno: `A1001` / `123456`
-  - Profesor: `P201` / `123456`
-  - Admin: `ADMIN` / `admin123`
+## 2. Dependencias — qué sobra y qué falta
 
-## Arquitectura
+**Sobran (incompatibles con "Vite+React puro SPA"):**
+- `@tanstack/react-router`
+- `@tanstack/react-start`
+- `@tanstack/router-plugin`
+- `@tanstack/react-query` (opcional mantener, pero no se usa hoy fuera del provider)
+- `@cloudflare/vite-plugin`
+- `@lovable.dev/vite-tanstack-config` (dependencia propietaria Lovable — viola "control total")
+- `vite-tsconfig-paths` (lo inyecta el preset; quedaría huérfano tras quitarlo)
 
-```text
-src/
-  routes/                 file-based SPA routes (TanStack Router, sin SSR)
-    __root.tsx            shell + providers (theme, auth, toaster)
-    index.tsx             redirige a /login o al dashboard según rol
-    login.tsx
-    activar-cuenta.tsx
-    recuperar.tsx
-    alumno/               layout + dashboard, credencial, calendario, historial, perfil
-    profesor/             layout + dashboard, calendario, clase/$id (escáner), manual, grupos
-    admin/                layout + dashboard, usuarios, carreras, grupos, materias, horarios, importar, stats
-  components/
-    ui/                   shadcn
-    layout/               Sidebar, Topbar, RoleGuard, ThemeToggle
-    auth/                 LoginCard, ActivationForm, RecoverForm
-    common/               StatCard, EmptyState, SkeletonX, ProgressBar, Badge
-    attendance/           Scanner, ScannerOverlay, AttendanceList, RuleLegend
-    credential/           DigitalCard, BarcodeView, QrView, BrightnessButton
-    csv/                  CsvDropzone, CsvPreviewTable, TemplateDownloads
-  context/                AuthContext, ThemeContext
-  hooks/                  useAuth, useScanner, useBrightness, useCsvImport
-  services/               authService, studentService, teacherService, adminService,
-                          attendanceService, csvService — todos contra mock/, listos
-                          para reemplazar con Supabase
-  mock/                   alumnos, profesores, materias, horarios, asistencias,
-                          carreras, grupos, sesiones; persistencia en localStorage
-  types/                  User, Role, Student, Teacher, Subject, Schedule, Attendance...
-  utils/                  attendanceRules, dateFmt, csvTemplates, idCodes
-  styles.css              tokens (negro/blanco/gris/dorado), Montserrat global
-```
+**Faltan:**
+- `react-router-dom`
 
-## Identidad visual
+**OK (mantener):** react, react-dom, vite, @vitejs/plugin-react, @supabase/supabase-js, tailwindcss v4, radix-ui, framer-motion, html5-qrcode, papaparse, qrcode.react, react-barcode, recharts, sonner, zod, react-hook-form, lucide-react.
 
-- **Montserrat global** vía Google Fonts en el HTML head + `font-family` en `body`.
-- Tokens en `src/styles.css` (oklch): `--background`, `--foreground`, `--muted`, `--border`, `--primary` (negro institucional), `--accent` (dorado), `--gold`, `--gold-foreground`. Dark mode con logo blanco.
-- Login: imagen Cloudinary como `<img>` fullscreen + overlay `bg-black/55` + tarjeta glass (`backdrop-blur-xl bg-white/10 border-white/15`), logo blanco centrado, animaciones Framer Motion.
-- Sidebar/dashboards: logo full color (light) / blanco (dark), bordes `rounded-2xl`, sombras suaves, jerarquía tipo Apple Education.
+---
 
-## Lógica de negocio (mock)
+## 3. Mocks restantes — inventario completo
 
-- **Reglas de asistencia** (`utils/attendanceRules.ts`): `≥80%` ordinario (verde), `65–79%` extraordinario (amarillo), `<65%` sin derecho (rojo). Usado en barras, badges y alertas de riesgo.
-- **Auth mock** en `localStorage`: `auth.session = { code, role, name }`. RoleGuard por layout.
-- **Activación de cuenta**: paso 1 valida `código + correo` contra mock; paso 2 (mismo flujo en pantalla) crea contraseña. Wording exacto: "Activación de cuenta", "Se ha enviado un correo de activación", "Cuenta activada exitosamente".
-- **Recuperar contraseña**: ingresar código → validación mock → confirmación.
-- **Vinculación**: profesor activa modo, alumno escanea una vez; el `studentService` agrega la materia al alumno en mock.
-- **QR/Barcode estáticos**: contienen únicamente el código institucional (sin token, sin timestamp).
+**Servicios mock activos (`src/services/`):** `authService.ts`, `studentService.ts`, `teacherService.ts`, `adminService.ts`, `csvService.ts` — los 5 siguen siendo síncronos sobre `localStorage`.
 
-## Escáner real
+**Store mock:** `src/mock/store.ts`, `src/mock/seed.ts` — sigue siendo la fuente de verdad real de la app.
 
-- Librería: **`html5-qrcode`** (soporta QR + Code128/EAN + cámara móvil y desktop).
-- `Scanner.tsx` monta `Html5Qrcode` con `facingMode: environment`, escaneo continuo, debounce por código para evitar duplicados, beep + toast al registrar, contador en vivo, lista lateral, línea animada (Framer Motion), botón finalizar.
-- Validaciones: alumno existe, pertenece a la materia (excepto en modo vinculación), no duplicado en la sesión.
-- Manejo de errores: permisos denegados, sin cámara, código no reconocido, alumno no inscrito → toasts elegantes.
+**Pantallas/contextos consumiendo mocks (27):**
+- `src/context/AuthContext.tsx`
+- Alumno: `alumno.index.tsx`, `alumno.materias.tsx`, `alumno.calendario.tsx`, `alumno.historial.tsx`, `alumno.credencial.tsx`, `alumno.perfil.tsx`
+- Profesor: `profesor.index.tsx`, `profesor.clases.tsx`, `profesor.clase.$clave.tsx`, `profesor.calendario.tsx`, `profesor.grupos.tsx`, `profesor.manual.tsx`
+- Admin: `admin.index.tsx`, `admin.usuarios.tsx`, `admin.materias.tsx`, `admin.carreras.tsx`, `admin.grupos.tsx`, `admin.horarios.tsx`, `admin.importar.tsx`, `admin.estadisticas.tsx`
+- Auth: `login.tsx` (vía AuthContext), `recuperar.tsx`, `activar-cuenta.tsx`
 
-## Importación CSV
+**Pantallas que ya usan `@/services/supabase/*`:** **ninguna**.
 
-- **PapaParse** con dropzone.
-- Flujo: subir → preview tabla con primeras 50 filas → validar headers requeridos por entidad → marcar filas inválidas → confirmar → escribir en mock + persistir `localStorage`.
-- **Plantillas descargables** generadas en cliente (Blob CSV) para: `alumnos`, `profesores`, `materias`, `horarios`, `grupos`, `carreras` con exactamente las columnas que listaste.
+**Flag `VITE_USE_SUPABASE`:** declarada en `lib/supabase.ts`, pero **ningún servicio la consulta** para alternar mock↔real. No hace nada hoy.
 
-## Fases de entrega
+---
 
-1. **Fase 1 — Cimientos + Alumno**
-   - Stack base, Montserrat, tokens, dark mode, sidebar colapsable, RoleGuard.
-   - Login (con imagen + glass), Activar cuenta, Recuperar.
-   - Mock data completa + services desacoplados.
-   - Dashboard alumno: resumen, % global, materias, próximas clases, calendario semanal, historial, perfil, credencial digital con QR + barcode + botón brillo máximo.
+## 4. Schema Supabase — revisión
 
-2. **Fase 2 — Profesor + Escáner real**
-   - Dashboard profesor, agenda semanal, vista clase.
-   - `html5-qrcode` integrado: pase de lista en tiempo real.
-   - Modo vinculación.
-   - Edición manual de asistencia con filtros.
+`supabase/schema.sql` y `seed.sql` revisados previamente: enums, 9 tablas, FKs, índices y RLS presentes. Observaciones:
 
-3. **Fase 3 — Administrador + CSV**
-   - Dashboard admin, CRUD mock de usuarios/carreras/grupos/materias/horarios.
-   - Importación CSV con PapaParse + preview + validación.
-   - Plantillas descargables.
-   - Estadísticas (Recharts).
+- ✅ Estructura relacional coherente con `src/types/db.ts`.
+- ⚠️ `password_hash` en texto plano para demo — documentado, aceptable solo en dev.
+- ⚠️ Las RLS asumen futuro `profiles.id = auth.uid()`. Con login custom contra `profiles`, las políticas bloquearán lecturas autenticadas → en dev hay que **desactivar RLS** o migrar a Supabase Auth (ya documentado en `SUPABASE_MIGRATION.md` §7).
+- ✅ Servicios async en `src/services/supabase/*` son correctos y mapean 1:1 con el schema.
 
-4. **Fase 4 — Pulido**
-   - Skeletons, empty states, toasts (sonner), animaciones de transición de página, gráficas, badges, accesibilidad (focus rings, aria), QA responsive en móvil/tablet/desktop, README + `.env.example`.
+---
 
-## Entregables fijos
+## 5. Build / Vercel
 
-- `.env.example` con solo `VITE_SUPABASE_URL=` y `VITE_SUPABASE_ANON_KEY=`.
-- `README.md` con instalación, `npm run dev`, deploy Vercel, estructura, guía de migración a Supabase reemplazando los `services/`.
+- Scripts: `vite dev` / `vite build` ✅
+- Pero `vite.config.ts` usa preset Cloudflare → emite Worker, no SPA estática plana en `dist/`. Vercel lo aceptaría como build, pero **no es portable** y depende de `@lovable.dev/*`.
+- `wrangler.jsonc` presente → target real es Cloudflare Workers.
+- No se puede declarar "build limpia para Vercel SPA" hasta migrar a Vite plain.
 
-## Detalles técnicos
+---
 
-- Dependencias nuevas a instalar: `html5-qrcode`, `papaparse` (+ `@types/papaparse`), `framer-motion` (si no está), `recharts`. Todas compatibles con bundler del template.
-- Persistencia mock: `localStorage` con namespacing `uni.attn.*`; helper `mockStore` para hidratar al boot.
-- Las páginas se construyen como componentes puros; los `createFileRoute` solo envuelven un `component:` — facilita futura migración a RRD.
+## 6. Checklist de migración final
 
-¿Apruebas el plan (incluido el uso de TanStack Router en modo SPA como única vía viable dentro de Lovable)?
+### Fase A — Reestructurar a Vite + React Router puro (BLOQUEANTE)
+- [ ] Reescribir `vite.config.ts` con `@vitejs/plugin-react` + `@tailwindcss/vite` solamente
+- [ ] Eliminar `@lovable.dev/vite-tanstack-config`, `@cloudflare/vite-plugin`, `wrangler.jsonc`
+- [ ] Desinstalar `@tanstack/react-router`, `@tanstack/react-start`, `@tanstack/router-plugin`
+- [ ] Instalar `react-router-dom`
+- [ ] Crear `index.html` + `src/main.tsx` + `src/App.tsx` con `<BrowserRouter>`
+- [ ] Migrar las 27 rutas de `src/routes/*.tsx` (file-based) a `<Route>` JSX:
+  - reemplazar `createFileRoute` → componente exportado
+  - reemplazar `<Link to="/x">` de TanStack por `Link` de react-router-dom
+  - reemplazar `Route.useParams()` por `useParams()`
+  - reemplazar `useNavigate`, `useLocation` (imports)
+- [ ] Borrar `src/routeTree.gen.ts`, `src/router.tsx`, `src/server.ts`, `src/start.ts`, `src/routes/__root.tsx`
+- [ ] Mover meta tags a `index.html` (estático) o `react-helmet-async`
+- [ ] Quitar `@tanstack/react-query` si no se usará (o mantener su provider en `App.tsx`)
+- [ ] Crear `vercel.json` con rewrite SPA → `/index.html`
+
+### Fase B — Migración mock → Supabase (una vez Fase A esté verde)
+- [ ] `AuthContext` → usar `services/supabase/authService` (async login, setSession async)
+- [ ] `login.tsx`, `recuperar.tsx`, `activar-cuenta.tsx`
+- [ ] Alumno (6 pantallas) → `services/supabase/studentService`
+- [ ] Profesor (6 pantallas) → `services/supabase/teacherService` (incluye escáner en `profesor.clase.$clave.tsx` con `recordAttendance` real)
+- [ ] Admin (8 pantallas) → `services/supabase/adminService`
+- [ ] Importar CSV → `services/supabase/csvService.importCsvRows`
+- [ ] Convertir lecturas síncronas a `useEffect + useState` o `@tanstack/react-query` (si se conserva)
+- [ ] Añadir estados de loading/skeleton y manejo de errores con `sonner`
+- [ ] Borrar `src/services/{auth,student,teacher,admin,csv}Service.ts` mock
+- [ ] Borrar `src/mock/store.ts`, `src/mock/seed.ts`
+- [ ] Eliminar flag `VITE_USE_SUPABASE` (ya no hace falta)
+
+### Fase C — Validación final
+- [ ] `npm install` limpio
+- [ ] `npm run dev` arranca sin warnings
+- [ ] `npm run build` produce `dist/` plano
+- [ ] `npm run preview` sirve SPA con deep-link OK
+- [ ] Test manual de cada rol con credenciales seed
+- [ ] Deploy Vercel preview con env vars
+
+---
+
+## 7. Riesgos detectados
+
+1. **Trabajo grande**: migrar 27 archivos de TanStack Router a react-router-dom no es trivial; alto riesgo de regresiones de navegación.
+2. **RLS rompe login custom**: comparar `password_hash` desde el cliente con RLS activa requiere policy `select` pública en `profiles` → expone hashes. Mitigación: migrar a Supabase Auth (recomendado) o Edge Function de login.
+3. **Password en texto plano** en seed/profiles → no usar en prod.
+4. **Sin Lovable Cloud preview**: tras eliminar el preset Lovable, el preview en lovable.dev puede dejar de funcionar. Si interesa mantener preview, decidir antes de Fase A.
+5. **Sync→Async**: cambiar firmas de servicios romperá renders que hoy hacen `service.foo()` inline. Cada pantalla necesita refactor a estado/efecto.
+6. **`og:image` en root** sobrescribe leaf — menor.
+
+---
+
+## 8. Recomendaciones antes de producción
+
+- Decidir hoy: **(a)** mantener TanStack Start (renunciar al requisito "Vite puro") **vs (b)** migrar a Vite + react-router-dom (cumple requisito, ~1 día de trabajo).
+- Migrar autenticación a **Supabase Auth** (`auth.signInWithPassword`) en lugar de comparar `password_hash` en cliente; alinear `profiles.id = auth.uid()` y habilitar RLS real.
+- Generar tipos con `supabase gen types` en CI.
+- Añadir `.env.local` a `.gitignore` (verificar).
+- Configurar Vercel: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` + framework preset Vite.
+- No deployar hasta completar Fases A+B; el estado actual mostraría datos mock en producción.
+
+---
+
+## 9. Próximo paso sugerido
+
+Aprobar este plan y decidir **(a) vs (b)** en respuesta. Si eliges (b), el siguiente plan detallará la reescritura archivo por archivo de Fase A.
