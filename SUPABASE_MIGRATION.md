@@ -1,114 +1,131 @@
-# Migración a Supabase — Guía paso a paso
+# SIA — Setup, Supabase y Deploy
 
-Este proyecto está diseñado para funcionar **sin Lovable Cloud**, conectando
-Supabase de forma manual con `@supabase/supabase-js` y variables `.env`.
+Proyecto **Vite + React + react-router-dom** (SPA puro). Sin TanStack, sin SSR,
+sin Lovable Cloud. Backend = Supabase administrado por ti.
 
 ---
 
-## 1. Crear el proyecto en Supabase
+## 1. Variables de entorno
 
-1. Entra a <https://supabase.com> y crea un proyecto nuevo.
-2. En **Project Settings → API**, copia:
-   - `Project URL` → `VITE_SUPABASE_URL`
-   - `anon public key` → `VITE_SUPABASE_ANON_KEY`
-
-## 2. Configurar `.env` local
-
-Copia `.env.example` a `.env` y completa:
+Copia `.env.example` → `.env.local`:
 
 ```env
 VITE_SUPABASE_URL=https://xxxxx.supabase.co
 VITE_SUPABASE_ANON_KEY=eyJhbGciOi...
-VITE_USE_SUPABASE=false   # ponlo en true cuando quieras usar Supabase real
 ```
 
-> **Nunca** subas `.env` a Git. Solo `.env.example` queda versionado.
+Solo se usan estas dos. No subir `.env*` a Git.
 
-## 3. Aplicar el esquema SQL
+## 2. Crear proyecto en Supabase
 
-Ve a **SQL Editor** en el dashboard de Supabase y ejecuta en orden:
+1. <https://supabase.com> → **New project**.
+2. **Project Settings → API** → copia `Project URL` y `anon public key`.
+3. **Authentication → URL Configuration**:
+   - Site URL: `https://<tu-dominio-vercel>`
+   - Redirect URLs (añade ambas):
+     - `https://<tu-dominio-vercel>/auth/callback`
+     - `https://<tu-dominio-vercel>/reset-password`
+     - `http://localhost:5173/auth/callback`
+     - `http://localhost:5173/reset-password`
+4. **Authentication → Email Templates**: revisa "Magic link" y "Reset password"
+   para que el botón apunte a `{{ .ConfirmationURL }}` (default).
 
-1. `supabase/schema.sql` — crea enums, tablas, índices, triggers, RLS.
-2. `supabase/seed.sql` — inserta datos demo (admin, profesor, alumno, materias).
+## 3. Aplicar SQL
 
-Credenciales demo después del seed (mismas que la versión mock):
+En **SQL Editor**, en orden:
 
-| Rol      | Código  | Password   |
-|----------|---------|------------|
-| Admin    | `ADMIN` | `admin123` |
-| Profesor | `P201`  | `123456`   |
-| Alumno   | `A1001` | `123456`   |
+1. `supabase/schema.sql` — enums, tablas, índices, triggers, RLS base.
+2. `supabase/0002_auth_link.sql` — añade `profiles.auth_user_id`, RPCs
+   (`get_email_by_code`, `link_profile_to_auth`, `get_masked_email_by_code`)
+   y reescribe los helpers RLS (`current_profile_id`, `current_role`,
+   `is_admin`, `current_teacher_id`, `current_student_id`).
+3. `supabase/seed.sql` — datos demo opcionales (carreras, grupos, materias,
+   un alumno/profesor/admin pre-cargados). **Producción: omite este paso**
+   y carga datos reales por CSV.
 
-## 4. Estructura del código
+> Si en algún momento ves "infinite recursion in policy", revisa que las
+> policies usen las funciones `SECURITY DEFINER` de `0002_auth_link.sql`
+> (consultan `profiles` sin recursión).
 
-```
-src/
-  lib/
-    supabase.ts              # cliente único + flag SUPABASE_ENABLED
-  types/
-    db.ts                    # tipos manuales (regenerables con CLI)
-  services/
-    *.ts                     # servicios MOCK (vigentes — no rompen UI)
-    supabase/
-      authService.ts         # servicios REALES contra Supabase
-      studentService.ts
-      teacherService.ts
-      adminService.ts
-      csvService.ts
-supabase/
-  schema.sql                 # DDL completo (enums, tablas, RLS)
-  seed.sql                   # datos demo
-```
+## 4. Auth flow
 
-## 5. Migración progresiva (recomendado)
+### Login
+- Usuario escribe **código institucional** + contraseña.
+- `authService.loginWithCode` → RPC `get_email_by_code` → `signInWithPassword`.
+- `AuthContext.onAuthStateChange` carga el profile vía `auth_user_id`
+  y dispara `bootstrap` (descarga datos según el rol).
 
-Los servicios mock siguen funcionando exactamente como hoy. Para migrar
-una pantalla a Supabase real, reemplaza el import en ese archivo:
+### Activación de cuenta (`/activar-cuenta` → `/auth/callback`)
+1. Usuario escribe código + correo institucional.
+2. `startActivation` valida que coincidan y envía **magic link** (OTP).
+3. El correo abre `/auth/callback?flow=activate&code=...` con sesión activa.
+4. Usuario fija contraseña → `completeActivation`:
+   - `auth.updateUser({ password })`
+   - RPC `link_profile_to_auth(code, email)` vincula `profiles.auth_user_id`.
 
-```ts
-// antes (mock, síncrono):
-import { adminService } from "@/services/adminService";
-const subjects = adminService.listSubjects();
+### Recuperar contraseña (`/recuperar` → `/reset-password`)
+1. Usuario escribe código institucional.
+2. `requestPasswordReset` → `resetPasswordForEmail` con `redirectTo=/reset-password`.
+3. El correo aterriza en `/reset-password` con sesión `recovery`.
+4. Usuario fija nueva contraseña → `auth.updateUser({ password })`.
 
-// después (real, asíncrono):
-import { adminService } from "@/services/supabase/adminService";
-const subjects = await adminService.listSubjects();
-```
+### Sesión
+- Persistencia automática (`localStorage`, key `scaa.sb.auth`).
+- Refresh automático (`autoRefreshToken: true`).
+- `logout` → `signOut()` + limpia el store local.
+- Expiración: el listener `onAuthStateChange` recibe `SIGNED_OUT` y la UI
+  redirige a `/login`.
 
-> Los servicios reales son **async** — usa `useEffect` + `useState` o
-> TanStack Query para cargar datos.
+## 5. RLS (modelo)
 
-## 6. Regenerar tipos automáticamente (opcional)
+- `alumno`: solo ve su `student` y attendance propio (helper `current_student_id`).
+- `profesor`: solo ve materias/grupos asignados (helper `current_teacher_id`).
+- `admin`: acceso total (helper `is_admin`).
+- Todos los helpers son `SECURITY DEFINER` → **sin recursión** en las policies.
 
-Cuando modifiques el esquema, sustituye `src/types/db.ts` con la salida
-de la CLI oficial:
+## 6. Importar datos (CSV)
 
-```bash
-npx supabase gen types typescript --project-id <tu-id> --schema public > src/types/db.ts
-```
+`/admin/importar` usa `csvService.importCsvRows` que inserta directo en
+Supabase (carreras, grupos, materias, alumnos, profesores, enrollments,
+schedules). Valida duplicados por código/CURP/email antes de insertar.
 
-## 7. RLS — modo desarrollo
+## 7. Asistencia (Scanner)
 
-Las políticas en `schema.sql` asumen que en el futuro `profiles.id`
-coincidirá con `auth.uid()` (Supabase Auth). Mientras uses login
-personalizado contra `profiles`, tienes dos opciones:
+`Scanner` lee QR/código manual:
+1. `studentService.findByCode` (Supabase).
+2. `attendanceService.isEnrolled` valida que esté inscrito en la materia.
+3. `attendanceService.record` inserta en `attendance` con `recorded_by = current_profile_id()`.
 
-- **Dev rápido:** desactiva RLS temporalmente (`alter table … disable row level security`).
-- **Producción:** migra el login a Supabase Auth (`auth.signInWithPassword`)
-  y crea cada `auth.users.id` igual al `profiles.id`.
+## 8. Deploy en Vercel
 
-## 8. Deploy
+1. Import repo en Vercel.
+2. **Framework preset:** Vite (auto-detectado).
+3. **Build command:** `npm run build` · **Output:** `dist`.
+4. **Environment Variables:**
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_ANON_KEY`
+5. `vercel.json` ya incluye el rewrite SPA — refresh y deep-links funcionan.
 
 ```bash
 npm install
-npm run dev          # local
-npm run build        # build de producción
+npm run dev      # local en :5173
+npm run build    # genera dist/
+npm run preview  # sirve dist/ en :4173
 ```
 
-Despliegue en Vercel:
+## 9. Troubleshooting
 
-1. Importa el repo desde GitHub.
-2. Framework preset: **Vite** (auto-detectado).
-3. En **Environment Variables**, añade `VITE_SUPABASE_URL`,
-   `VITE_SUPABASE_ANON_KEY` y `VITE_USE_SUPABASE=true`.
-4. Deploy.
+| Síntoma | Causa probable | Fix |
+|---|---|---|
+| "Código institucional no encontrado" en login | RPC `get_email_by_code` no aplicada o profile inactivo | Ejecuta `0002_auth_link.sql` y revisa `profiles.active = true` |
+| Activación falla con "Profile not found for code/email" | El email tipeado no coincide con `profiles.email` | Pide al usuario el correo exacto registrado |
+| "infinite recursion detected in policy" | Helpers RLS sin `SECURITY DEFINER` | Reaplica `0002_auth_link.sql` |
+| Magic link redirige a `localhost` en producción | Site URL / Redirect URLs mal configuradas | Ajusta en Supabase → Auth → URL Configuration |
+| 404 al refrescar `/admin/...` en Vercel | Falta rewrite SPA | Confirma que `vercel.json` exista en raíz |
+| Build pasa pero el scanner no escribe | RLS bloquea insert en `attendance` | Verifica que el profesor tenga registro en `teacher_subjects` |
+
+## 10. Regenerar tipos (opcional)
+
+```bash
+npx supabase gen types typescript --project-id <id> --schema public > src/types/db.ts
+```
