@@ -71,31 +71,22 @@ export const adminService = {
   },
 
   async addSubject(s: Subject) {
-    const careerId = idMaps.careerIdByCode.get(s.carrera.toUpperCase());
-    if (!careerId) throw new Error(`Carrera no encontrada: ${s.carrera}`);
-    const teacherId = s.profesor_codigo
-      ? idMaps.teacherIdByCode.get(s.profesor_codigo.toUpperCase()) ?? null
-      : null;
-    const groupKey = `${s.carrera}|${s.grupo}|${s.semestre}`.toUpperCase();
-    const groupId = idMaps.groupIdByName.get(groupKey) ?? null;
-    const { data, error } = await supabase
-      .from("subjects")
-      .insert([
-        {
-          code: s.clave_materia,
-          name: s.nombre,
-          career_id: careerId,
-          semester: s.semestre,
-          teacher_id: teacherId,
-          group_id: groupId,
-          classroom: s.aula || null,
-        },
-      ])
-      .select()
-      .single();
+    const { data: subjectId, error } = await supabase.rpc("upsert_subject", {
+      p_code: s.clave_materia,
+      p_name: s.nombre,
+      p_career_code: s.carrera,
+      p_semester: s.semestre,
+      p_group_name: s.grupo || "",
+      p_teacher_code: s.profesor_codigo || "",
+      p_classroom: s.aula || "",
+    });
     if (error) throw error;
-    idMaps.subjectIdByCode.set(s.clave_materia.toUpperCase(), data!.id);
-    patchDb((d) => d.subjects.push(s));
+    idMaps.subjectIdByCode.set(s.clave_materia.toUpperCase(), subjectId as string);
+    patchDb((d) => {
+      const idx = d.subjects.findIndex((x) => x.clave_materia === s.clave_materia);
+      if (idx >= 0) d.subjects[idx] = s;
+      else d.subjects.push(s);
+    });
   },
 
   async addSchedule(h: Schedule) {
