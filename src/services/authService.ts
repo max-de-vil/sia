@@ -8,7 +8,7 @@ export interface AppProfile {
   profileId: string;
   authUserId: string;
   code: string;
-  role: "alumno" | "profesor" | "admin";
+  role: "alumno" | "profesor" | "admin" | "control";
   name: string;
   email: string;
 }
@@ -17,6 +17,7 @@ const ROLE_MAP: Record<string, AppProfile["role"]> = {
   student: "alumno",
   teacher: "profesor",
   admin: "admin",
+  control_escolar: "control",
 };
 
 /** Resuelve el código institucional → email via RPC pública. */
