@@ -101,16 +101,7 @@ export default function App() {
             <Route path="estadisticas" element={<AdminEstadisticas />} />
           </Route>
 
-          <Route path="/admin" element={<AdminLayout />}>
-            <Route index element={<AdminHome />} />
-            <Route path="usuarios" element={<AdminUsuarios />} />
-            <Route path="carreras" element={<AdminCarreras />} />
-            <Route path="grupos" element={<AdminGrupos />} />
-            <Route path="materias" element={<AdminMaterias />} />
-            <Route path="horarios" element={<AdminHorarios />} />
-            <Route path="importar" element={<AdminImportar />} />
-            <Route path="estadisticas" element={<AdminEstadisticas />} />
-          </Route>
+
 
           <Route path="/control" element={<ControlLayout />}>
             <Route index element={<ControlHome />} />
