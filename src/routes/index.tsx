@@ -13,5 +13,6 @@ export default function Index() {
   if (!user) return <Navigate to="/login" />;
   if (user.role === "alumno") return <Navigate to="/alumno" />;
   if (user.role === "profesor") return <Navigate to="/profesor" />;
+  if (user.role === "control") return <Navigate to="/control" />;
   return <Navigate to="/admin" />;
 }

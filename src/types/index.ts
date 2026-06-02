@@ -1,4 +1,4 @@
-export type Role = "alumno" | "profesor" | "admin";
+export type Role = "alumno" | "profesor" | "admin" | "control";
 
 export type AttendanceStatus = "asistencia" | "falta" | "justificada";
 

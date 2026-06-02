@@ -73,7 +73,13 @@ export function AppShell({ role, items, children, title }: Props) {
         <nav className="flex-1 overflow-y-auto p-3">
           {!collapsed && (
             <p className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-              {role === "alumno" ? "Alumno" : role === "profesor" ? "Profesor" : "Administración"}
+              {role === "alumno"
+                ? "Alumno"
+                : role === "profesor"
+                ? "Profesor"
+                : role === "control"
+                ? "Control Escolar"
+                : "Administración"}
             </p>
           )}
           <ul className="space-y-0.5">
