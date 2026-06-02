@@ -36,6 +36,15 @@ import AdminHorarios from "@/routes/admin.horarios";
 import AdminImportar from "@/routes/admin.importar";
 import AdminEstadisticas from "@/routes/admin.estadisticas";
 
+import ControlLayout from "@/routes/control";
+import ControlHome from "@/routes/control.index";
+import ControlAsistencia from "@/routes/control.asistencia";
+import ControlAlumnos from "@/routes/control.alumnos";
+import ControlMaterias from "@/routes/control.materias";
+import ControlRiesgo from "@/routes/control.riesgo";
+import ControlEvaluacion from "@/routes/control.evaluacion";
+import ControlReportes from "@/routes/control.reportes";
+
 function NotFound() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -90,6 +99,27 @@ export default function App() {
             <Route path="horarios" element={<AdminHorarios />} />
             <Route path="importar" element={<AdminImportar />} />
             <Route path="estadisticas" element={<AdminEstadisticas />} />
+          </Route>
+
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<AdminHome />} />
+            <Route path="usuarios" element={<AdminUsuarios />} />
+            <Route path="carreras" element={<AdminCarreras />} />
+            <Route path="grupos" element={<AdminGrupos />} />
+            <Route path="materias" element={<AdminMaterias />} />
+            <Route path="horarios" element={<AdminHorarios />} />
+            <Route path="importar" element={<AdminImportar />} />
+            <Route path="estadisticas" element={<AdminEstadisticas />} />
+          </Route>
+
+          <Route path="/control" element={<ControlLayout />}>
+            <Route index element={<ControlHome />} />
+            <Route path="asistencia" element={<ControlAsistencia />} />
+            <Route path="alumnos" element={<ControlAlumnos />} />
+            <Route path="materias" element={<ControlMaterias />} />
+            <Route path="riesgo" element={<ControlRiesgo />} />
+            <Route path="evaluacion" element={<ControlEvaluacion />} />
+            <Route path="reportes" element={<ControlReportes />} />
           </Route>
 
           <Route path="*" element={<NotFound />} />
