@@ -13,6 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 function dashboardPath(role?: string) {
   if (role === "alumno") return "/alumno";
   if (role === "profesor") return "/profesor";
+  if (role === "control") return "/control";
   if (role === "admin") return "/admin";
   return "/login";
 }

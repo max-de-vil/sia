@@ -138,7 +138,15 @@ export async function loadAppProfile(authUserId: string): Promise<AppProfile | n
     profileId: data.id,
     authUserId,
     code: data.code,
-    role: ROLE_MAP[data.role] ?? "alumno",
+    role: (() => {
+      const mapped = ROLE_MAP[data.role];
+      if (!mapped) {
+        // eslint-disable-next-line no-console
+        console.warn("[authService] Rol desconocido recibido del backend:", data.role);
+        return "alumno";
+      }
+      return mapped;
+    })(),
     name: [data.first_name, data.last_name_paternal, data.last_name_maternal]
       .filter(Boolean)
       .join(" "),
