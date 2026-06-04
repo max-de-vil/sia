@@ -12,7 +12,7 @@
 </div>
 
 <p align="center">
-  <strong>Un sistema moderno de gestión académica para CUVALLES.</strong><br/>
+  <strong>Un sistema moderno de gestión académica para Preparatoria Regional de Tala.</strong><br/>
   Control de asistencia, horarios, credenciales digitales y administración escolar — todo en una sola plataforma.
 </p>
 
@@ -39,7 +39,7 @@
 
 ## 🎯 Introducción
 
-**SIA** es una aplicación web integral diseñada para el Centro Universitario de los Valles (CUVALLES), orientada a digitalizar y optimizar la gestión académica del plantel. La plataforma conecta a tres actores clave — **alumnos**, **profesores** y **administradores** — en un ecosistema unificado que abarca desde el control de asistencia mediante QR hasta la administración de carreras, grupos y materias.
+**SIA** es una aplicación web integral diseñada para el Preparatoria Regional de Tala, orientada a digitalizar y optimizar la gestión académica del plantel. La plataforma conecta a tres actores clave — **alumnos**, **profesores** y **administradores** — en un ecosistema unificado que abarca desde el control de asistencia mediante QR hasta la administración de carreras, grupos y materias.
 
 El sistema fue construido con un enfoque en la **seguridad**, **escalabilidad** y **experiencia de usuario**, utilizando tecnologías modernas del ecosistema web.
 
@@ -304,8 +304,8 @@ Todas las funciones críticas usan `SECURITY DEFINER` para ejecutar con privileg
 ### Paso 1 — Clonar el repositorio
 
 ```bash
-git clone https://github.com/tu-usuario/sia-cuvalles.git
-cd sia-cuvalles
+git clone https://github.com/tu-usuario/sia-prepa-tala.git
+cd sia-prepa-tala
 ```
 
 ### Paso 2 — Instalar dependencias
@@ -376,7 +376,7 @@ VITE_SUPABASE_ANON_KEY=<tu-anon-key-publica>
 ## 📁 Estructura del Proyecto
 
 ```
-sia-cuvalles/
+sia-prepa-tala/
 │
 ├── 📄 .env.example              # Plantilla de variables de entorno
 ├── 📄 .env.local                # Variables locales (no commitear)
@@ -545,7 +545,7 @@ sia-cuvalles/
 
 ## 👨‍💻 Autor
 
-**Desarrollado para CUVALLES** — *Centro Universitario de los Valles, Universidad de Guadalajara.*
+**Desarrollado para Preparatoria Regional de Tala** — *Centro Universitario de los Valles, Universidad de Guadalajara.*
 
 > Este proyecto fue construido como una solución integral de gestión académica, priorizando la seguridad de datos, la experiencia de usuario y la escalabilidad del sistema. La arquitectura basada en Supabase permite un backend serverless robusto sin necesidad de infraestructura propia, mientras que el frontend en React + Vite garantiza una experiencia fluida y moderna.
 
@@ -558,6 +558,6 @@ sia-cuvalles/
 
 **⭐ Si este proyecto te resulta útil, no olvides darle una estrella.**
 
-*Hecho con 💙 y mucho ☕ para la comunidad académica de CUVALLES.*
+*Hecho con 💙 y mucho ☕ para la comunidad académica de Preparatoria Regional de Tala.*
 
 </div>
