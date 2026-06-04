@@ -168,7 +168,7 @@ export default function LoginPage() {
       {/* Footer institucional (visible en todas las pantallas, discreto) */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 pb-5">
         <p className="text-center text-[11px] font-medium uppercase tracking-[0.2em] text-white/45">
-          CUVALLES — Sistema Integral de Asistencia
+          Preparatoria Regional de Tala — Sistema Integral de Asistencia
         </p>
       </div>
 
