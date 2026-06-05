@@ -6,10 +6,11 @@ import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { LOGIN_BG, LOGO_WHITE } from "@/lib/brand";
+import { LOGO_WHITE } from "@/lib/brand";
 import { supabase } from "@/lib/supabase";
 import { completeActivation } from "@/services/authService";
 import { useAuth } from "@/context/AuthContext";
+import AuthVideoBackground from "@/components/AuthVideoBackground";
 
 export default function AuthCallbackPage() {
   const [params] = useSearchParams();
@@ -57,8 +58,7 @@ export default function AuthCallbackPage() {
 
   return (
     <div className="relative min-h-screen overflow-hidden">
-      <img src={LOGIN_BG} alt="" className="absolute inset-0 h-full w-full object-cover" />
-      <div className="absolute inset-0 bg-black/70" />
+      <AuthVideoBackground />
       <div className="relative z-10 mx-auto flex min-h-screen max-w-md items-center justify-center px-4">
         <motion.div
           initial={{ opacity: 0, y: 12 }}
