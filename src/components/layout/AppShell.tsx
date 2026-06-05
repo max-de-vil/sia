@@ -154,16 +154,18 @@ export function AppShell({ role, items, children, title }: Props) {
             animate={{ x: 0 }}
             className="absolute left-0 top-0 h-full w-72 bg-sidebar text-sidebar-foreground shadow-2xl"
           >
-            <div className="flex h-16 items-center justify-between border-b border-sidebar-border px-4">
-              <img src={logo} alt="" className="h-8" />
-              <button onClick={() => setMobileOpen(false)} className="rounded-md p-1.5 hover:bg-sidebar-accent">
+            <div className="flex flex-col items-center gap-2 border-b border-sidebar-border px-4 py-6">
+              <img src={logo} alt="Prepa Tala" className="h-20 w-auto object-contain" />
+              <span className="text-base font-bold tracking-wide">PREPA TALA</span>
+              <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">SCAA</span>
+              <button onClick={() => setMobileOpen(false)} className="absolute right-3 top-3 rounded-md p-1.5 hover:bg-sidebar-accent">
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <nav className="p-3">
+            <nav className="p-3 pt-6">
               <ul className="space-y-0.5">
                 {items.map((it) => {
-                  const active = path === it.to || path.startsWith(it.to + "/");
+                  const active = it.to === activeTo;
                   return (
                     <li key={it.to}>
                       <Link
