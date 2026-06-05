@@ -84,9 +84,9 @@ export function AppShell({ role, items, children, title }: Props) {
           </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto p-3">
+        <nav className="flex-1 overflow-y-auto p-3 pt-6">
           {!collapsed && (
-            <p className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <p className="mb-3 mt-2 px-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
               {role === "alumno"
                 ? "Alumno"
                 : role === "profesor"
@@ -98,7 +98,7 @@ export function AppShell({ role, items, children, title }: Props) {
           )}
           <ul className="space-y-0.5">
             {items.map((it) => {
-              const active = path === it.to || path.startsWith(it.to + "/");
+              const active = it.to === activeTo;
               return (
                 <li key={it.to}>
                   <Link
@@ -118,6 +118,7 @@ export function AppShell({ role, items, children, title }: Props) {
             })}
           </ul>
         </nav>
+
 
         <div className="border-t border-sidebar-border p-3">
           <div className={cn("mb-2 flex items-center gap-2 rounded-xl bg-sidebar-accent p-2", collapsed && "justify-center")}>
