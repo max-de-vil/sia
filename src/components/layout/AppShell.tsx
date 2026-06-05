@@ -47,19 +47,33 @@ export function AppShell({ role, items, children, title }: Props) {
 
   const logo = theme === "dark" ? LOGO_WHITE : LOGO_COLOR;
 
+  // Compute the single active item: the longest matching route prefix.
+  const activeTo = items
+    .filter((it) => path === it.to || path.startsWith(it.to + "/"))
+    .sort((a, b) => b.to.length - a.to.length)[0]?.to;
+
   return (
     <div className="flex min-h-screen w-full bg-background text-foreground">
       {/* Sidebar desktop */}
       <aside
         className={cn(
           "hidden lg:flex sticky top-0 h-screen flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-all duration-200",
-          collapsed ? "w-[72px]" : "w-64",
+          collapsed ? "w-[88px]" : "w-72",
         )}
       >
-        <div className="flex h-16 items-center justify-between border-b border-sidebar-border px-4">
-          <Link to="/" className="flex items-center gap-2 overflow-hidden">
-            <img src={logo} alt="Universidad" className="h-8 w-auto shrink-0" />
-            {!collapsed && <span className="text-sm font-semibold tracking-tight">SCAA</span>}
+        <div className={cn("flex flex-col items-center gap-3 border-b border-sidebar-border px-4 py-6", collapsed && "px-2 py-4") }>
+          <Link to="/" className="flex flex-col items-center gap-2 overflow-hidden">
+            <img
+              src={logo}
+              alt="Prepa Tala"
+              className={cn("w-auto shrink-0 object-contain", collapsed ? "h-12" : "h-20")}
+            />
+            {!collapsed && (
+              <span className="text-base font-bold tracking-wide text-center">PREPA TALA</span>
+            )}
+            {!collapsed && (
+              <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">SCAA</span>
+            )}
           </Link>
           <button
             onClick={() => setCollapsed((v) => !v)}
@@ -70,9 +84,9 @@ export function AppShell({ role, items, children, title }: Props) {
           </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto p-3">
+        <nav className="flex-1 overflow-y-auto p-3 pt-6">
           {!collapsed && (
-            <p className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <p className="mb-3 mt-2 px-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
               {role === "alumno"
                 ? "Alumno"
                 : role === "profesor"
@@ -84,7 +98,7 @@ export function AppShell({ role, items, children, title }: Props) {
           )}
           <ul className="space-y-0.5">
             {items.map((it) => {
-              const active = path === it.to || path.startsWith(it.to + "/");
+              const active = it.to === activeTo;
               return (
                 <li key={it.to}>
                   <Link
@@ -104,6 +118,7 @@ export function AppShell({ role, items, children, title }: Props) {
             })}
           </ul>
         </nav>
+
 
         <div className="border-t border-sidebar-border p-3">
           <div className={cn("mb-2 flex items-center gap-2 rounded-xl bg-sidebar-accent p-2", collapsed && "justify-center")}>
@@ -139,16 +154,18 @@ export function AppShell({ role, items, children, title }: Props) {
             animate={{ x: 0 }}
             className="absolute left-0 top-0 h-full w-72 bg-sidebar text-sidebar-foreground shadow-2xl"
           >
-            <div className="flex h-16 items-center justify-between border-b border-sidebar-border px-4">
-              <img src={logo} alt="" className="h-8" />
-              <button onClick={() => setMobileOpen(false)} className="rounded-md p-1.5 hover:bg-sidebar-accent">
+            <div className="flex flex-col items-center gap-2 border-b border-sidebar-border px-4 py-6">
+              <img src={logo} alt="Prepa Tala" className="h-20 w-auto object-contain" />
+              <span className="text-base font-bold tracking-wide">PREPA TALA</span>
+              <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">SCAA</span>
+              <button onClick={() => setMobileOpen(false)} className="absolute right-3 top-3 rounded-md p-1.5 hover:bg-sidebar-accent">
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <nav className="p-3">
+            <nav className="p-3 pt-6">
               <ul className="space-y-0.5">
                 {items.map((it) => {
-                  const active = path === it.to || path.startsWith(it.to + "/");
+                  const active = it.to === activeTo;
                   return (
                     <li key={it.to}>
                       <Link
