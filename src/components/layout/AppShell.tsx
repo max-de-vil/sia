@@ -47,19 +47,33 @@ export function AppShell({ role, items, children, title }: Props) {
 
   const logo = theme === "dark" ? LOGO_WHITE : LOGO_COLOR;
 
+  // Compute the single active item: the longest matching route prefix.
+  const activeTo = items
+    .filter((it) => path === it.to || path.startsWith(it.to + "/"))
+    .sort((a, b) => b.to.length - a.to.length)[0]?.to;
+
   return (
     <div className="flex min-h-screen w-full bg-background text-foreground">
       {/* Sidebar desktop */}
       <aside
         className={cn(
           "hidden lg:flex sticky top-0 h-screen flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-all duration-200",
-          collapsed ? "w-[72px]" : "w-64",
+          collapsed ? "w-[88px]" : "w-72",
         )}
       >
-        <div className="flex h-16 items-center justify-between border-b border-sidebar-border px-4">
-          <Link to="/" className="flex items-center gap-2 overflow-hidden">
-            <img src={logo} alt="Universidad" className="h-8 w-auto shrink-0" />
-            {!collapsed && <span className="text-sm font-semibold tracking-tight">SCAA</span>}
+        <div className={cn("flex flex-col items-center gap-3 border-b border-sidebar-border px-4 py-6", collapsed && "px-2 py-4") }>
+          <Link to="/" className="flex flex-col items-center gap-2 overflow-hidden">
+            <img
+              src={logo}
+              alt="Prepa Tala"
+              className={cn("w-auto shrink-0 object-contain", collapsed ? "h-12" : "h-20")}
+            />
+            {!collapsed && (
+              <span className="text-base font-bold tracking-wide text-center">PREPA TALA</span>
+            )}
+            {!collapsed && (
+              <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">SCAA</span>
+            )}
           </Link>
           <button
             onClick={() => setCollapsed((v) => !v)}
