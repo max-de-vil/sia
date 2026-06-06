@@ -5,9 +5,10 @@ import { useAuth } from "@/context/AuthContext";
 import { globalPercent, statsForStudent } from "@/services/studentService";
 import { standingFor } from "@/utils/attendanceRules";
 import { weekDates, todayDayKey } from "@/utils/dateFmt";
+import { firstName } from "@/utils/name";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { Badge } from "@/components/ui/badge";
+
 
 export default function AlumnoHome() {
   const { user } = useAuth();
@@ -22,15 +23,12 @@ export default function AlumnoHome() {
 
   return (
     <div className="space-y-6">
-      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-sm text-muted-foreground">Hola,</p>
-          <h2 className="text-3xl font-bold tracking-tight">{user.name} 👋</h2>
-        </div>
-        <Badge className={`${standing.bg} ${standing.color} border-0 text-xs`}>
-          {standing.label}
-        </Badge>
+      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+        <h2 className="text-3xl font-bold tracking-tight">
+          ¡Hola, {firstName(user.name)}! <span aria-hidden>👋</span>
+        </h2>
       </motion.div>
+
 
       {/* KPIs */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

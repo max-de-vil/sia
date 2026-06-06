@@ -5,8 +5,10 @@ import { useAuth } from "@/context/AuthContext";
 import { listMySubjects, statsForTeacher } from "@/services/teacherService";
 import { todayDayKey } from "@/utils/dateFmt";
 import { db } from "@/lib/dataStore";
+import { firstName } from "@/utils/name";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+
 
 export default function ProfesorHome() {
   const { user } = useAuth();
@@ -26,9 +28,11 @@ export default function ProfesorHome() {
   return (
     <div className="space-y-6">
       <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
-        <p className="text-sm text-muted-foreground">Bienvenido,</p>
-        <h2 className="text-3xl font-bold tracking-tight">{user.name}</h2>
+        <h2 className="text-3xl font-bold tracking-tight">
+          ¡Hola, {firstName(user.name)}! <span aria-hidden>👋</span>
+        </h2>
       </motion.div>
+
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi icon={ClipboardList} label="Materias" value={subjects.length} />

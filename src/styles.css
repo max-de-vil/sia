@@ -5,9 +5,8 @@
 @custom-variant dark (&:is(.dark *));
 
 /* ============================================================
-   Sistema de Asistencia Académica - Design Tokens
-   Paleta: negro institucional, blanco, gris suave, dorado
-   Tipografía: Montserrat global
+   SIA Prepa Tala — Institutional Design Tokens
+   Paleta institucional: azul UdeG + dorado SIA
    ============================================================ */
 
 @theme inline {
@@ -60,112 +59,136 @@
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
+
+  /* Categorical brand accents (KPIs, charts, badges) */
+  --color-brand-blue: var(--sia-blue);
+  --color-brand-gold: var(--sia-gold);
+  --color-brand-electric: var(--sia-electric);
+  --color-brand-agave: var(--sia-agave);
+  --color-brand-orange: var(--sia-orange);
+  --color-brand-magenta: var(--sia-magenta);
 }
 
 :root {
   --radius: 0.875rem;
 
-  --background: oklch(0.99 0.002 80);
-  --foreground: oklch(0.18 0.005 260);
+  /* ===== SIA brand core (raw) ===== */
+  --sia-blue: hsl(240 100% 22%);          /* #000072 */
+  --sia-blue-hover: hsl(240 75% 35%);     /* #1A1A9A */
+  --sia-gold: hsl(48 98% 51%);            /* #FDCD06 */
+  --sia-gold-hover: hsl(46 100% 45%);     /* #E7B800 */
+  --sia-electric: hsl(213 85% 56%);       /* #2F80ED */
+  --sia-agave: hsl(115 39% 55%);          /* #67B85F */
+  --sia-orange: hsl(28 89% 55%);          /* #F28C28 */
+  --sia-magenta: hsl(322 68% 56%);        /* #D946A3 */
+  --sia-cream: hsl(45 100% 95%);          /* #FFF8E8 */
+  --sia-sand: hsl(43 38% 84%);            /* #E8DFC7 */
+  --sia-danger: hsl(0 76% 63%);           /* #E65A5A */
 
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.18 0.005 260);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.18 0.005 260);
+  /* ===== Light surfaces ===== */
+  --background: hsl(48 41% 94%);          /* #F7F4EA cream paper */
+  --foreground: hsl(0 0% 12%);            /* #1E1E1E */
 
-  /* Primary = negro institucional */
-  --primary: oklch(0.18 0.005 260);
-  --primary-foreground: oklch(0.99 0 0);
+  --card: hsl(45 80% 98%);                /* #FFFDF8 */
+  --card-foreground: hsl(0 0% 12%);
+  --popover: hsl(0 0% 100%);
+  --popover-foreground: hsl(0 0% 12%);
 
-  --secondary: oklch(0.965 0.003 80);
-  --secondary-foreground: oklch(0.22 0.005 260);
+  /* Primary = azul institucional */
+  --primary: var(--sia-blue);
+  --primary-foreground: hsl(0 0% 100%);
 
-  --muted: oklch(0.96 0.003 80);
-  --muted-foreground: oklch(0.5 0.01 260);
+  --secondary: hsl(43 38% 90%);
+  --secondary-foreground: var(--sia-blue);
 
-  --accent: oklch(0.95 0.04 85);
-  --accent-foreground: oklch(0.25 0.04 75);
+  --muted: hsl(43 30% 92%);
+  --muted-foreground: hsl(222 9% 41%);    /* #5F6472 */
 
-  --destructive: oklch(0.58 0.22 27);
-  --destructive-foreground: oklch(0.99 0 0);
+  --accent: hsl(48 100% 92%);             /* warm gold tint */
+  --accent-foreground: var(--sia-blue);
 
-  --border: oklch(0.92 0.005 260);
-  --input: oklch(0.93 0.005 260);
-  --ring: oklch(0.74 0.12 80);
+  --destructive: var(--sia-danger);
+  --destructive-foreground: hsl(0 0% 100%);
 
-  /* Dorado institucional */
-  --gold: oklch(0.74 0.12 82);
-  --gold-foreground: oklch(0.18 0.005 260);
+  --border: hsl(43 38% 84%);              /* #E8DFC7 */
+  --input: hsl(43 38% 84%);
+  --ring: var(--sia-electric);
 
-  --success: oklch(0.65 0.16 150);
-  --warning: oklch(0.78 0.15 80);
-  --danger: oklch(0.6 0.22 27);
+  --gold: var(--sia-gold);
+  --gold-foreground: var(--sia-blue);
 
-  --chart-1: oklch(0.74 0.12 82);
-  --chart-2: oklch(0.55 0.12 220);
-  --chart-3: oklch(0.65 0.16 150);
-  --chart-4: oklch(0.6 0.22 27);
-  --chart-5: oklch(0.5 0.05 260);
+  --success: var(--sia-agave);
+  --warning: var(--sia-gold);
+  --danger: var(--sia-danger);
 
-  --sidebar: oklch(0.985 0.002 80);
-  --sidebar-foreground: oklch(0.22 0.005 260);
-  --sidebar-primary: oklch(0.18 0.005 260);
-  --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(0.95 0.003 80);
-  --sidebar-accent-foreground: oklch(0.18 0.005 260);
-  --sidebar-border: oklch(0.92 0.005 260);
-  --sidebar-ring: oklch(0.74 0.12 80);
+  --chart-1: var(--sia-electric);
+  --chart-2: var(--sia-blue);
+  --chart-3: var(--sia-agave);
+  --chart-4: var(--sia-orange);
+  --chart-5: var(--sia-magenta);
+
+  /* ===== Sidebar (light) ===== */
+  --sidebar: hsl(45 80% 98%);             /* #FFFDF8 */
+  --sidebar-foreground: hsl(0 0% 12%);
+  --sidebar-primary: var(--sia-gold);
+  --sidebar-primary-foreground: var(--sia-blue);
+  --sidebar-accent: hsl(48 100% 95%);
+  --sidebar-accent-foreground: var(--sia-blue);
+  --sidebar-border: hsl(43 38% 84%);
+  --sidebar-ring: var(--sia-gold);
 }
 
 .dark {
-  --background: oklch(0.135 0.005 260);
-  --foreground: oklch(0.97 0.003 80);
+  /* ===== Dark surfaces (universitario, sin negros puros) ===== */
+  --background: hsl(226 57% 14%);         /* #101B3A */
+  --foreground: hsl(48 100% 95%);         /* #FFF8E6 */
 
-  --card: oklch(0.18 0.006 260);
-  --card-foreground: oklch(0.97 0.003 80);
-  --popover: oklch(0.18 0.006 260);
-  --popover-foreground: oklch(0.97 0.003 80);
+  --card: hsl(226 60% 20%);               /* #152451 */
+  --card-foreground: hsl(48 100% 95%);
+  --popover: hsl(225 56% 26%);            /* #1D2F66 */
+  --popover-foreground: hsl(48 100% 95%);
 
-  --primary: oklch(0.97 0.003 80);
-  --primary-foreground: oklch(0.18 0.005 260);
+  --primary: hsl(223 100% 65%);           /* #4D7DFF interactive */
+  --primary-foreground: hsl(0 0% 100%);
 
-  --secondary: oklch(0.24 0.006 260);
-  --secondary-foreground: oklch(0.97 0.003 80);
+  --secondary: hsl(225 56% 26%);
+  --secondary-foreground: hsl(48 100% 95%);
 
-  --muted: oklch(0.24 0.006 260);
-  --muted-foreground: oklch(0.7 0.01 260);
+  --muted: hsl(225 56% 26%);
+  --muted-foreground: hsl(222 22% 69%);   /* #9FA8C2 */
 
-  --accent: oklch(0.3 0.06 80);
-  --accent-foreground: oklch(0.97 0.003 80);
+  --accent: hsl(224 54% 33%);             /* #263D80 */
+  --accent-foreground: hsl(48 100% 95%);
 
-  --destructive: oklch(0.7 0.19 22);
-  --destructive-foreground: oklch(0.97 0 0);
+  --destructive: var(--sia-danger);
+  --destructive-foreground: hsl(0 0% 100%);
 
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 14%);
-  --ring: oklch(0.74 0.12 80);
+  --border: hsl(224 54% 33%);             /* #263D80 */
+  --input: hsl(224 54% 33%);
+  --ring: hsl(223 100% 65%);
 
-  --gold: oklch(0.78 0.13 82);
-  --gold-foreground: oklch(0.15 0.005 260);
+  --gold: hsl(48 100% 60%);               /* #FFD633 */
+  --gold-foreground: var(--sia-blue);
 
-  --success: oklch(0.7 0.16 150);
-  --warning: oklch(0.8 0.15 80);
-  --danger: oklch(0.65 0.21 27);
+  --success: var(--sia-agave);
+  --warning: hsl(48 100% 60%);
+  --danger: var(--sia-danger);
 
-  --chart-1: oklch(0.78 0.13 82);
-  --chart-2: oklch(0.65 0.14 220);
-  --chart-3: oklch(0.7 0.16 150);
-  --chart-4: oklch(0.65 0.21 27);
-  --chart-5: oklch(0.7 0.04 260);
+  --chart-1: hsl(223 100% 65%);
+  --chart-2: hsl(48 100% 60%);
+  --chart-3: var(--sia-agave);
+  --chart-4: var(--sia-orange);
+  --chart-5: var(--sia-magenta);
 
-  --sidebar: oklch(0.16 0.006 260);
-  --sidebar-foreground: oklch(0.97 0.003 80);
-  --sidebar-primary: oklch(0.78 0.13 82);
-  --sidebar-primary-foreground: oklch(0.15 0.005 260);
-  --sidebar-accent: oklch(0.24 0.006 260);
-  --sidebar-accent-foreground: oklch(0.97 0.003 80);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.74 0.12 80);
+  /* ===== Sidebar (dark) ===== */
+  --sidebar: hsl(226 57% 12%);            /* #0D1630 */
+  --sidebar-foreground: hsl(48 100% 95%);
+  --sidebar-primary: var(--sia-gold);
+  --sidebar-primary-foreground: var(--sia-blue);
+  --sidebar-accent: hsl(225 56% 26%);
+  --sidebar-accent-foreground: hsl(48 100% 95%);
+  --sidebar-border: hsl(224 54% 33%);
+  --sidebar-ring: var(--sia-gold);
 }
 
 @layer base {
@@ -187,7 +210,6 @@
   }
 }
 
-/* Glass utility */
 @layer utilities {
   .glass {
     background-color: color-mix(in oklab, white 8%, transparent);
@@ -205,6 +227,13 @@
   .bg-gold { background-color: var(--gold); }
   .border-gold { border-color: var(--gold); }
   .ring-gold { --tw-ring-color: var(--gold); }
+
+  .text-brand-blue { color: var(--sia-blue); }
+  .bg-brand-blue { background-color: var(--sia-blue); }
+  .text-brand-electric { color: var(--sia-electric); }
+  .text-brand-agave { color: var(--sia-agave); }
+  .text-brand-orange { color: var(--sia-orange); }
+  .text-brand-magenta { color: var(--sia-magenta); }
 }
 
 @keyframes scan-line {

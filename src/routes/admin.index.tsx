@@ -9,9 +9,9 @@ export default function AdminHome() {
   return (
     <div className="space-y-6">
       <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
-        <p className="text-sm text-muted-foreground">Panel</p>
         <h2 className="text-3xl font-bold tracking-tight">Administración general</h2>
       </motion.div>
+
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi icon={Users} label="Alumnos" value={s.students} to="/admin/usuarios" />
