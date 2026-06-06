@@ -7,6 +7,8 @@ import { todayDayKey } from "@/utils/dateFmt";
 import { db } from "@/lib/dataStore";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { RoleGreeting } from "@/components/layout/RoleGreeting";
+
 
 export default function ProfesorHome() {
   const { user } = useAuth();
@@ -25,10 +27,7 @@ export default function ProfesorHome() {
 
   return (
     <div className="space-y-6">
-      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
-        <p className="text-sm text-muted-foreground">Bienvenido,</p>
-        <h2 className="text-3xl font-bold tracking-tight">{user.name}</h2>
-      </motion.div>
+      <RoleGreeting role="profesor" />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi icon={ClipboardList} label="Materias" value={subjects.length} />
