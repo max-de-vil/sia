@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { LOGO_WHITE } from "@/lib/brand";
 import { startActivation } from "@/services/authService";
 import AuthVideoBackground from "@/components/AuthVideoBackground";
-import AuthTopBar from "@/components/layout/AuthTopBar";
 
 export default function ActivatePage() {
   const [step, setStep] = useState<1 | 2>(1);
@@ -34,8 +33,6 @@ export default function ActivatePage() {
   return (
     <div className="relative min-h-screen overflow-hidden">
       <AuthVideoBackground />
-      <div className="absolute inset-0 z-[1] bg-[rgba(16,27,58,0.55)]" />
-      <AuthTopBar />
       <div className="relative z-10 mx-auto flex min-h-screen max-w-md items-center justify-center px-4">
         <motion.div
           initial={{ opacity: 0, y: 12 }}

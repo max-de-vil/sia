@@ -5,7 +5,6 @@ import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, Res
 import { AlertTriangle, BookOpen, Building2, GraduationCap, Percent, Users } from "lucide-react";
 import { controlMetrics, type AttendanceFilters } from "@/services/controlService";
 import { ControlFilters } from "@/components/control/ControlFilters";
-import { RoleGreeting } from "@/components/layout/RoleGreeting";
 
 export default function ControlHome() {
   const [filters, setFilters] = useState<AttendanceFilters>({});
@@ -22,7 +21,10 @@ export default function ControlHome() {
 
   return (
     <div className="space-y-6">
-      <RoleGreeting role="control" />
+      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+        <p className="text-sm text-muted-foreground">Control Escolar</p>
+        <h2 className="text-3xl font-bold tracking-tight">Resumen institucional</h2>
+      </motion.div>
 
       <ControlFilters value={filters} onChange={setFilters} fields={["from", "to", "carrera", "grupo", "grado", "turno"]} />
 
