@@ -22,9 +22,9 @@ export default function ControlHome() {
   return (
     <div className="space-y-6">
       <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
-        <p className="text-sm text-muted-foreground">Control Escolar</p>
         <h2 className="text-3xl font-bold tracking-tight">Resumen institucional</h2>
       </motion.div>
+
 
       <ControlFilters value={filters} onChange={setFilters} fields={["from", "to", "carrera", "grupo", "grado", "turno"]} />
 
