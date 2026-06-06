@@ -135,54 +135,54 @@
 }
 
 .dark {
-  /* === Dark mode (universitario, cálido, no negro puro) === */
+  /* === Dark mode (Universidad UDG) === */
   --background: #101b3a;
-  --foreground: #fff8e6;
+  --foreground: #ffffff;
 
-  --card: #152451;
-  --card-foreground: #fff8e6;
-  --popover: #152451;
-  --popover-foreground: #fff8e6;
+  --card: #1a2e63;
+  --card-foreground: #ffffff;
+  --popover: #1a2e63;
+  --popover-foreground: #ffffff;
 
   --primary: #4d7dff;
   --primary-foreground: #ffffff;
 
-  --secondary: #ffd633;
+  --secondary: #fdcd06;
   --secondary-foreground: #101b3a;
 
-  --muted: #1d2f66;
-  --muted-foreground: #cfc7b5;
+  --muted: #213872;
+  --muted-foreground: #c9d2ea;
 
-  --accent: #1d2f66;
-  --accent-foreground: #ffd633;
+  --accent: #213872;
+  --accent-foreground: #fdcd06;
 
   --destructive: #e65a5a;
   --destructive-foreground: #ffffff;
 
-  --border: #263d80;
-  --input: #263d80;
+  --border: #2d478f;
+  --input: #2d478f;
   --ring: #4d7dff;
 
-  --gold: #ffd633;
+  --gold: #fdcd06;
   --gold-foreground: #101b3a;
 
   --success: #67b85f;
-  --warning: #ffd633;
+  --warning: #d9a404;
   --danger: #e65a5a;
 
   --chart-1: #4d7dff;
-  --chart-2: #ffd633;
+  --chart-2: #fdcd06;
   --chart-3: #67b85f;
-  --chart-4: #d946a3;
-  --chart-5: #f28c28;
+  --chart-4: #f28c28;
+  --chart-5: #e65a5a;
 
-  --sidebar: #0d1630;
-  --sidebar-foreground: #fff8e6;
-  --sidebar-primary: #ffd633;
+  --sidebar: #14244f;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #fdcd06;
   --sidebar-primary-foreground: #101b3a;
-  --sidebar-accent: rgba(255, 214, 51, 0.15);
-  --sidebar-accent-foreground: #fff8e6;
-  --sidebar-border: #263d80;
+  --sidebar-accent: rgba(253, 205, 6, 0.15);
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #2d478f;
   --sidebar-ring: #4d7dff;
 }
 
