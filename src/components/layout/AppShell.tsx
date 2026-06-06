@@ -172,7 +172,7 @@ export function AppShell({ role, items, children, title }: Props) {
                         onClick={() => setMobileOpen(false)}
                         className={cn(
                           "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium",
-                          active ? "bg-primary text-primary-foreground" : "hover:bg-sidebar-accent",
+                          active ? "bg-[var(--sia-gold)] text-[var(--sia-blue)] font-bold dark:bg-[var(--gold)] dark:text-[var(--gold-foreground)]" : "hover:bg-sidebar-accent",
                         )}
                       >
                         <it.icon className="h-4 w-4" />
