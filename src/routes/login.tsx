@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import AuthVideoBackground from "@/components/AuthVideoBackground";
+import AuthTopBar from "@/components/layout/AuthTopBar";
 
 function dashboardPath(role?: string) {
   if (role === "alumno") return "/alumno";
@@ -52,8 +53,11 @@ export default function LoginPage() {
   return (
     <div className="relative min-h-screen overflow-hidden">
       <AuthVideoBackground />
+      <div className="absolute inset-0 z-[1] bg-[rgba(16,27,58,0.55)]" />
+      <AuthTopBar />
 
       <div className="relative z-10 mx-auto flex min-h-screen max-w-md flex-col items-center justify-center px-4 py-10">
+
         {/* Logo (clickable) — centrado encima del login en todas las resoluciones */}
         <motion.button
           type="button"
@@ -77,7 +81,11 @@ export default function LoginPage() {
           initial={{ opacity: 0, scale: 0.97, y: 10 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.1 }}
-          className="glass-dark w-full max-w-md rounded-3xl p-8 sm:p-10 text-white shadow-2xl"
+          className="w-full max-w-md rounded-3xl border p-8 sm:p-10 text-white shadow-2xl backdrop-blur-[18px]"
+          style={{
+            backgroundColor: "rgba(16,27,58,0.78)",
+            borderColor: "rgba(255,255,255,0.10)",
+          }}
         >
 
           <h2 className="text-center text-2xl font-semibold tracking-tight sm:text-3xl">
@@ -128,7 +136,11 @@ export default function LoginPage() {
                 />
                 Recordar sesión
               </label>
-              <Link to="/recuperar" className="text-white/80 underline-offset-4 hover:text-gold hover:underline">
+              <Link
+                to="/recuperar"
+                className="underline-offset-4 hover:underline"
+                style={{ color: "#4D7DFF" }}
+              >
                 Olvidé mi contraseña
               </Link>
             </div>
@@ -136,7 +148,8 @@ export default function LoginPage() {
             <Button
               type="submit"
               disabled={loading}
-              className="h-11 w-full bg-gold text-[color:var(--gold-foreground)] hover:bg-gold/90"
+              className="h-11 w-full font-bold tracking-wide"
+              style={{ backgroundColor: "#FDCD06", color: "#000072" }}
             >
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Acceder"}
             </Button>
@@ -144,7 +157,7 @@ export default function LoginPage() {
 
           <div className="mt-6 border-t border-white/10 pt-4 text-center text-sm text-white/70">
             ¿Primera vez?{" "}
-            <Link to="/activar-cuenta" className="font-medium text-gold hover:underline">
+            <Link to="/activar-cuenta" className="font-medium hover:underline" style={{ color: "#4D7DFF" }}>
               Activar cuenta
             </Link>
           </div>

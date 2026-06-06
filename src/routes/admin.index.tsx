@@ -3,15 +3,13 @@ import { motion } from "framer-motion";
 import { ArrowRight, Building2, GraduationCap, ListChecks, Upload, Users } from "lucide-react";
 import { adminService } from "@/services/adminService";
 import { Card } from "@/components/ui/card";
+import { RoleGreeting } from "@/components/layout/RoleGreeting";
 
 export default function AdminHome() {
   const s = adminService.stats();
   return (
     <div className="space-y-6">
-      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
-        <p className="text-sm text-muted-foreground">Panel</p>
-        <h2 className="text-3xl font-bold tracking-tight">Administración general</h2>
-      </motion.div>
+      <RoleGreeting role="admin" />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi icon={Users} label="Alumnos" value={s.students} to="/admin/usuarios" />
