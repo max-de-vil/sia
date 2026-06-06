@@ -58,16 +58,22 @@ export function AppShell({ role, items, children, title }: Props) {
       <aside
         className={cn(
           "hidden lg:flex sticky top-0 h-screen flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-all duration-200",
-          collapsed ? "w-[140px]" : "w-72",
+          collapsed ? "w-[88px]" : "w-72",
         )}
       >
-        <div className="flex flex-col items-center gap-3 border-b border-sidebar-border px-4 py-6">
-          <Link to="/" className="flex items-center justify-center overflow-hidden">
+        <div className={cn("flex flex-col items-center gap-3 border-b border-sidebar-border px-4 py-6", collapsed && "px-2 py-4") }>
+          <Link to="/" className="flex flex-col items-center gap-2 overflow-hidden">
             <img
               src={logo}
               alt="Prepa Tala"
-              className="h-20 w-auto shrink-0 object-contain"
+              className={cn("w-auto shrink-0 object-contain", collapsed ? "h-12" : "h-20")}
             />
+            {!collapsed && (
+              <span className="text-base font-bold tracking-wide text-center">PREPA TALA</span>
+            )}
+            {!collapsed && (
+              <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">SCAA</span>
+            )}
           </Link>
           <button
             onClick={() => setCollapsed((v) => !v)}
@@ -78,19 +84,17 @@ export function AppShell({ role, items, children, title }: Props) {
           </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto p-3 pt-5">
+        <nav className="flex-1 overflow-y-auto p-3 pt-6">
           {!collapsed && (
-            <div className="mb-4 mt-1 px-2">
-              <span className="role-badge">
-                {role === "alumno"
-                  ? "Alumno"
-                  : role === "profesor"
-                  ? "Profesor"
-                  : role === "control"
-                  ? "Control Escolar"
-                  : "Administrador"}
-              </span>
-            </div>
+            <p className="mb-3 mt-2 px-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              {role === "alumno"
+                ? "Alumno"
+                : role === "profesor"
+                ? "Profesor"
+                : role === "control"
+                ? "Control Escolar"
+                : "Administración"}
+            </p>
           )}
           <ul className="space-y-0.5">
             {items.map((it) => {
@@ -99,12 +103,10 @@ export function AppShell({ role, items, children, title }: Props) {
                 <li key={it.to}>
                   <Link
                     to={it.to}
-                    title={collapsed ? it.label : undefined}
                     className={cn(
                       "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
-                      collapsed && "justify-center",
                       active
-                        ? "bg-[var(--sia-gold)] text-[var(--sia-blue)] font-bold shadow-sm dark:bg-[var(--gold)] dark:text-[var(--gold-foreground)]"
+                        ? "bg-primary text-primary-foreground shadow-sm"
                         : "text-sidebar-foreground/85 hover:bg-sidebar-accent",
                     )}
                   >
@@ -152,11 +154,10 @@ export function AppShell({ role, items, children, title }: Props) {
             animate={{ x: 0 }}
             className="absolute left-0 top-0 h-full w-72 bg-sidebar text-sidebar-foreground shadow-2xl"
           >
-            <div className="flex flex-col items-center gap-2 border-b border-sidebar-border px-4 py-6 relative">
+            <div className="flex flex-col items-center gap-2 border-b border-sidebar-border px-4 py-6">
               <img src={logo} alt="Prepa Tala" className="h-20 w-auto object-contain" />
-              <span className="role-badge mt-1">
-                {role === "alumno" ? "Alumno" : role === "profesor" ? "Profesor" : role === "control" ? "Control Escolar" : "Administrador"}
-              </span>
+              <span className="text-base font-bold tracking-wide">PREPA TALA</span>
+              <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">SCAA</span>
               <button onClick={() => setMobileOpen(false)} className="absolute right-3 top-3 rounded-md p-1.5 hover:bg-sidebar-accent">
                 <X className="h-4 w-4" />
               </button>
@@ -172,7 +173,7 @@ export function AppShell({ role, items, children, title }: Props) {
                         onClick={() => setMobileOpen(false)}
                         className={cn(
                           "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium",
-                          active ? "bg-[var(--sia-gold)] text-[var(--sia-blue)] font-bold dark:bg-[var(--gold)] dark:text-[var(--gold-foreground)]" : "hover:bg-sidebar-accent",
+                          active ? "bg-primary text-primary-foreground" : "hover:bg-sidebar-accent",
                         )}
                       >
                         <it.icon className="h-4 w-4" />
