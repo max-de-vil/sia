@@ -1,563 +1,335 @@
-# 🎓 SIA — Sistema Inteligente Académico
+# SIA — Sistema Integral de Asistencia
 
-<div align="center">
-
-![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
-![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white)
-![TailwindCSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)
-![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)
-![GitHub](https://img.shields.io/badge/GitHub-100000?style=for-the-badge&logo=github&logoColor=white)
-
-</div>
-
-<p align="center">
-  <strong>Un sistema moderno de gestión académica para Preparatoria Regional de Tala.</strong><br/>
-  Control de asistencia, horarios, credenciales digitales y administración escolar — todo en una sola plataforma.
-</p>
+**Preparatoria Regional de Tala**
+Plataforma académica para registro, control y análisis de asistencia escolar.
 
 ---
 
-## 📋 Índice
+## 1. Propósito general
 
-1. [Introducción](#introducción)
-2. [Objetivos del Proyecto](#objetivos-del-proyecto)
-3. [Características Principales](#características-principales)
-4. [Stack Tecnológico](#stack-tecnológico)
-5. [Arquitectura del Sistema](#arquitectura-del-sistema)
-6. [Base de Datos y Supabase](#base-de-datos-y-supabase)
-7. [Autenticación y Seguridad RLS](#autenticación-y-seguridad-rls)
-8. [Instalación y Configuración](#instalación-y-configuración)
-9. [Variables de Entorno](#variables-de-entorno)
-10. [Estructura del Proyecto](#estructura-del-proyecto)
-11. [Capturas de Pantalla](#capturas-de-pantalla)
-12. [Desafíos Superados](#desafíos-superados)
-13. [Mejoras Futuras](#mejoras-futuras)
-14. [Autor](#autor)
+SIA (Sistema Integral de Asistencia) es una aplicación web institucional construida para gestionar de forma unificada la asistencia académica de alumnos, profesores, control escolar y administración. El sistema centraliza:
+
+- La identidad institucional de cada usuario (código único + correo).
+- La estructura académica (carreras, grupos, materias, horarios).
+- El registro diario de asistencia por materia, vía escaneo QR o captura manual.
+- La visualización de métricas individuales, grupales e institucionales.
+- La gestión administrativa (alta masiva por CSV, edición de catálogos, reportes).
+
+El sistema está diseñado para ser **fuente única de verdad** sobre la asistencia y para reemplazar procesos paralelos en hojas de cálculo o registros físicos.
 
 ---
 
-## 🎯 Introducción
+## 2. Roles y responsabilidades
 
-**SIA** es una aplicación web integral diseñada para el Preparatoria Regional de Tala, orientada a digitalizar y optimizar la gestión académica del plantel. La plataforma conecta a tres actores clave — **alumnos**, **profesores** y **administradores** — en un ecosistema unificado que abarca desde el control de asistencia mediante QR hasta la administración de carreras, grupos y materias.
+El sistema reconoce **cuatro roles**, cada uno con su propio dashboard, sidebar y permisos.
 
-El sistema fue construido con un enfoque en la **seguridad**, **escalabilidad** y **experiencia de usuario**, utilizando tecnologías modernas del ecosistema web.
+| Rol            | Identificador interno | Responsabilidades principales                                                                                                                |
+| -------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Alumno**     | `student`             | Consultar credencial digital (QR), revisar materias inscritas, calendario de clases, historial de asistencia y porcentaje global/por materia. |
+| **Profesor**   | `teacher`             | Ver sus clases asignadas, abrir sesión de pase de lista (QR scanner o captura manual), revisar grupos en riesgo, calendario semanal.          |
+| **Control Escolar** | `control_escolar` | Monitorear asistencia institucional, identificar alumnos en riesgo, emitir reportes, validar evaluaciones, supervisar materias y grupos.       |
+| **Administrador** | `admin`             | Gestión completa de catálogos: usuarios, carreras, grupos, materias, horarios. Carga masiva CSV. Estadísticas globales del sistema.            |
 
----
-
-## 🚀 Objetivos del Proyecto
-
-| Objetivo | Descripción |
-|----------|-------------|
-| 🎓 **Digitalizar la gestión académica** | Reemplazar procesos manuales de asistencia, horarios y credenciales con una plataforma web accesible desde cualquier dispositivo. |
-| 🔒 **Garantizar la seguridad de datos** | Implementar autenticación robusta y políticas de seguridad a nivel de fila (RLS) para proteger la información sensible de estudiantes y docentes. |
-| 📱 **Ofrecer multiplataforma** | Diseñar una interfaz responsive que funcione en escritorio, tablet y móvil sin pérdida de funcionalidad. |
-| ⚡ **Optimizar el flujo de asistencia** | Permitir a los profesores registrar asistencia en tiempo real mediante escaneo de códigos QR, con validación instantánea de alumno por materia. |
-| 🏗️ **Facilitar la administración** | Centralizar la importación de datos (CSV), gestión de usuarios, carreras, grupos y materias en un panel de administración intuitivo. |
+Cada rol tiene una ruta raíz (`/alumno`, `/profesor`, `/control`, `/admin`) y un layout dedicado (`AppShell`) que define su navegación.
 
 ---
 
-## ✨ Características Principales
+## 3. Flujo completo de trabajo
 
-### 👨‍🎓 Módulo de Alumno
-- **Credencial digital** con código de barras institucional.
-- **Calendario semanal** de clases con horarios personalizados.
-- **Visualización de materias** inscritas con detalle de profesor y grupo.
-- **Historial de asistencia** con estadísticas de presencia/ausencia.
-- **Perfil académico** vinculado a carrera, grupo y semestre.
+### 3.1 Alta de usuarios (admin)
 
-### 👨‍🏫 Módulo de Profesor
-- **Pase de lista digital** con escaneo de QR en tiempo real.
-- **Dashboard de "Mis clases"** con conteo de alumnos, promedio de asistencia y grupos en riesgo.
-- **Calendario de agenda** semanal con horarios asignados.
-- **Edición manual** de asistencias para correcciones.
+El administrador da de alta a un usuario por dos vías:
 
-### 🛠️ Módulo de Administración
-- **Importación masiva** de alumnos, profesores y materias vía CSV.
-- **Gestión de carreras**, grupos y materias.
-- **Panel de estadísticas** y reportes de asistencia.
-- **Administración de usuarios** y activación de cuentas.
-- **Configuración de horarios** y calendarios escolares.
+1. **Manual** desde `/admin/usuarios` — formulario con código institucional, correo, nombre completo y rol.
+2. **Masiva** desde `/admin/importar` — carga de CSV (plantillas en `src/utils/csvTemplates.ts`) para alumnos, profesores, carreras, grupos, materias y horarios.
 
-### 🔐 Autenticación y Activación
-- Login con **código institucional** + contraseña.
-- **Activación de cuentas** vía magic link (OTP) con vinculación automática a perfil.
-- **Recuperación de contraseña** con flujo de reset seguro.
-- **Control de roles** (alumno, profesor, admin) con acceso segmentado.
+Ambas vías llaman a funciones RPC server-side (`upsert_student`, `upsert_teacher`, etc.) que crean el registro en `profiles` y la fila específica en `students` o `teachers`. En este punto el usuario existe en la base de datos **pero todavía no tiene cuenta de Supabase Auth** (`auth_user_id` es `null`).
+
+### 3.2 Activación de cuenta
+
+El usuario nuevo entra a `/activar-cuenta` e ingresa su **código institucional + correo**. El backend valida que ambos coincidan con un `profile` existente y envía un **magic link** (OTP) al correo registrado.
+
+Al hacer clic en el correo, el usuario aterriza en `/auth/callback?flow=activate` con una sesión Supabase Auth activa. Ahí define su **contraseña definitiva** (`completeActivation`), lo cual:
+
+1. Ejecuta `supabase.auth.updateUser({ password })`.
+2. Llama a `link_profile_to_auth(code, email)` que asocia `profiles.auth_user_id` con el usuario Auth recién creado.
+
+A partir de ese momento la cuenta queda activada y el usuario puede ingresar con código + contraseña.
+
+### 3.3 Registro de alumnos
+
+El alta de un alumno crea automáticamente:
+
+- Una fila en `profiles` (rol `student`).
+- Una fila en `students` con su `career_id`, `group_id`, `semestre`, `turno`.
+- Su matrícula institucional como `profiles.code` (login).
+
+La inscripción a materias (`enrollments`) se realiza por separado, ya sea desde administración o vía importación CSV.
+
+### 3.4 Relación alumno ↔ usuario
+
+`students.profile_id` es **único** y referencia 1:1 a `profiles.id`. La cadena completa de identidad es:
+
+```text
+auth.users.id ──► profiles.auth_user_id
+                  profiles.id ──► students.profile_id (o teachers.profile_id)
+```
+
+El campo `profiles.code` (matrícula o clave de empleado) es la **clave de negocio** usada en toda la UI; los `uuid` son internos.
+
+### 3.5 Registro de asistencia
+
+El profesor entra a `/profesor/clase/:clave` y abre una sesión de pase de lista. Dispone de dos métodos:
+
+1. **Scanner QR** (`src/components/attendance/Scanner.tsx`) — el alumno muestra su credencial digital (`/alumno/credencial`) generada con `qrcode.react`. La cámara lee el código, se valida la inscripción y se inserta el registro.
+2. **Captura manual** (`/profesor/manual`) — el profesor marca presente/ausente/justificado por alumno.
+
+Cada registro inserta una fila en `attendances` con `student_id`, `subject_id`, `attendance_date`, `status` y `registered_by` (el `teacher_id` que lo capturó). La restricción `unique(student_id, subject_id, attendance_date)` evita duplicados por día.
+
+### 3.6 Visualización de asistencia
+
+| Rol           | Pantalla                                | Qué muestra                                                                                  |
+| ------------- | --------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Alumno        | `/alumno`, `/alumno/historial`          | Porcentaje global, por materia, historial cronológico, estado por día.                       |
+| Profesor      | `/profesor/clases`, `/profesor/grupos`  | Lista de alumnos inscritos por materia, % de asistencia, alumnos en riesgo (`< 80%`).        |
+| Control Escolar | `/control/asistencia`, `/control/riesgo` | Vista institucional con filtros por carrera, grupo, turno y rango de fechas. Reportes exportables. |
+| Administrador | `/admin/estadisticas`                   | Totales agregados: alumnos, profesores, materias, registros de asistencia.                   |
+
+Las reglas de cálculo viven en `src/utils/attendanceRules.ts` (`pct`, umbrales de riesgo, etc.).
 
 ---
 
-## 🛠️ Stack Tecnológico
+## 4. Estructura de la base de datos
 
-### Frontend
-| Tecnología | Versión | Propósito |
-|------------|---------|-----------|
-| **React** | 19 | Biblioteca principal para construcción de interfaces declarativas. |
-| **Vite** | 7 | Build tool ultrarrápida con HMR instantáneo y optimización para producción. |
-| **TypeScript** | 5.x | Tipado estricto para robustez y mantenibilidad del código. |
-| **Tailwind CSS** | 4 | Framework de utilidades para diseño responsive y consistente. |
-| **shadcn/ui** | — | Componentes UI accesibles y personalizables (dialogs, tables, forms, etc.). |
-| **Framer Motion** | — | Animaciones fluidas y transiciones de interfaz. |
-| **Recharts** | — | Visualización de datos y gráficos estadísticos. |
-| **Sonner** | — | Notificaciones toast elegantes y no intrusivas. |
-| **Lucide React** | — | Iconografía moderna y consistente. |
+Esquema en `supabase/schema.sql`. Todas las tablas viven en el schema `public`.
 
-### Backend & Base de Datos
-| Tecnología | Propósito |
-|------------|-----------|
-| **Supabase** | Backend-as-a-Service: PostgreSQL, Auth, RLS, Storage y RPCs serverless. |
-| **PostgreSQL** | Base de datos relacional con tipos personalizados, constraints y relaciones robustas. |
-| **Row Level Security (RLS)** | Políticas de seguridad a nivel de fila para aislamiento de datos por rol y usuario. |
+### 4.1 Tablas principales
 
-### DevOps & Herramientas
-| Tecnología | Propósito |
-|------------|-----------|
-| **GitHub** | Control de versiones y colaboración en equipo. |
-| **Vercel** | Despliegue continuo con SPA rewrites y edge network. |
-| **ESLint + Prettier** | Linting y formateo automatizado del código. |
+| Tabla         | Propósito                                                                 | Campos relevantes                                                                                  |
+| ------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `profiles`    | Identidad institucional unificada (alumno, profesor, admin, control).     | `id`, `code` (matrícula), `email`, `role`, `first_name`, `last_name_paternal`, `auth_user_id`.     |
+| `careers`     | Catálogo de carreras / programas educativos.                              | `id`, `code`, `name`, `coordinator`, `department`.                                                 |
+| `groups`      | Grupos académicos por carrera + semestre + turno.                         | `id`, `name`, `career_id`, `semester`, `shift` (`morning`/`evening`).                              |
+| `students`    | Datos académicos del alumno (vincula a `profiles`).                       | `profile_id`, `career_id`, `group_id`, `semester`, `shift`, `status`.                              |
+| `teachers`    | Datos académicos del profesor (vincula a `profiles`).                     | `profile_id`, `department`, `status`.                                                              |
+| `subjects`    | Materias / asignaturas.                                                   | `code`, `name`, `career_id`, `semester`, `teacher_id`, `group_id`, `classroom`.                    |
+| `schedules`   | Horarios semanales por materia.                                           | `subject_id`, `day_of_week`, `start_time`, `end_time`, `classroom`.                                |
+| `enrollments` | Inscripción alumno ↔ materia.                                             | `student_id`, `subject_id` (`unique` compuesto).                                                   |
+| `attendances` | Registros individuales de asistencia.                                     | `student_id`, `subject_id`, `attendance_date`, `check_in_time`, `status`, `registered_by`.         |
+
+### 4.2 Enums
+
+- `role_enum`: `admin`, `teacher`, `student` (en backend; en frontend se mapea a `admin`, `profesor`, `alumno`, `control`).
+- `attendance_status_enum`: `present`, `absent`, `justified`.
+- `shift_enum`: `morning`, `evening`.
+- `day_of_week_enum`: `monday`…`saturday`.
+
+### 4.3 Relaciones (resumen)
+
+```text
+profiles 1───1 students ──┐
+profiles 1───1 teachers ──┤
+                          ├──► subjects ──► schedules
+careers 1──N groups       │       │
+careers 1──N students     │       └──► enrollments ◄── students
+careers 1──N subjects     │
+                          └──► attendances ◄── students, teachers
+```
+
+### 4.4 Row Level Security (RLS)
+
+RLS está **activado en todas las tablas**. Las políticas utilizan funciones `SECURITY DEFINER` para evitar recursión:
+
+- `public.is_admin()` — comprueba si `auth.uid()` corresponde a un perfil con rol `admin`.
+- `public.current_role()` — devuelve el `role_enum` del usuario actual.
+- `public.current_teacher_id()` — `teachers.id` del usuario actual.
+- `public.current_student_id()` — `students.id` del usuario actual.
+
+Reglas principales:
+
+- **`profiles`** — cada usuario ve su propio perfil; admin ve todos.
+- **`careers`, `groups`, `teachers`, `schedules`** — lectura para todos los autenticados; escritura solo admin.
+- **`students`** — alumno ve solo el suyo; profesores y admin ven todos.
+- **`subjects`** — profesor ve las suyas; alumno ve las que cursa; admin todo.
+- **`enrollments`** — alumno ve las suyas; profesor las de sus materias; admin todo.
+- **`attendances`** — alumno ve las suyas; profesor las que él registró o las de sus materias; admin todo. Inserción/actualización restringida al profesor titular o admin; borrado solo admin.
+
+Migraciones complementarias en `supabase/000X_*.sql` añaden el rol `control_escolar`, ajustes finos de lectura y helpers de importación.
 
 ---
 
-## 🏗️ Arquitectura del Sistema
+## 5. Autenticación y autorización
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                      CLIENTE (Navegador)                     │
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐        │
-│  │   Alumno     │  │   Profesor   │  │    Admin     │        │
-│  │   Panel      │  │   Panel      │  │    Panel     │        │
-│  └──────┬───────┘  └──────┬───────┘  └──────┬───────┘        │
-│         │                  │                  │               │
-│  ┌──────▼──────────────────▼──────────────────▼───────┐       │
-│  │              React 19 + Vite (SPA)                  │       │
-│  │  • React Router DOM 6  • Tailwind CSS             │       │
-│  │  • shadcn/ui          • Framer Motion             │       │
-│  │  • Recharts           • Sonner                    │       │
-│  └──────────────────────┬─────────────────────────────┘       │
-│                         │                                     │
-│  ┌──────────────────────▼─────────────────────────────┐       │
-│  │              Capa de Servicios (Frontend)            │       │
-│  │  • authService.ts    • bootstrap.ts                │       │
-│  │  • studentService.ts • teacherService.ts           │       │
-│  │  • adminService.ts   • csvService.ts               │       │
-│  └──────────────────────┬─────────────────────────────┘       │
-│                         │ HTTPS / REST / RPC                 │
-└─────────────────────────┼─────────────────────────────────────┘
-                          │
-┌─────────────────────────▼─────────────────────────────────────┐
-│                    SUPABASE CLOUD                              │
-│  ┌─────────────────────────────────────────────────────────┐  │
-│  │  🔐 AUTH (Supabase Auth)                                │  │
-│  │  • Login con email/password                              │  │
-│  │  • Magic Links (OTP) para activación                     │  │
-│  │  • Reset de contraseña                                   │  │
-│  │  • JWT tokens con refresh automático                     │  │
-│  └─────────────────────────────────────────────────────────┘  │
-│  ┌─────────────────────────────────────────────────────────┐  │
-│  │  🗄️  POSTGRESQL + RLS                                    │  │
-│  │  • Tablas: profiles, students, teachers, subjects        │  │
-│  │  • Tablas: groups, careers, schedules, enrollments       │  │
-│  │  • Tablas: attendances                                   │  │
-│  │  • Políticas RLS por rol (alumno, profesor, admin)       │  │
-│  └─────────────────────────────────────────────────────────┘  │
-│  ┌─────────────────────────────────────────────────────────┐  │
-│  │  ⚡ RPCs SERVER-SIDE (PostgreSQL functions)             │  │
-│  │  • link_profile_to_auth() — vinculación Auth ↔ Profile │  │
-│  │  • upsert_student() — importación con relaciones       │  │
-│  │  • upsert_teacher() — importación con relaciones       │  │
-│  │  • upsert_subject() — vinculación teacher_id/group_id    │  │
-│  │  • current_profile_id(), current_student_id()          │  │
-│  │  • current_teacher_id(), is_admin()                      │  │
-│  └─────────────────────────────────────────────────────────┘  │
-└─────────────────────────────────────────────────────────────┘
-```
-
-### Flujo de Datos
-
-1. **Autenticación**: El usuario inicia sesión con código institucional. Supabase Auth resuelve el email vía RPC, valida credenciales y devuelve un JWT.
-2. **Bootstrap**: Tras login, el frontend ejecuta `bootstrapFromSupabase()` que hidrata el store local con datos del perfil, materias, horarios y asistencias.
-3. **Operaciones**: Las lecturas/escrituras pasan por RLS, que valida el rol del usuario y restringe el acceso a sus propios datos.
-4. **Importación**: El admin sube CSVs que el frontend parsea y envía a RPCs server-side, garantizando integridad relacional (profiles ↔ students/teachers).
+- **Proveedor:** Supabase Auth (email + password + magic link OTP).
+- **Cliente:** `src/lib/supabase.ts` (PKCE flow, persistSession, storageKey `scaa.sb.auth`).
+- **Login por código institucional:** el usuario nunca escribe su email. Ingresa su `code`, el RPC `get_email_by_code` resuelve el correo y se autentica con `signInWithPassword`.
+- **Contexto global:** `src/context/AuthContext.tsx` escucha `onAuthStateChange`, carga `AppProfile` y dispara `bootstrapFromSupabase` que precarga las tablas relevantes al store local (`src/lib/dataStore.ts`).
+- **Autorización:**
+  - **Frontend:** redirecciones por rol en `src/routes/index.tsx` + layouts por rol.
+  - **Backend:** RLS por rol (sección 4.4) — el frontend no es la única barrera.
 
 ---
 
-## 🗄️ Base de Datos y Supabase
+## 6. Pantallas principales
 
-### Modelo Relacional Principal
+### Autenticación
+- `/login` — ingreso por código + contraseña.
+- `/activar-cuenta` — solicitud de magic link de activación.
+- `/auth/callback` — finaliza activación (define password).
+- `/recuperar` — solicita correo de recuperación.
+- `/reset-password` — define nueva contraseña.
 
-```sql
-auth.users              ←──┐    (Autenticación nativa de Supabase)
-                           │
-profiles                ←──┤    (Perfiles académicos vinculados)
-  ├── auth_user_id (FK) ───┘
-  ├── code (único institucional)
-  ├── role: student | teacher | admin
-  └── datos personales
+Todas comparten `AuthVideoBackground` (video institucional) y branding Prepa Tala.
 
-students                ←──┐    (Datos específicos de alumno)
-  └── profile_id (FK) ─────┘
-  ├── career_id → careers
-  ├── group_id  → groups
-  └── semester, shift, status
+### Alumno (`/alumno`)
+- `index` — saludo, % global, accesos rápidos.
+- `credencial` — QR personal para pase de lista.
+- `calendario` — vista semanal de clases.
+- `materias` — desglose por materia con %.
+- `historial` — registros cronológicos.
+- `perfil` — datos personales.
 
-teachers                ←──┐    (Datos específicos de profesor)
-  └── profile_id (FK) ─────┘
-  └── department, status
+### Profesor (`/profesor`)
+- `index` — resumen del día, próximas clases.
+- `clases` — lista de materias asignadas.
+- `clase/:clave` — pase de lista (scanner + manual).
+- `calendario` — horario semanal.
+- `grupos` — alumnos en riesgo por grupo.
+- `manual` — ajuste manual de asistencias.
 
-subjects
-  ├── career_id → careers
-  ├── teacher_id → teachers
-  └── group_id → groups
+### Administrador (`/admin`)
+- `index` — KPIs globales.
+- `usuarios`, `carreras`, `grupos`, `materias`, `horarios` — CRUD de catálogos.
+- `importar` — carga masiva CSV.
+- `estadisticas` — métricas institucionales.
 
-enrollments             ←──┐    (Inscripción alumno ↔ materia)
-  ├── student_id → students
-  └── subject_id → subjects
-
-attendances             ←──┐    (Registro de asistencia)
-  ├── enrollment_id → enrollments
-  └── date, status (present | absent | justified)
-
-schedules               ←──┐    (Horarios de clase)
-  └── subject_id → subjects
-  └── day_of_week, start_time, end_time, classroom
-```
-
-### Migraciones Disponibles
-
-| Migración | Propósito |
-|-----------|-----------|
-| `schema.sql` | DDL base: tablas, tipos, enums, constraints y triggers. |
-| `0002_auth_link.sql` | Vinculación inicial `auth.users` ↔ `profiles` con helpers RLS. |
-| `0003_auth_profile_link_by_email.sql` | Endurece la vinculación usando siempre `auth.users.id`. |
-| `0004_import_helpers.sql` | RPCs `upsert_student`, `upsert_teacher`, `upsert_subject` para importación masiva con integridad relacional. |
-| `0005_fix_students_self_rls.sql` | Corrige política RLS de `students` para usar `current_profile_id()` en lugar de `auth.uid()`. |
-| `0006_fix_teacher_reads.sql` | Reescribe políticas de lectura para profesor con helpers `SECURITY DEFINER`. |
-| `0007_fix_student_reads.sql` | Añade `current_student_subject_ids()` y corrige `subjects_read` para evitar recursión RLS. |
+### Control Escolar (`/control`)
+- `index` — panel general.
+- `asistencia` — vista filtrable por carrera/grupo/turno/fecha.
+- `alumnos` — directorio académico.
+- `materias` — supervisión por materia.
+- `riesgo` — alumnos bajo el umbral mínimo.
+- `evaluacion` — validación de períodos.
+- `reportes` — exportación.
 
 ---
 
-## 🔐 Autenticación y Seguridad RLS
+## 7. Funcionalidades implementadas
 
-### Flujo de Autenticación
-
-```
-┌─────────────┐     ┌─────────────────┐     ┌─────────────────┐
-│   Usuario   │────▶│  Código + Pass  │────▶│  Supabase Auth  │
-│             │     │  (login.tsx)    │     │  (signInWithPw) │
-└─────────────┘     └─────────────────┘     └────────┬────────┘
-                                                       │
-                              ┌────────────────────────┘
-                              ▼
-                    ┌─────────────────┐
-                    │ link_profile_to_  │
-                    │ auth(p_code,      │
-                    │ p_email)          │
-                    └────────┬────────┘
-                             │
-              ┌──────────────┼──────────────┐
-              ▼              ▼              ▼
-        ┌─────────┐   ┌──────────┐   ┌──────────┐
-        │ Alumno  │   │ Profesor │   │  Admin   │
-        │ Panel   │   │ Panel    │   │ Panel    │
-        └─────────┘   └──────────┘   └──────────┘
-```
-
-### Row Level Security (RLS)
-
-El sistema implementa **políticas de seguridad a nivel de fila** que garantizan que cada usuario solo vea y modifique sus propios datos:
-
-- **`profiles`**: Cada usuario lee/actualiza solo su propio perfil (vía `auth_user_id`).
-- **`students`**: Un alumno accede solo al registro cuyo `profile_id` coincide con su perfil vinculado.
-- **`teachers`**: Un profesor accede solo a su registro docente asociado.
-- **`enrollments`**: Alumnos ven inscripciones de sus materias; profesores ven inscripciones de materias que imparten.
-- **`attendances`**: Lectura segmentada por rol — alumnos ven su historial, profesores ven asistencias de sus clases.
-- **`subjects`**: Lectura pública para autenticados, escritura restringida a admin.
-- **`schedules`**: Lectura pública para autenticados (todos ven horarios de todas las materias).
-
-### Helpers de Seguridad (PostgreSQL)
-
-```sql
--- Devuelve el profiles.id del usuario autenticado
-CREATE OR REPLACE FUNCTION public.current_profile_id() RETURNS uuid ...
-
--- Devuelve el students.id vinculado al perfil actual
-CREATE OR REPLACE FUNCTION public.current_student_id() RETURNS uuid ...
-
--- Devuelve el teachers.id vinculado al perfil actual
-CREATE OR REPLACE FUNCTION public.current_teacher_id() RETURNS uuid ...
-
--- Verifica si el usuario actual tiene rol admin
-CREATE OR REPLACE FUNCTION public.is_admin() RETURNS boolean ...
-```
-
-Todas las funciones críticas usan `SECURITY DEFINER` para ejecutar con privilegios elevados y evitar recursiones en políticas RLS.
+- ✅ Autenticación completa (login por código, activación por magic link, recuperación, reset).
+- ✅ Cuatro dashboards por rol con sidebar dinámica, dark mode y branding institucional.
+- ✅ CRUD administrativo de carreras, grupos, materias, horarios y usuarios.
+- ✅ Importación masiva CSV (alumnos, profesores, catálogos).
+- ✅ Generación de credencial digital con QR.
+- ✅ Pase de lista vía scanner QR y captura manual.
+- ✅ Cálculo de % de asistencia (global y por materia) con umbrales de riesgo.
+- ✅ Vista de control escolar con filtros multinivel.
+- ✅ Exportación de reportes (Excel/CSV vía `xlsx` y `papaparse`).
+- ✅ RLS en todas las tablas + funciones helper `SECURITY DEFINER`.
+- ✅ Branding unificado (logo, video de fondo, paleta institucional Prepa Tala).
 
 ---
 
-## ⚙️ Instalación y Configuración
+## 8. Funcionalidades pendientes o parciales
 
-### Requisitos Previos
-
-- **Node.js** 18+ y **npm**
-- Cuenta en **[Supabase](https://supabase.com)** (proyecto gratuito suficiente)
-
-### Paso 1 — Clonar el repositorio
-
-```bash
-git clone https://github.com/tu-usuario/sia-prepa-tala.git
-cd sia-prepa-tala
-```
-
-### Paso 2 — Instalar dependencias
-
-```bash
-npm install
-```
-
-### Paso 3 — Configurar variables de entorno
-
-```bash
-cp .env.example .env.local
-```
-
-Edita `.env.local` con tus credenciales de Supabase (ver sección siguiente).
-
-### Paso 4 — Aplicar migraciones en Supabase
-
-1. Accede al **SQL Editor** de tu proyecto Supabase.
-2. Ejecuta las migraciones en orden:
-   ```
-   1. schema.sql
-   2. 0002_auth_link.sql
-   3. 0003_auth_profile_link_by_email.sql
-   4. 0004_import_helpers.sql
-   5. 0005_fix_students_self_rls.sql
-   6. 0006_fix_teacher_reads.sql
-   7. 0007_fix_student_reads.sql
-   ```
-3. (Opcional) Ejecuta `seed.sql` para datos de demostración.
-
-### Paso 5 — Configurar Auth en Supabase
-
-- **Site URL**: `http://localhost:5173`
-- **Redirect URLs**: `http://localhost:5173/auth/callback`
-
-### Paso 6 — Iniciar servidor de desarrollo
-
-```bash
-npm run dev
-```
-
-La aplicación estará disponible en `http://localhost:5173`.
-
-### Build de producción
-
-```bash
-npm run build
-npm run preview
-```
+- ⚠️ **Datos de tutor / contacto de emergencia** — no existe campo en `students` aún.
+- ⚠️ **Notificaciones automáticas** (email/SMS) al alumno o tutor cuando supera umbral de faltas — pendiente.
+- ⚠️ **Justificación de faltas con flujo de aprobación** — actualmente solo existe el estado `justified`, sin workflow.
+- ⚠️ **Reportes PDF firmados institucionalmente** — exportación actual es CSV/XLSX.
+- ⚠️ **Bitácora de auditoría** (`audit_log`) — no implementada; útil para Control Escolar.
+- ⚠️ **Mobile app nativa** — el sistema es responsive web; no hay PWA instalable ni app nativa.
+- ⚠️ **Métricas avanzadas** (tendencias, comparativas inter-grupales, predicción de deserción) — solo métricas básicas.
+- ⚠️ **Calificaciones y trabajos de clase** — fuera de alcance actual.
 
 ---
 
-## 🔑 Variables de Entorno
+## 9. Dependencias y tecnologías
 
-Crea un archivo `.env.local` en la raíz del proyecto con el siguiente contenido:
+### Stack
+- **Frontend:** React 19 + TypeScript 5 + Vite 7.
+- **Routing:** React Router DOM 6.
+- **Styling:** Tailwind CSS 4 + shadcn/ui (Radix primitives) + tokens HSL semánticos en `src/styles.css`.
+- **Estado servidor:** TanStack React Query 5.
+- **Estado local:** store ligero `src/lib/dataStore.ts` poblado en bootstrap.
+- **Formularios:** React Hook Form + Zod.
+- **Backend:** Supabase (PostgreSQL + Auth + RPC) — expuesto como **Lovable Cloud**.
+- **QR:** `qrcode.react` (generación) + `html5-qrcode` (lectura).
+- **CSV / XLSX:** `papaparse`, `xlsx`.
+- **Charts:** `recharts`.
+- **Animación:** `framer-motion`.
+- **Iconografía:** `lucide-react`.
 
+### Variables de entorno
 ```env
-# Supabase Project
-VITE_SUPABASE_URL=https://<tu-proyecto>.supabase.co
-VITE_SUPABASE_ANON_KEY=<tu-anon-key-publica>
+VITE_SUPABASE_URL=...
+VITE_SUPABASE_ANON_KEY=...
 ```
 
-> ⚠️ **Importante**: `VITE_SUPABASE_ANON_KEY` es la clave pública (anon) de tu proyecto. Nunca expongas la `service_role_key` en el frontend.
-
----
-
-## 📁 Estructura del Proyecto
-
-```
-sia-prepa-tala/
-│
-├── 📄 .env.example              # Plantilla de variables de entorno
-├── 📄 .env.local                # Variables locales (no commitear)
-├── 📄 index.html                # Punto de entrada HTML
-├── 📄 package.json              # Dependencias y scripts
-├── 📄 vite.config.ts            # Configuración de Vite
-├── 📄 tsconfig.json             # Configuración de TypeScript
-├── 📄 vercel.json               # Rewrites para SPA en Vercel
-│
-├── 📁 src/
-│   ├── 📁 routes/               # Páginas enrutadas (React Router DOM 6)
-│   │   ├── login.tsx            # Login con video de fondo
-│   │   ├── activar-cuenta.tsx   # Flujo de activación por magic link
-│   │   ├── recuperar.tsx        # Solicitud de reset de contraseña
-│   │   ├── reset-password.tsx   # Formulario de nueva contraseña
-│   │   ├── auth.callback.tsx    # Callback post-activación
-│   │   ├── alumno.tsx           # Layout de alumno
-│   │   ├── alumno.index.tsx     # Dashboard del alumno
-│   │   ├── alumno.credencial.tsx
-│   │   ├── alumno.calendario.tsx
-│   │   ├── alumno.materias.tsx
-│   │   ├── alumno.historial.tsx
-│   │   ├── alumno.perfil.tsx
-│   │   ├── profesor.tsx         # Layout de profesor
-│   │   ├── profesor.index.tsx
-│   │   ├── profesor.calendario.tsx
-│   │   ├── profesor.clases.tsx
-│   │   ├── profesor.clase.$clave.tsx  # Pase de lista con QR
-│   │   ├── profesor.grupos.tsx
-│   │   ├── profesor.manual.tsx
-│   │   ├── admin.tsx            # Layout de administrador
-│   │   ├── admin.index.tsx
-│   │   ├── admin.usuarios.tsx
-│   │   ├── admin.carreras.tsx
-│   │   ├── admin.grupos.tsx
-│   │   ├── admin.materias.tsx
-│   │   ├── admin.horarios.tsx
-│   │   ├── admin.importar.tsx
-│   │   └── admin.estadisticas.tsx
-│   │
-│   ├── 📁 services/             # Capa de datos y lógica de negocio
-│   │   ├── authService.ts       # Auth: login, logout, activación, reset
-│   │   ├── bootstrap.ts         # Hidratación del store desde Supabase
-│   │   ├── studentService.ts    # Operaciones de alumno
-│   │   ├── teacherService.ts    # Operaciones de profesor
-│   │   ├── adminService.ts      # CRUD administrativo
-│   │   └── csvService.ts        # Parseo e importación de CSVs
-│   │
-│   ├── 📁 components/           # Componentes reutilizables
-│   │   ├── layout/AppShell.tsx  # Shell con navegación lateral
-│   │   ├── attendance/Scanner.tsx  # Escáner QR para asistencia
-│   │   └── ui/                  # Componentes shadcn/ui (button, dialog, table, etc.)
-│   │
-│   ├── 📁 context/              # Contextos de React
-│   │   ├── AuthContext.tsx      # Estado global de autenticación
-│   │   └── ThemeContext.tsx     # Tema claro/oscuro
-│   │
-│   ├── 📁 lib/                  # Utilidades y configuración
-│   │   ├── supabase.ts          # Cliente Supabase (browser)
-│   │   ├── dataStore.ts         # Store local reactivo (cache)
-│   │   ├── utils.ts             # Helpers generales (cn, etc.)
-│   │   └── brand.ts             # Constantes de marca
-│   │
-│   ├── 📁 types/                # Tipos de TypeScript
-│   │   ├── index.ts             # Tipos del dominio
-│   │   └── db.ts                # Tipos de Supabase
-│   │
-│   ├── 📁 hooks/                # Custom hooks
-│   │   └── use-mobile.tsx       # Detección de viewport móvil
-│   │
-│   ├── 📁 utils/                # Utilidades de dominio
-│   │   ├── attendanceRules.ts   # Reglas de cálculo de asistencia
-│   │   ├── csvTemplates.ts      # Plantillas CSV para importación
-│   │   └── dateFmt.ts           # Formateo de fechas
-│   │
-│   ├── App.tsx                  # Componente raíz con enrutamiento
-│   ├── main.tsx                 # Punto de entrada React
-│   └── styles.css               # Estilos globales + tokens de diseño
-│
-├── 📁 supabase/                 # Migraciones y schema SQL
-│   ├── schema.sql               # DDL base completo
-│   ├── 0002_auth_link.sql       # Vinculación Auth ↔ Profiles
-│   ├── 0003_auth_profile_link_by_email.sql
-│   ├── 0004_import_helpers.sql  # RPCs de importación masiva
-│   ├── 0005_fix_students_self_rls.sql
-│   ├── 0006_fix_teacher_reads.sql
-│   ├── 0007_fix_student_reads.sql
-│   └── seed.sql                 # Datos de demostración
-│
-└── 📄 README.md                 # Este documento
+### Scripts
+```bash
+bun install         # instalar dependencias
+bun run dev         # entorno local
+bun run build       # build producción
+bun run lint        # ESLint
 ```
 
 ---
 
-## 📸 Capturas de Pantalla
+## 10. Consideraciones para futuras expansiones
 
-> 🖼️ *Las siguientes capturas muestran las pantallas principales del sistema.*
+### 10.1 Datos de tutor y contacto del alumno
 
-### 🔐 Login
-![Login](docs/screenshots/login.png)
-*Pantalla de inicio de sesión con video animado de fondo y overlay oscuro para legibilidad.*
+Añadir a `students` (o crear tabla `student_contacts` 1:N para múltiples contactos):
 
-### 🎓 Dashboard del Alumno
-![Alumno Dashboard](docs/screenshots/alumno-dashboard.png)
-*Panel principal del alumno con resumen de materias, próximas clases y estadísticas de asistencia.*
+```sql
+alter table public.students
+  add column tutor_full_name text,
+  add column tutor_phone text,
+  add column tutor_email text,
+  add column tutor_relationship text,
+  add column emergency_phone text;
+```
 
-### 🪪 Credencial Digital
-![Credencial](docs/screenshots/credencial.png)
-*Credencial digital con foto, datos del alumno, carrera, grupo y código de barras institucional.*
+Recomendación: tabla normalizada `student_contacts(student_id, type, name, phone, email, is_primary)` para permitir múltiples tutores y contactos de emergencia. Actualizar plantilla CSV en `src/utils/csvTemplates.ts`, formulario en `/admin/usuarios` y vista en `/alumno/perfil`.
 
-### 📅 Calendario Semanal
-![Calendario](docs/screenshots/calendario.png)
-*Vista semanal de horarios con materias, salones y bloques de tiempo.*
+### 10.2 Mejorar métricas de asistencia
 
-### 📋 Pase de Lista (Profesor)
-![Pase de Lista](docs/screenshots/pase-lista.png)
-*Escaneo de QR en tiempo real con validación de alumno por materia y registro de asistencia.*
+- Vistas materializadas o `views` SQL para precalcular % por alumno/materia/grupo/carrera.
+- KPIs: tendencia mensual, racha de asistencia, comparativa contra promedio grupal.
+- Heatmap de faltas por día/hora para detectar patrones.
+- Alertas predictivas: umbral móvil que avise antes de caer al límite reprobatorio.
+- Endpoint RPC `attendance_summary(student_id, from, to)` para reducir cómputo en cliente.
 
-### 📊 Dashboard del Profesor
-![Profesor Dashboard](docs/screenshots/profesor-dashboard.png)
-*Panel de "Mis clases" con conteo de alumnos, promedio de asistencia y grupos en riesgo.*
+### 10.3 Panel de control escolar (consolidación)
 
-### 🛠️ Panel de Administración
-![Admin Panel](docs/screenshots/admin-panel.png)
-*Importación masiva de datos, gestión de usuarios, carreras, grupos y materias.*
+- Workflow de aprobación de justificaciones (estado intermedio `pending_justification`).
+- Bandeja de incidencias y comunicaciones con tutores.
+- Reportes oficiales PDF con sello institucional y firma digital.
+- Auditoría: tabla `audit_log(actor_id, action, target_table, target_id, payload, created_at)`.
 
----
+### 10.4 Módulo futuro de calificaciones y trabajos
 
-## 🧗 Desafíos Superados
+Diseñar como subdominio independiente, no acoplado a asistencia:
 
-### 1. 🔗 Vinculación Auth ↔ Profiles ↔ Students/Teachers
-**Problema**: Los usuarios se autenticaban correctamente en Supabase Auth, pero el frontend no encontraba sus datos académicos porque `profiles.auth_user_id` no se vinculaba automáticamente con `auth.users.id`.
+```text
+academic_periods (id, name, start, end)
+assignments (id, subject_id, period_id, title, weight, due_date)
+submissions (assignment_id, student_id, file_url, submitted_at, grade, feedback)
+grades (student_id, subject_id, period_id, final_grade, status)
+```
 
-**Solución**: Se implementó la función `link_profile_to_auth()` con `SECURITY DEFINER` que vincula el perfil pre-existente (cargado por admin) con la sesión Auth recién creada, usando email como clave de unión. Se corrigieron múltiples políticas RLS para usar `current_profile_id()` en lugar de comparar `profile_id` directamente contra `auth.uid()`.
+Reutilizar `profiles`, `students`, `subjects`, `enrollments`. Mantener separación: **asistencia** y **calificaciones** son módulos hermanos, no anidados, para evitar acoplar RLS y migraciones.
 
-### 2. 🛡️ Recursión en Políticas RLS
-**Problema**: Las políticas `subjects_read` y `enrollments_read` usaban subconsultas sobre tablas también protegidas por RLS, causando recursión infinita y retornando 0 filas.
+### 10.5 Buenas prácticas al extender
 
-**Solución**: Se crearon funciones auxiliares `SECURITY DEFINER` como `current_student_subject_ids()` y `current_student_id()` que ejecutan con privilegios elevados, evitando la recursión y devolviendo los datos correctos.
-
-### 3. 📥 Importación Masiva con Integridad Relacional
-**Problema**: Al importar CSVs de materias, los campos `teacher_id` y `group_id` quedaban `NULL` porque el frontend no conocía los UUIDs internos de Supabase.
-
-**Solución**: Se desarrollaron RPCs server-side (`upsert_student`, `upsert_teacher`, `upsert_subject`) que reciben códigos legibles (ej. "T123", "Grupo A") y resuelven internamente los UUIDs correctos, garantizando integridad referencial.
-
-### 4. 🎥 Video de Fondo en Login
-**Problema**: Añadir un video fullscreen como fondo del login sin afectar performance ni legibilidad del formulario.
-
-**Solución**: Video con `autoPlay`, `muted`, `loop`, `playsInline` y `preload="auto"`, combinado con un gradiente oscuro (`bg-gradient-to-br from-black/80 via-black/60 to-black/85`) que garantiza contraste suficiente para los inputs y botones.
+- **Nunca** romper la cadena `profiles ↔ students/teachers ↔ auth.users`.
+- Toda nueva tabla en `public` debe incluir `GRANT` + `ENABLE RLS` + políticas en la misma migración.
+- Las mutaciones críticas deben ir por RPC `SECURITY DEFINER` (patrón `upsert_student`, `upsert_teacher`, `link_profile_to_auth`) y no por inserts directos desde el cliente.
+- Mantener el frontend agnóstico: las pantallas leen del store local poblado en bootstrap; las mutaciones actualizan store + Supabase.
+- Cualquier nuevo rol debe añadirse al enum `role_enum`, al mapeo `ROLE_MAP` en `authService.ts`, a las redirecciones de `routes/index.tsx` y a las políticas RLS correspondientes.
 
 ---
 
-## 🔮 Mejoras Futuras
+## Licencia
 
-| Mejora | Descripción | Prioridad |
-|--------|-------------|-----------|
-| 🔔 **Notificaciones push** | Alertas de clase próxima, asistencia marcada, o recordatorios de activación. | Alta |
-| 📱 **PWA (Progressive Web App)** | Instalación en dispositivos móviles, funcionamiento offline parcial, icono en home screen. | Alta |
-| 📊 **Reportes exportables** | Generación de PDFs/Excel con historial de asistencia, reportes de grupos en riesgo. | Media |
-| 🤖 **IA para predicción de riesgo** | Modelo que predice qué alumnos están en riesgo de reprobación basado en patrones de asistencia. | Media |
-| 🌍 **Multi-campus** | Soporte para múltiples centros universitarios bajo una misma instancia. | Baja |
-| 🔗 **Integración con Moodle** | Sincronización de calificaciones y materias con plataformas LMS existentes. | Baja |
-| 📅 **Calendario académico interactivo** | Arrastrar y soltar para reprogramar clases, con notificaciones automáticas. | Media |
-
----
-
-## 👨‍💻 Autor
-
-**Desarrollado para Preparatoria Regional de Tala** — *Centro Universitario de los Valles, Universidad de Guadalajara.*
-
-> Este proyecto fue construido como una solución integral de gestión académica, priorizando la seguridad de datos, la experiencia de usuario y la escalabilidad del sistema. La arquitectura basada en Supabase permite un backend serverless robusto sin necesidad de infraestructura propia, mientras que el frontend en React + Vite garantiza una experiencia fluida y moderna.
-
-📧 Contacto: [tu-email@ejemplo.com](mailto:tu-email@ejemplo.com)
-🔗 GitHub: [@tu-usuario](https://github.com/tu-usuario)
-
----
-
-<div align="center">
-
-**⭐ Si este proyecto te resulta útil, no olvides darle una estrella.**
-
-*Hecho con 💙 y mucho ☕ para la comunidad académica de Preparatoria Regional de Tala.*
-
-</div>
+Uso interno — Preparatoria Regional de Tala / Universidad de Guadalajara.
