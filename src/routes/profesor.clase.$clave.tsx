@@ -15,7 +15,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Scanner } from "@/components/attendance/Scanner";
-import { EstadoBadge } from "./alumno.historial";
+
 
 interface ScanEvent {
   code: string;
