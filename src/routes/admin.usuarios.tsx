@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Pencil } from "lucide-react";
 
@@ -107,12 +107,11 @@ function EditTutorDialog({ student, onClose }: { student: Student | null; onClos
   const [telefono, setTelefono] = useState("");
   const [saving, setSaving] = useState(false);
 
-  // Reset when student changes
-  if (student && nombre === "" && parentesco === "" && telefono === "" && (student.tutor_nombre || student.tutor_parentesco || student.tutor_telefono)) {
-    setNombre(student.tutor_nombre || "");
-    setParentesco(student.tutor_parentesco || "");
-    setTelefono(student.tutor_telefono || "");
-  }
+  useEffect(() => {
+    setNombre(student?.tutor_nombre || "");
+    setParentesco(student?.tutor_parentesco || "");
+    setTelefono(student?.tutor_telefono || "");
+  }, [student]);
 
   async function save() {
     if (!student) return;
