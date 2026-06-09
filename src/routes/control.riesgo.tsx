@@ -35,6 +35,7 @@ export default function ControlRiesgo() {
     <div className="space-y-6">
       <ControlFilters value={filters} onChange={setFilters} fields={["carrera", "grupo", "grado", "turno", "from", "to"]} />
       <Card className="p-4">
+        <div className="overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow>
@@ -44,6 +45,9 @@ export default function ControlRiesgo() {
               <TableHead>Grupo</TableHead>
               <TableHead>Asistencia</TableHead>
               <TableHead>Faltas consec.</TableHead>
+              <TableHead>Tutor</TableHead>
+              <TableHead>Parentesco</TableHead>
+              <TableHead>Tel. tutor</TableHead>
               <TableHead>Riesgo</TableHead>
             </TableRow>
           </TableHeader>
@@ -56,14 +60,18 @@ export default function ControlRiesgo() {
                 <TableCell>{r.student.grupo}</TableCell>
                 <TableCell>{r.percent}%</TableCell>
                 <TableCell>{r.consecutiveAbsences}</TableCell>
+                <TableCell>{r.student.tutor_nombre || <span className="text-muted-foreground">—</span>}</TableCell>
+                <TableCell>{r.student.tutor_parentesco || <span className="text-muted-foreground">—</span>}</TableCell>
+                <TableCell>{r.student.tutor_telefono || <span className="text-muted-foreground">—</span>}</TableCell>
                 <TableCell><Badge variant={LABEL[r.level].tone}>{LABEL[r.level].label}</Badge></TableCell>
               </TableRow>
             ))}
             {rows.length === 0 && (
-              <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground">Sin alumnos en riesgo bajo los filtros actuales.</TableCell></TableRow>
+              <TableRow><TableCell colSpan={10} className="text-center text-muted-foreground">Sin alumnos en riesgo bajo los filtros actuales.</TableCell></TableRow>
             )}
           </TableBody>
         </Table>
+        </div>
       </Card>
     </div>
   );

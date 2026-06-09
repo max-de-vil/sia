@@ -36,6 +36,9 @@ export interface Student {
   estatus: "activo" | "baja";
   password?: string;
   activated?: boolean;
+  tutor_nombre?: string | null;
+  tutor_parentesco?: string | null;
+  tutor_telefono?: string | null;
 }
 
 export interface Teacher {

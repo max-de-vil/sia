@@ -124,14 +124,38 @@ export const adminService = {
       p_semester: s.grado,
       p_shift: shiftToDb(s.turno) as any,
       p_status: s.estatus,
+      p_tutor_nombre: s.tutor_nombre ?? null,
+      p_tutor_parentesco: s.tutor_parentesco ?? null,
+      p_tutor_telefono: s.tutor_telefono ?? null,
     });
     if (error) throw error;
     idMaps.studentIdByCode.set(s.codigo.toUpperCase(), studentId as string);
     patchDb((d) => {
       const idx = d.students.findIndex((x) => x.codigo === s.codigo);
-      const next = { ...s, activated: false };
+      const next = { ...s, activated: idx >= 0 ? d.students[idx].activated : false };
       if (idx >= 0) d.students[idx] = next;
       else d.students.push(next);
+    });
+  },
+
+  async updateStudentTutor(codigo: string, tutor_nombre: string | null, tutor_parentesco: string | null, tutor_telefono: string | null) {
+    const { error } = await supabase.rpc("update_student_tutor", {
+      p_code: codigo,
+      p_tutor_nombre: tutor_nombre ?? "",
+      p_tutor_parentesco: tutor_parentesco ?? "",
+      p_tutor_telefono: tutor_telefono ?? "",
+    });
+    if (error) throw error;
+    patchDb((d) => {
+      const idx = d.students.findIndex((x) => x.codigo === codigo);
+      if (idx >= 0) {
+        d.students[idx] = {
+          ...d.students[idx],
+          tutor_nombre: tutor_nombre || null,
+          tutor_parentesco: tutor_parentesco || null,
+          tutor_telefono: tutor_telefono || null,
+        };
+      }
     });
   },
 

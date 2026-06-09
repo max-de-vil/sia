@@ -176,6 +176,9 @@ export async function bootstrapFromSupabase(role: Role, currentCode: string) {
         turno: SHIFT_DB_TO_UI[s.shift] ?? "matutino",
         estatus: (s.status as Student["estatus"]) ?? "activo",
         activated: !!p.auth_user_id,
+        tutor_nombre: s.tutor_nombre ?? null,
+        tutor_parentesco: s.tutor_parentesco ?? null,
+        tutor_telefono: s.tutor_telefono ?? null,
       } as Student;
     })
     .filter((x): x is Student => !!x);
