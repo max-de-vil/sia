@@ -101,6 +101,9 @@ create table if not exists public.students (
   semester integer not null check (semester between 1 and 12),
   shift shift_enum not null,
   status text not null default 'active',
+  tutor_nombre text,
+  tutor_parentesco text,
+  tutor_telefono text,
   created_at timestamptz not null default now()
 );
 
