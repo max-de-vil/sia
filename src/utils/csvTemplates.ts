@@ -19,8 +19,15 @@ export const CSV_TEMPLATES: Record<TemplateKey, { headers: string[]; sample: str
       "grupo",
       "turno",
       "estatus",
+      "tutor_nombre",
+      "tutor_parentesco",
+      "tutor_telefono",
     ],
-    sample: ["A1010", "Lucía", "Ramírez", "Soto", "lucia@uni.edu", "ISC", "3", "A", "matutino", "activo"],
+    sample: [
+      "A1010", "Lucía", "Ramírez", "Soto", "lucia@uni.edu",
+      "ISC", "3", "A", "matutino", "activo",
+      "María Soto", "Madre", "3331234567",
+    ],
   },
   profesores: {
     headers: [

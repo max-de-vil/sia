@@ -56,6 +56,9 @@ export interface StudentRow {
   semester: number;
   shift: Shift;
   status: string;
+  tutor_nombre: string | null;
+  tutor_parentesco: string | null;
+  tutor_telefono: string | null;
   created_at: string;
 }
 
