@@ -66,6 +66,14 @@ export default function ControlAlumnos() {
               <Info label="Grado" value={String(detail.s.grado)} />
               <Info label="Turno" value={detail.s.turno} />
             </div>
+            <div className="rounded-xl border p-4">
+              <p className="text-xs uppercase tracking-wider text-muted-foreground mb-2">Contacto de emergencia</p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+                <Info label="Tutor" value={detail.s.tutor_nombre || ""} />
+                <Info label="Parentesco" value={detail.s.tutor_parentesco || ""} />
+                <Info label="Teléfono" value={detail.s.tutor_telefono || ""} />
+              </div>
+            </div>
             {detail.agg && (
               <div className="rounded-xl border p-4">
                 <p className="text-xs uppercase text-muted-foreground">Asistencia</p>

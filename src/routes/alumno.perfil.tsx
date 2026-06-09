@@ -14,17 +14,30 @@ export default function PerfilPage() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-3">
-      <Card className="p-6 lg:col-span-2">
-        <h3 className="text-lg font-semibold">Información institucional</h3>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2 text-sm">
-          <Info k="Nombre" v={`${s.nombre} ${s.apellido_paterno} ${s.apellido_materno}`} />
-          <Info k="Código" v={s.codigo} />
-          <Info k="Correo" v={s.correo} />
-          <Info k="Carrera" v={s.carrera} />
-          <Info k="Semestre" v={String(s.grado)} />
-          <Info k="Grupo" v={s.grupo} />
-          <Info k="Turno" v={s.turno} />
-          <Info k="Estatus" v={s.estatus} />
+      <Card className="p-6 lg:col-span-2 space-y-6">
+        <div>
+          <h3 className="text-lg font-semibold">Información institucional</h3>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2 text-sm">
+            <Info k="Nombre" v={`${s.nombre} ${s.apellido_paterno} ${s.apellido_materno}`} />
+            <Info k="Código" v={s.codigo} />
+            <Info k="Correo" v={s.correo} />
+            <Info k="Carrera" v={s.carrera} />
+            <Info k="Semestre" v={String(s.grado)} />
+            <Info k="Grupo" v={s.grupo} />
+            <Info k="Turno" v={s.turno} />
+            <Info k="Estatus" v={s.estatus} />
+          </div>
+        </div>
+        <div>
+          <h3 className="text-lg font-semibold">Contacto de emergencia</h3>
+          <div className="mt-4 grid gap-4 sm:grid-cols-3 text-sm">
+            <Info k="Tutor" v={s.tutor_nombre || "No registrado"} />
+            <Info k="Parentesco" v={s.tutor_parentesco || "No registrado"} />
+            <Info k="Teléfono" v={s.tutor_telefono || "No registrado"} />
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Si tus datos son incorrectos, solicita la actualización en Control Escolar.
+          </p>
         </div>
       </Card>
       <Card className="p-6 flex flex-col">
