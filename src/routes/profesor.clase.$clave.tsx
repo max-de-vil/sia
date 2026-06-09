@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { Link , useParams} from "react-router-dom";
-import { ArrowLeft, Check, Link2, Pause, Play, X } from "lucide-react";
+import { ArrowLeft, AlertTriangle, Check, Link2, Minus, Pause, Play, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
@@ -166,26 +166,77 @@ export default function ClasePage() {
         </Card>
       </div>
 
-      <Card className="p-4">
-        <h3 className="mb-3 text-sm font-semibold uppercase tracking-wider text-muted-foreground">Lista de alumnos</h3>
+      <HistoryTable clave={clave} students={studentsBySubject} />
+    </div>
+  );
+}
+
+function HistoryTable({ clave, students }: { clave: string; students: { codigo: string; nombre: string; apellido_paterno: string; apellido_materno: string }[] }) {
+  const records = db().attendance.filter((a) => a.materia_clave === clave);
+  const dates = Array.from(new Set(records.map((r) => r.fecha))).sort();
+  const byKey = new Map<string, "asistencia" | "falta" | "justificada">();
+  for (const r of records) byKey.set(`${r.alumno_codigo}|${r.fecha}`, r.estado);
+
+  function pctFor(codigo: string) {
+    if (dates.length === 0) return 0;
+    let attended = 0;
+    let counted = 0;
+    for (const d of dates) {
+      const st = byKey.get(`${codigo}|${d}`);
+      if (!st) continue;
+      counted++;
+      if (st === "asistencia" || st === "justificada") attended++;
+    }
+    return counted === 0 ? 0 : Math.round((attended / counted) * 100);
+  }
+
+  function fmt(d: string) {
+    // YYYY-MM-DD → DD/MM
+    const [, m, day] = d.split("-");
+    return `${day}/${m}`;
+  }
+
+  return (
+    <Card className="p-4">
+      <h3 className="mb-3 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+        Historial de asistencia · {dates.length} sesión{dates.length === 1 ? "" : "es"}
+      </h3>
+      {dates.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Aún no se ha registrado asistencia para esta materia.</p>
+      ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left text-xs uppercase text-muted-foreground border-b border-border">
-                <th className="py-2 pr-4">Código</th>
-                <th className="py-2 pr-4">Nombre</th>
-                <th className="py-2 pr-4">Hoy</th>
+                <th className="sticky left-0 bg-card py-2 pr-3">Código</th>
+                <th className="sticky left-[80px] bg-card py-2 pr-4">Nombre</th>
+                {dates.map((d) => (
+                  <th key={d} className="py-2 px-2 text-center font-medium">{fmt(d)}</th>
+                ))}
+                <th className="py-2 pl-3 pr-2 text-right">%</th>
               </tr>
             </thead>
             <tbody>
-              {studentsBySubject.map((s) => {
-                const rec = db().attendance.find((a) => a.alumno_codigo === s.codigo && a.materia_clave === clave && a.fecha === today);
+              {students.map((s) => {
+                const pct = pctFor(s.codigo);
                 return (
                   <tr key={s.codigo} className="border-b border-border/60">
-                    <td className="py-2 pr-4 font-mono text-xs">{s.codigo}</td>
-                    <td className="py-2 pr-4">{s.nombre} {s.apellido_paterno} {s.apellido_materno}</td>
-                    <td className="py-2 pr-4">
-                      {rec ? <EstadoBadge e={rec.estado} /> : <span className="text-xs text-muted-foreground">Pendiente</span>}
+                    <td className="sticky left-0 bg-card py-2 pr-3 font-mono text-xs">{s.codigo}</td>
+                    <td className="sticky left-[80px] bg-card py-2 pr-4 whitespace-nowrap">
+                      {s.nombre} {s.apellido_paterno} {s.apellido_materno}
+                    </td>
+                    {dates.map((d) => {
+                      const st = byKey.get(`${s.codigo}|${d}`);
+                      return (
+                        <td key={d} className="py-2 px-2 text-center">
+                          <AttendanceCell status={st} />
+                        </td>
+                      );
+                    })}
+                    <td className="py-2 pl-3 pr-2 text-right font-semibold">
+                      <span className={pct >= 90 ? "text-[color:var(--success)]" : pct >= 80 ? "text-gold" : "text-[color:var(--danger)]"}>
+                        {pct}%
+                      </span>
                     </td>
                   </tr>
                 );
@@ -193,9 +244,19 @@ export default function ClasePage() {
             </tbody>
           </table>
         </div>
-      </Card>
-    </div>
+      )}
+    </Card>
   );
+}
+
+function AttendanceCell({ status }: { status?: "asistencia" | "falta" | "justificada" }) {
+  if (status === "asistencia")
+    return <Check className="inline h-4 w-4 text-[color:var(--success)]" aria-label="Presente" />;
+  if (status === "falta")
+    return <X className="inline h-4 w-4 text-[color:var(--danger)]" aria-label="Falta" />;
+  if (status === "justificada")
+    return <AlertTriangle className="inline h-4 w-4 text-gold" aria-label="Justificada" />;
+  return <Minus className="inline h-3 w-3 text-muted-foreground" aria-label="Sin registro" />;
 }
 
 function Mini({ label, v, c }: { label: string; v: any; c?: string }) {
