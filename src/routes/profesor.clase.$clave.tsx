@@ -204,46 +204,48 @@ function HistoryTable({ clave, students }: { clave: string; students: { codigo: 
       {dates.length === 0 ? (
         <p className="text-sm text-muted-foreground">Aún no se ha registrado asistencia para esta materia.</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-left text-xs uppercase text-muted-foreground border-b border-border">
-                <th className="sticky left-0 bg-card py-2 pr-3">Código</th>
-                <th className="sticky left-[80px] bg-card py-2 pr-4">Nombre</th>
-                {dates.map((d) => (
-                  <th key={d} className="py-2 px-2 text-center font-medium">{fmt(d)}</th>
-                ))}
-                <th className="py-2 pl-3 pr-2 text-right">%</th>
-              </tr>
-            </thead>
-            <tbody>
-              {students.map((s) => {
-                const pct = pctFor(s.codigo);
-                return (
-                  <tr key={s.codigo} className="border-b border-border/60">
-                    <td className="sticky left-0 bg-card py-2 pr-3 font-mono text-xs">{s.codigo}</td>
-                    <td className="sticky left-[80px] bg-card py-2 pr-4 whitespace-nowrap">
-                      {s.nombre} {s.apellido_paterno} {s.apellido_materno}
-                    </td>
-                    {dates.map((d) => {
-                      const st = byKey.get(`${s.codigo}|${d}`);
-                      return (
-                        <td key={d} className="py-2 px-2 text-center">
-                          <AttendanceCell status={st} />
-                        </td>
-                      );
-                    })}
-                    <td className="py-2 pl-3 pr-2 text-right font-semibold">
-                      <span className={pct >= 90 ? "text-[color:var(--success)]" : pct >= 80 ? "text-gold" : "text-[color:var(--danger)]"}>
-                        {pct}%
-                      </span>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <>
+          <p className="mb-2 text-[11px] text-muted-foreground sm:hidden">Desliza horizontalmente para ver todas las fechas →</p>
+          <div className="overflow-x-auto -mx-4 px-4">
+            <table className="min-w-max w-full text-sm border-separate border-spacing-0">
+              <thead>
+                <tr className="text-left text-xs uppercase text-muted-foreground">
+                  <th className="sticky left-0 z-10 bg-card py-2 pr-3 border-b border-border min-w-[150px]">Alumno</th>
+                  {dates.map((d) => (
+                    <th key={d} className="py-2 px-2 text-center font-medium border-b border-border min-w-[44px]">{fmt(d)}</th>
+                  ))}
+                  <th className="py-2 pl-3 pr-2 text-right border-b border-border min-w-[56px]">%</th>
+                </tr>
+              </thead>
+              <tbody>
+                {students.map((s) => {
+                  const pct = pctFor(s.codigo);
+                  return (
+                    <tr key={s.codigo}>
+                      <td className="sticky left-0 z-10 bg-card py-2 pr-3 border-b border-border/60 whitespace-nowrap">
+                        <div className="text-sm leading-tight">{s.nombre} {s.apellido_paterno}</div>
+                        <div className="font-mono text-[10px] text-muted-foreground">{s.codigo}</div>
+                      </td>
+                      {dates.map((d) => {
+                        const st = byKey.get(`${s.codigo}|${d}`);
+                        return (
+                          <td key={d} className="py-2 px-2 text-center border-b border-border/60">
+                            <AttendanceCell status={st} />
+                          </td>
+                        );
+                      })}
+                      <td className="py-2 pl-3 pr-2 text-right font-semibold border-b border-border/60">
+                        <span className={pct >= 90 ? "text-[color:var(--success)]" : pct >= 80 ? "text-gold" : "text-[color:var(--danger)]"}>
+                          {pct}%
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </Card>
   );
