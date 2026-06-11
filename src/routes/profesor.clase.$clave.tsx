@@ -15,6 +15,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Scanner } from "@/components/attendance/Scanner";
+import { playConfirm } from "@/utils/sound";
 
 
 interface ScanEvent {
@@ -75,8 +76,12 @@ export default function ClasePage() {
         registrado_por: user.code,
       })
         .then((res) => {
-          if (res.created) toast.success(`Asistencia registrada: ${student.nombre}`);
-          else toast.info(`Ya marcado: ${student.nombre}`);
+          if (res.created) {
+            toast.success(`✓ ${student.nombre} ${student.apellido_paterno} registrado`, { duration: 1200 });
+            playConfirm();
+          } else {
+            toast.info(`Ya marcado: ${student.nombre}`, { duration: 900 });
+          }
         })
         .catch((err: any) => toast.error(err?.message || "Error al registrar"));
       setEvents((e) => [{ code: student.codigo, name: `${student.nombre} ${student.apellido_paterno}`, ts: Date.now(), ok: true }, ...e].slice(0, 50));
