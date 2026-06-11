@@ -29,7 +29,6 @@ export function AppShell({ role, items, children, title }: Props) {
   const nav = useNavigate();
   const path = useLocation().pathname;
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
 
   if (loading) {
     return (
