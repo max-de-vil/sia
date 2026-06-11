@@ -66,67 +66,47 @@ export function AppShell({ role, items, children, title }: Props) {
 
   return (
     <div className="flex min-h-screen w-full bg-background text-foreground">
-      {/* Columna izquierda desktop: bloque fijo del logo + sidebar colapsable debajo */}
-      <div className="hidden lg:flex sticky top-0 h-screen flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
-        {/* Bloque del logo — ancho y altura fijos, independiente del colapso */}
-        <div className="w-72 h-24 shrink-0 flex items-center justify-between gap-2 border-b border-sidebar-border px-4">
-          <div className="flex-1 flex items-center justify-center">{LogoBlock}</div>
-          <button
-            onClick={() => setCollapsed((v) => !v)}
-            className="rounded-md p-1.5 text-muted-foreground hover:bg-sidebar-accent"
-            aria-label={collapsed ? "Expandir" : "Colapsar"}
-          >
-            <Menu className="h-4 w-4" />
-          </button>
+      {/* Columna izquierda desktop: logo fijo + sidebar siempre expandida */}
+      <aside className="hidden lg:flex sticky top-0 h-screen w-72 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
+        {/* Bloque del logo — misma altura que el header superior */}
+        <div className="h-16 shrink-0 flex items-center justify-center border-b border-sidebar-border px-4">
+          {LogoBlock}
         </div>
 
-        {/* Sidebar: solo la navegación se colapsa */}
-        <aside
-          className={cn(
-            "flex flex-1 min-h-0 flex-col transition-[width] duration-200",
-            collapsed ? "w-[88px]" : "w-72",
-          )}
-        >
-          <nav className="flex-1 overflow-y-auto p-3 pt-5">
-            <ul className="space-y-1">
-              {items.map((it) => {
-                const active = it.to === activeTo;
-                return (
-                  <li key={it.to}>
-                    <Link
-                      to={it.to}
-                      title={collapsed ? it.label : undefined}
-                      className={cn(
-                        "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
-                        collapsed && "justify-center px-2",
-                        active
-                          ? "bg-[color:var(--sia-gold)] text-[color:var(--sia-blue)] font-bold shadow-sm"
-                          : "text-sidebar-foreground/85 hover:bg-[color:var(--sia-gold)]/15",
-                      )}
-                    >
-                      <it.icon className="h-4 w-4 shrink-0" />
-                      {!collapsed && <span>{it.label}</span>}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </nav>
+        <nav className="flex-1 overflow-y-auto p-3 pt-5">
+          <ul className="space-y-1">
+            {items.map((it) => {
+              const active = it.to === activeTo;
+              return (
+                <li key={it.to}>
+                  <Link
+                    to={it.to}
+                    className={cn(
+                      "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200 ease-out will-change-transform",
+                      active
+                        ? "bg-[color:var(--sia-gold)] text-[color:var(--sia-blue)] font-bold shadow-sm"
+                        : "text-sidebar-foreground/85 hover:bg-[color:var(--sia-gold)]/15 hover:-translate-y-0.5 hover:scale-[1.02]",
+                    )}
+                  >
+                    <it.icon className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:scale-110" />
+                    <span>{it.label}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
 
-          <div className="border-t border-sidebar-border p-3">
-            <button
-              onClick={onLogout}
-              className={cn(
-                "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-sidebar-accent hover:text-foreground",
-                collapsed && "justify-center",
-              )}
-            >
-              <LogOut className="h-4 w-4" />
-              {!collapsed && "Cerrar sesión"}
-            </button>
-          </div>
-        </aside>
-      </div>
+        <div className="border-t border-sidebar-border p-3">
+          <button
+            onClick={onLogout}
+            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-all duration-200 ease-out hover:bg-sidebar-accent hover:text-foreground hover:-translate-y-0.5"
+          >
+            <LogOut className="h-4 w-4" />
+            Cerrar sesión
+          </button>
+        </div>
+      </aside>
 
       {/* Mobile drawer */}
       {mobileOpen && (
