@@ -89,8 +89,9 @@ export async function bootstrapFromSupabase(role: Role, currentCode: string) {
   const [
     careersRes,
     groupsRes,
-    profilesRes,
     directoryRes,
+    selfEmailRes,
+    staffEmailsRes,
     studentsRes,
     studentContactsRes,
     teachersRes,
@@ -101,8 +102,9 @@ export async function bootstrapFromSupabase(role: Role, currentCode: string) {
   ] = await Promise.all([
     supabase.from("careers").select("*"),
     supabase.from("groups").select("*"),
-    supabase.from("profiles").select("*"),
     supabase.from("v_directory_public").select("*"),
+    supabase.rpc("my_profile_email"),
+    supabase.rpc("staff_list_profile_emails"),
     supabase.from("students").select("*"),
     supabase.from("student_contacts").select("*"),
     supabase.from("teachers").select("*"),
@@ -115,10 +117,10 @@ export async function bootstrapFromSupabase(role: Role, currentCode: string) {
   const firstErr =
     careersRes.error ||
     groupsRes.error ||
-    profilesRes.error ||
     directoryRes.error ||
+    // selfEmailRes / staffEmailsRes / studentContactsRes pueden venir vacíos
+    // por RLS (alumno/profesor no son staff); no es error fatal.
     studentsRes.error ||
-    // student_contacts puede no devolver filas (RLS); no es error fatal.
     teachersRes.error ||
     subjectsRes.error ||
     schedulesRes.error ||
@@ -128,7 +130,6 @@ export async function bootstrapFromSupabase(role: Role, currentCode: string) {
 
   const careerRows = (careersRes.data ?? []) as CareerRow[];
   const groupRows = (groupsRes.data ?? []) as GroupRow[];
-  const profileRows = (profilesRes.data ?? []) as ProfileRow[];
   const directoryRows = (directoryRes.data ?? []) as DirectoryRow[];
   const studentRows = (studentsRes.data ?? []) as StudentRow[];
   const studentContactRows = (studentContactsRes.data ?? []) as StudentContactRow[];
@@ -138,13 +139,20 @@ export async function bootstrapFromSupabase(role: Role, currentCode: string) {
   const enrollmentRows = (enrollmentsRes.data ?? []) as EnrollmentRow[];
   const attendanceRows = (attendancesRes.data ?? []) as AttendanceRow[];
 
-  // ---- Directorio combinado: directory público + profiles (con email para staff/self).
-  // Para alumno/profesor, profileRows trae solo su propia fila (RLS); el resto
-  // de mapeos id→{code,name,role} se obtienen de v_directory_public sin email.
+  // Mapa id→email: combina self (siempre disponible) + staff (vacío para
+  // roles no-staff). Cualquier id ausente queda con email "".
+  const emailById = new Map<string, string>();
+  const selfRows = (selfEmailRes.data ?? []) as Array<{ id: string; email: string }>;
+  const staffRows = (staffEmailsRes.data ?? []) as Array<{ id: string; email: string }>;
+  for (const r of staffRows) emailById.set(r.id, r.email);
+  for (const r of selfRows) emailById.set(r.id, r.email);
+
+  // ---- Directorio: v_directory_public da nombres/códigos sin email;
+  // emailById agrega el email solo cuando RLS/funciones lo autorizan.
   type DirEntry = {
     id: string;
     code: string;
-    role: ProfileRow["role"];
+    role: DirectoryRow["role"];
     first_name: string;
     last_name_paternal: string;
     last_name_maternal: string | null;
@@ -160,20 +168,8 @@ export async function bootstrapFromSupabase(role: Role, currentCode: string) {
       first_name: d.first_name,
       last_name_paternal: d.last_name_paternal,
       last_name_maternal: d.last_name_maternal,
-      email: "",
+      email: emailById.get(d.id) ?? "",
       auth_user_id: d.activated ? "__activated__" : null,
-    });
-  }
-  for (const p of profileRows) {
-    dirById.set(p.id, {
-      id: p.id,
-      code: p.code,
-      role: p.role,
-      first_name: p.first_name,
-      last_name_paternal: p.last_name_paternal,
-      last_name_maternal: p.last_name_maternal,
-      email: p.email,
-      auth_user_id: p.auth_user_id,
     });
   }
   for (const e of dirById.values()) {
