@@ -56,10 +56,28 @@ export interface StudentRow {
   semester: number;
   shift: Shift;
   status: string;
+  created_at: string;
+}
+
+/** student_contacts (RLS: admin, control_escolar, self). */
+export interface StudentContactRow {
+  student_id: string;
   tutor_nombre: string | null;
   tutor_parentesco: string | null;
   tutor_telefono: string | null;
   created_at: string;
+  updated_at: string;
+}
+
+/** v_directory_public — vista sin email para mapeos UI. */
+export interface DirectoryRow {
+  id: string;
+  code: string;
+  role: Role;
+  first_name: string;
+  last_name_paternal: string;
+  last_name_maternal: string | null;
+  activated: boolean;
 }
 
 export interface TeacherRow {
