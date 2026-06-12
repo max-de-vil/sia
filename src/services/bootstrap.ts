@@ -235,12 +235,10 @@ export async function bootstrapFromSupabase(role: Role, currentCode: string) {
     })
     .filter((x): x is Student => !!x);
 
-  const teacherProfileByTeacherId = new Map<string, ProfileRow>();
   const teachers: Teacher[] = teacherRows
     .map((t) => {
-      const p = profileById.get(t.profile_id);
+      const p = dirById.get(t.profile_id);
       if (!p) return null;
-      teacherProfileByTeacherId.set(t.id, p);
       idMaps.teacherIdByCode.set(p.code.toUpperCase(), t.id);
       return {
         codigo: p.code,
@@ -257,12 +255,12 @@ export async function bootstrapFromSupabase(role: Role, currentCode: string) {
 
   const studentCodeById = new Map<string, string>();
   studentRows.forEach((s) => {
-    const p = profileById.get(s.profile_id);
+    const p = dirById.get(s.profile_id);
     if (p) studentCodeById.set(s.id, p.code);
   });
   const teacherCodeById = new Map<string, string>();
   teacherRows.forEach((t) => {
-    const p = profileById.get(t.profile_id);
+    const p = dirById.get(t.profile_id);
     if (p) teacherCodeById.set(t.id, p.code);
   });
 
