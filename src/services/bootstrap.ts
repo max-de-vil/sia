@@ -23,7 +23,7 @@ import type {
   DirectoryRow,
   EnrollmentRow,
   GroupRow,
-  ProfileRow,
+  
   ScheduleRow,
   StudentContactRow,
   StudentRow,
