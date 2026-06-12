@@ -20,10 +20,12 @@ import type {
 import type {
   AttendanceRow,
   CareerRow,
+  DirectoryRow,
   EnrollmentRow,
   GroupRow,
   ProfileRow,
   ScheduleRow,
+  StudentContactRow,
   StudentRow,
   SubjectRow,
   TeacherRow,
@@ -88,7 +90,9 @@ export async function bootstrapFromSupabase(role: Role, currentCode: string) {
     careersRes,
     groupsRes,
     profilesRes,
+    directoryRes,
     studentsRes,
+    studentContactsRes,
     teachersRes,
     subjectsRes,
     schedulesRes,
@@ -98,7 +102,9 @@ export async function bootstrapFromSupabase(role: Role, currentCode: string) {
     supabase.from("careers").select("*"),
     supabase.from("groups").select("*"),
     supabase.from("profiles").select("*"),
+    supabase.from("v_directory_public").select("*"),
     supabase.from("students").select("*"),
+    supabase.from("student_contacts").select("*"),
     supabase.from("teachers").select("*"),
     supabase.from("subjects").select("*"),
     supabase.from("schedules").select("*"),
@@ -110,7 +116,9 @@ export async function bootstrapFromSupabase(role: Role, currentCode: string) {
     careersRes.error ||
     groupsRes.error ||
     profilesRes.error ||
+    directoryRes.error ||
     studentsRes.error ||
+    // student_contacts puede no devolver filas (RLS); no es error fatal.
     teachersRes.error ||
     subjectsRes.error ||
     schedulesRes.error ||
@@ -121,15 +129,60 @@ export async function bootstrapFromSupabase(role: Role, currentCode: string) {
   const careerRows = (careersRes.data ?? []) as CareerRow[];
   const groupRows = (groupsRes.data ?? []) as GroupRow[];
   const profileRows = (profilesRes.data ?? []) as ProfileRow[];
+  const directoryRows = (directoryRes.data ?? []) as DirectoryRow[];
   const studentRows = (studentsRes.data ?? []) as StudentRow[];
+  const studentContactRows = (studentContactsRes.data ?? []) as StudentContactRow[];
   const teacherRows = (teachersRes.data ?? []) as TeacherRow[];
   const subjectRows = (subjectsRes.data ?? []) as SubjectRow[];
   const scheduleRows = (schedulesRes.data ?? []) as ScheduleRow[];
   const enrollmentRows = (enrollmentsRes.data ?? []) as EnrollmentRow[];
   const attendanceRows = (attendancesRes.data ?? []) as AttendanceRow[];
 
-  const profileById = new Map(profileRows.map((p) => [p.id, p]));
-  profileRows.forEach((p) => idMaps.profileIdByCode.set(p.code.toUpperCase(), p.id));
+  // ---- Directorio combinado: directory público + profiles (con email para staff/self).
+  // Para alumno/profesor, profileRows trae solo su propia fila (RLS); el resto
+  // de mapeos id→{code,name,role} se obtienen de v_directory_public sin email.
+  type DirEntry = {
+    id: string;
+    code: string;
+    role: ProfileRow["role"];
+    first_name: string;
+    last_name_paternal: string;
+    last_name_maternal: string | null;
+    email: string;
+    auth_user_id: string | null;
+  };
+  const dirById = new Map<string, DirEntry>();
+  for (const d of directoryRows) {
+    dirById.set(d.id, {
+      id: d.id,
+      code: d.code,
+      role: d.role,
+      first_name: d.first_name,
+      last_name_paternal: d.last_name_paternal,
+      last_name_maternal: d.last_name_maternal,
+      email: "",
+      auth_user_id: d.activated ? "__activated__" : null,
+    });
+  }
+  for (const p of profileRows) {
+    dirById.set(p.id, {
+      id: p.id,
+      code: p.code,
+      role: p.role,
+      first_name: p.first_name,
+      last_name_paternal: p.last_name_paternal,
+      last_name_maternal: p.last_name_maternal,
+      email: p.email,
+      auth_user_id: p.auth_user_id,
+    });
+  }
+  for (const e of dirById.values()) {
+    idMaps.profileIdByCode.set(e.code.toUpperCase(), e.id);
+  }
+
+  const tutorByStudentId = new Map<string, StudentContactRow>(
+    studentContactRows.map((c) => [c.student_id, c]),
+  );
 
   const carreras: Carrera[] = careerRows.map((c) => {
     idMaps.careerIdByCode.set(c.code.toUpperCase(), c.id);
@@ -155,15 +208,14 @@ export async function bootstrapFromSupabase(role: Role, currentCode: string) {
   });
 
   const groupById = new Map(groupRows.map((g) => [g.id, g]));
-  const studentProfileByStudentId = new Map<string, ProfileRow>();
   const students: Student[] = studentRows
     .map((s) => {
-      const p = profileById.get(s.profile_id);
+      const p = dirById.get(s.profile_id);
       if (!p) return null;
-      studentProfileByStudentId.set(s.id, p);
       idMaps.studentIdByCode.set(p.code.toUpperCase(), s.id);
       const carrera = careerById.get(s.career_id);
       const grupo = groupById.get(s.group_id);
+      const tutor = tutorByStudentId.get(s.id);
       return {
         codigo: p.code,
         nombre: p.first_name,
@@ -176,9 +228,9 @@ export async function bootstrapFromSupabase(role: Role, currentCode: string) {
         turno: SHIFT_DB_TO_UI[s.shift] ?? "matutino",
         estatus: (s.status as Student["estatus"]) ?? "activo",
         activated: !!p.auth_user_id,
-        tutor_nombre: s.tutor_nombre ?? null,
-        tutor_parentesco: s.tutor_parentesco ?? null,
-        tutor_telefono: s.tutor_telefono ?? null,
+        tutor_nombre: tutor?.tutor_nombre ?? null,
+        tutor_parentesco: tutor?.tutor_parentesco ?? null,
+        tutor_telefono: tutor?.tutor_telefono ?? null,
       } as Student;
     })
     .filter((x): x is Student => !!x);
