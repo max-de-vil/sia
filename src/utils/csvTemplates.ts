@@ -59,9 +59,11 @@ export const CSV_TEMPLATES: Record<TemplateKey, { headers: string[]; sample: str
   },
 };
 
+import { sanitizeCell } from "./csvSafe";
+
 export function buildCsv(key: TemplateKey): string {
   const t = CSV_TEMPLATES[key];
-  return [t.headers.join(","), t.sample.join(",")].join("\n");
+  return [t.headers.map(sanitizeCell).join(","), t.sample.map(sanitizeCell).join(",")].join("\n");
 }
 
 export function downloadCsv(filename: string, content: string) {

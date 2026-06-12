@@ -54,8 +54,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setBootstrapping(true);
       await bootstrapFromSupabase(profile.role, profile.code);
     } catch (err) {
-      // eslint-disable-next-line no-console
-      console.error("[bootstrap]", err);
+      if (import.meta.env.DEV) {
+        // eslint-disable-next-line no-console
+        console.error("[bootstrap]", err);
+      }
     } finally {
       setBootstrapping(false);
     }
