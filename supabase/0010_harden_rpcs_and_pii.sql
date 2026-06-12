@@ -300,12 +300,51 @@ grant execute on function public.update_student_tutor(text,text,text,text) to au
 
 
 -- =========================================================================
--- A2) Restringir PII en profiles y teachers + vista pública sin email.
+-- A2) Vista pública sin PII + restricción real de email/password en profiles.
+--
+-- Decisiones de seguridad:
+--
+-- 1) `v_directory_public` se crea con `security_invoker = true` y
+--    `security_barrier = true`. La vista NO bypasea RLS: corre con los
+--    permisos del usuario que la consulta. Si profiles tuviera RLS
+--    restrictiva (self+staff únicamente), la vista solo devolvería esas
+--    filas — eso rompería los mapeos id→nombre/código que necesita toda la
+--    UI (p.ej. mostrar "Profesor X" en horarios del alumno).
+--
+-- 2) Para que el directorio siga funcionando SIN exponer PII, se combinan
+--    DOS controles complementarios:
+--
+--    a) Una policy SELECT amplia en `profiles` (active = true) para
+--       authenticated. Permite al invoker view "ver" todas las filas.
+--
+--    b) **Column-level GRANTs**: se REVOCA SELECT global sobre `profiles` y
+--       se otorga SELECT únicamente sobre columnas NO sensibles
+--       (id, code, role, nombres, active, auth_user_id, timestamps).
+--       Las columnas `email` y `password_hash` quedan INACCESIBLES para el
+--       rol `authenticated` — ni siquiera con un `select email from profiles`
+--       directo desde el cliente PostgREST.
+--
+-- 3) Los casos legítimos que requieren email (perfil del propio usuario,
+--    pantallas de admin/control con listado) usan funciones
+--    `SECURITY DEFINER` explícitamente protegidas: `my_profile_email()` y
+--    `staff_list_profile_emails()`. Son los únicos caminos para obtener email.
+--
+-- Qué expone `v_directory_public` a todo authenticated:
+--   id, code, role, first_name, last_name_paternal, last_name_maternal,
+--   activated (boolean). Sin email, sin tutor, sin teléfono, sin password.
+--
+-- Por qué esto es seguro:
+--   - Tutor: aislado en `student_contacts` con RLS estricta (sección A3).
+--   - Email/password: bloqueados por column grants, accesibles solo vía
+--     funciones SECURITY DEFINER que validan self/staff internamente.
+--   - Fuga masiva: imposible — no hay forma de listar emails sin pasar por
+--     `staff_list_profile_emails()`, y esa función exige is_staff_read().
 -- =========================================================================
 
--- Vista de directorio: id, code, role, nombres, flag activated. SIN email.
+-- 1) Vista pública (security_invoker, sin email/tutor).
 drop view if exists public.v_directory_public;
-create view public.v_directory_public as
+create view public.v_directory_public
+  with (security_invoker = true, security_barrier = true) as
   select
     p.id,
     p.code,
@@ -319,24 +358,55 @@ create view public.v_directory_public as
 
 grant select on public.v_directory_public to authenticated;
 
--- profiles: lectura SOLO para el propio usuario o staff (admin/control).
--- Esto cierra la fuga masiva de correos a alumnos y profesores.
+-- 2) RLS de profiles: SELECT amplia (limitada por column grants).
+--    Las policies de INSERT/UPDATE/DELETE definidas en migraciones previas
+--    (admin / service_role) no se tocan.
 drop policy if exists profiles_auth_read on public.profiles;
 drop policy if exists profiles_self_or_staff_read on public.profiles;
-create policy profiles_self_or_staff_read on public.profiles for select
-  using (
-    auth_user_id = auth.uid()
-    or public.is_staff_read()
-  );
+drop policy if exists profiles_directory_read on public.profiles;
+create policy profiles_directory_read on public.profiles for select
+  to authenticated
+  using (active = true);
 
--- teachers: lectura para staff y para el propio profesor (necesita su row).
--- El catálogo público de profesores se accede vía v_directory_public.
+-- 3) Column-level GRANTs: blindar email y password_hash.
+revoke select on public.profiles from authenticated;
+grant select (
+  id, code, role,
+  first_name, last_name_paternal, last_name_maternal,
+  active, auth_user_id, activated_at, created_at, updated_at
+) on public.profiles to authenticated;
+grant all on public.profiles to service_role;
+
+-- 4) Acceso controlado al email — únicas vías permitidas.
+
+-- 4a) Email propio (self).
+create or replace function public.my_profile_email()
+returns table(id uuid, email text)
+language sql stable security definer set search_path = public as $$
+  select p.id, p.email
+    from public.profiles p
+   where p.auth_user_id = auth.uid()
+   limit 1;
+$$;
+revoke all on function public.my_profile_email() from public;
+grant execute on function public.my_profile_email() to authenticated;
+
+-- 4b) Lista de emails para staff (admin / control_escolar). Roles distintos
+--     reciben set vacío (no se lanza excepción para no filtrar existencia).
+create or replace function public.staff_list_profile_emails()
+returns table(id uuid, email text)
+language sql stable security definer set search_path = public as $$
+  select p.id, p.email
+    from public.profiles p
+   where public.is_staff_read()
+     and p.active = true;
+$$;
+revoke all on function public.staff_list_profile_emails() from public;
+grant execute on function public.staff_list_profile_emails() to authenticated;
+
+-- 5) teachers: SELECT para authenticated. No contiene PII (solo
+--    department/status). El email vive en profiles y ya está protegido por
+--    column grants + funciones SECURITY DEFINER arriba.
 drop policy if exists teachers_read on public.teachers;
 create policy teachers_read on public.teachers for select
-  using (
-    public.is_staff_read()
-    or profile_id = public.current_profile_id()
-    or public.current_role() = 'teacher'  -- profesor ve sus colegas (sin email)
-  );
--- Nota: la columna sensible (email) NO está en teachers; vive en profiles, ya
--- restringido arriba. teachers solo expone department/status — no PII.
+  using (auth.role() = 'authenticated');
