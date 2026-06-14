@@ -106,17 +106,13 @@ export async function completeActivation(code: string, email: string, newPasswor
   if (linkErr) throw linkErr;
 }
 
-/** Recuperación paso 1: envía correo con link de reset al usuario. */
-export async function requestPasswordReset(code: string): Promise<string> {
-  const email = await resolveEmailByCode(code);
-  const { data: masked } = await supabase.rpc("get_masked_email_by_code", {
-    p_code: code.trim(),
-  });
-  const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${window.location.origin}/reset-password`,
-  });
-  if (error) throw error;
-  return (masked as string) || email;
+/**
+ * Recuperación paso 1: la Edge Function dispara internamente el correo de
+ * reset si el código existe. Respuesta uniforme; ya no devolvemos hint
+ * enmascarado para no filtrar información.
+ */
+export async function requestPasswordReset(code: string): Promise<void> {
+  await invokeAuthResolve("reset", { code });
 }
 
 /** Recuperación paso 2: actualiza la contraseña con la sesión recovery activa. */
