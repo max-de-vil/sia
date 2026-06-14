@@ -22,9 +22,9 @@ export default function ActivatePage() {
     try {
       await startActivation(code, email);
       setStep(2);
-      toast.success("Correo de activación enviado");
+      toast.success("Solicitud recibida");
     } catch (err: any) {
-      toast.error(err?.message || "Datos no válidos");
+      toast.error(err?.message || "No se pudo procesar la solicitud");
     } finally {
       setLoading(false);
     }
@@ -79,10 +79,10 @@ export default function ActivatePage() {
             <div className="text-center space-y-5">
               <Mail className="mx-auto h-12 w-12 text-gold" />
               <p className="text-white/85">
-                Te enviamos un enlace de activación a <b>{email}</b>.
+                Si los datos son correctos, te enviaremos un correo de activación.
               </p>
               <p className="text-xs text-white/60">
-                Abre tu correo y haz click. Te pediremos crear tu contraseña.
+                Revisa tu bandeja institucional. Al hacer click te pediremos crear tu contraseña.
               </p>
               <Link to="/login" className="block">
                 <Button className="h-11 w-full bg-gold text-black hover:bg-gold/90">

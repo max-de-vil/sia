@@ -13,19 +13,17 @@ import AuthVideoBackground from "@/components/AuthVideoBackground";
 export default function RecoverPage() {
   const [step, setStep] = useState<1 | 2>(1);
   const [code, setCode] = useState("");
-  const [hint, setHint] = useState("");
   const [loading, setLoading] = useState(false);
 
   async function onValidate(e: FormEvent) {
     e.preventDefault();
     setLoading(true);
     try {
-      const masked = await requestPasswordReset(code);
-      setHint(masked);
+      await requestPasswordReset(code);
       setStep(2);
-      toast.success("Correo de recuperación enviado");
+      toast.success("Solicitud recibida");
     } catch (err: any) {
-      toast.error(err?.message || "No se pudo iniciar la recuperación");
+      toast.error(err?.message || "No se pudo procesar la solicitud");
     } finally {
       setLoading(false);
     }
@@ -68,12 +66,12 @@ export default function RecoverPage() {
           {step === 2 && (
             <div className="space-y-5 text-center">
               <CheckCircle2 className="mx-auto h-14 w-14 text-[color:var(--success)]" />
-              <div className="flex items-center gap-2 rounded-lg bg-white/10 p-3 text-sm text-left">
-                <KeyRound className="h-4 w-4 text-gold" />
-                Enviamos un enlace a <b className="ml-1">{hint}</b>
+              <div className="flex items-start gap-2 rounded-lg bg-white/10 p-3 text-sm text-left">
+                <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
+                <span>Si el código existe, enviaremos instrucciones al correo registrado.</span>
               </div>
               <p className="text-sm text-white/70">
-                Abre tu correo y haz click en el enlace para definir una nueva contraseña.
+                Revisa tu correo institucional y haz click en el enlace para definir una nueva contraseña.
               </p>
               <Link to="/login" className="block">
                 <Button className="h-11 w-full bg-gold text-black hover:bg-gold/90">
