@@ -20,28 +20,43 @@ const ROLE_MAP: Record<string, AppProfile["role"]> = {
   control_escolar: "control",
 };
 
-/** Resuelve el código institucional → email via RPC pública. */
-async function resolveEmailByCode(code: string): Promise<string> {
-  const { data, error } = await supabase.rpc("get_email_by_code", {
-    p_code: code.trim(),
+// Mensajes uniformes (no filtran existencia de usuarios).
+const MSG_LOGIN_FAIL = "Código o contraseña incorrectos.";
+const MSG_RATE_LIMIT = "Demasiados intentos. Intenta más tarde.";
+
+/**
+ * Invoca la Edge Function `auth-resolve` con manejo uniforme de errores.
+ * Lanza Error con mensaje seguro (sin filtrar internals).
+ */
+async function invokeAuthResolve(
+  action: "login" | "activate" | "reset",
+  payload: Record<string, string>,
+): Promise<any> {
+  const { data, error } = await supabase.functions.invoke("auth-resolve", {
+    body: { action, ...payload },
   });
-  if (error) throw error;
-  if (!data) throw new Error("Código institucional no encontrado");
-  return data as string;
+  // supabase-js convierte non-2xx en error; intentamos leer status del context.
+  if (error) {
+    const status = (error as any)?.context?.status;
+    if (status === 429) throw new Error(MSG_RATE_LIMIT);
+    throw new Error(MSG_LOGIN_FAIL);
+  }
+  return data;
 }
 
 export async function loginWithCode(code: string, password: string): Promise<void> {
-  const email = await resolveEmailByCode(code);
+  const data = await invokeAuthResolve("login", { code });
+  const email = (data?.email as string | undefined) ?? "";
+  if (!email) throw new Error(MSG_LOGIN_FAIL);
+
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) {
-    // Mapea errores comunes a mensajes claros en español
-    if (error.message.includes("Invalid login")) {
-      throw new Error("Contraseña incorrecta");
-    }
+    // Mensaje uniforme: indistinguible entre código inexistente, password
+    // incorrecta o email "trampa". Solo dejamos pasar "cuenta no activada".
     if (error.message.includes("Email not confirmed")) {
-      throw new Error("Cuenta no activada. Revisa tu correo.");
+      throw new Error("Cuenta no activada. Revisa tu correo institucional.");
     }
-    throw error;
+    throw new Error(MSG_LOGIN_FAIL);
   }
   const { error: linkErr } = await supabase.rpc("link_profile_to_auth", {
     p_code: code.trim(),
@@ -60,25 +75,12 @@ export async function getSession(): Promise<Session | null> {
 }
 
 /**
- * Activación paso 1: valida que el código + correo correspondan a un profile
- * pre-cargado y aún sin auth_user_id, y envía un magic link al correo.
- * Cuando el usuario haga click, aterriza en /auth/callback con sesión activa.
+ * Activación paso 1: la Edge Function valida internamente que código y email
+ * coincidan, y solo entonces envía el magic link. La respuesta es uniforme
+ * para no permitir enumeración.
  */
 export async function startActivation(code: string, email: string) {
-  // Verifica que el código institucional resuelva al mismo correo provisto.
-  const expected = await resolveEmailByCode(code);
-  if (expected.toLowerCase() !== email.trim().toLowerCase()) {
-    throw new Error("El correo no coincide con el código institucional");
-  }
-  const redirectTo = `${window.location.origin}/auth/callback?flow=activate&institutional_code=${encodeURIComponent(code.trim())}`;
-  const { error } = await supabase.auth.signInWithOtp({
-    email: email.trim(),
-    options: {
-      shouldCreateUser: true,
-      emailRedirectTo: redirectTo,
-    },
-  });
-  if (error) throw error;
+  await invokeAuthResolve("activate", { code, email });
 }
 
 /**
