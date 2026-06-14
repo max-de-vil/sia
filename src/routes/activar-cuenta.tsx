@@ -22,9 +22,9 @@ export default function ActivatePage() {
     try {
       await startActivation(code, email);
       setStep(2);
-      toast.success("Correo de activación enviado");
+      toast.success("Solicitud recibida");
     } catch (err: any) {
-      toast.error(err?.message || "Datos no válidos");
+      toast.error(err?.message || "No se pudo procesar la solicitud");
     } finally {
       setLoading(false);
     }
