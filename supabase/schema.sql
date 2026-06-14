@@ -322,3 +322,32 @@ create policy attendances_teacher_update on public.attendances for update using 
 );
 drop policy if exists attendances_admin_delete on public.attendances;
 create policy attendances_admin_delete on public.attendances for delete using (public.is_admin());
+
+-- =========================================================================
+-- NOTA — Hardening posterior (ronda 1 de seguridad).
+--
+-- Tras aplicar este schema base, ejecutar en orden las migraciones:
+--   0002_auth_link.sql
+--   0003_auth_profile_link_by_email.sql
+--   0004_import_helpers.sql
+--   0005_fix_students_self_rls.sql
+--   0006_fix_teacher_reads.sql
+--   0007_fix_student_reads.sql
+--   0008_control_escolar_role.sql
+--   0009_add_student_tutor_contact_fields.sql
+--   0010_harden_rpcs_and_pii.sql
+--
+-- Cambios relevantes introducidos por 0010 sobre lo declarado arriba:
+--   - profiles: la policy `profiles_self_select` se reemplaza por
+--     `profiles_self_staff_teacher_read` (self / staff / profesor de alumno
+--     inscrito). Se revoca SELECT global de columnas y solo se concede sobre
+--     columnas no sensibles; email y password_hash quedan accesibles únicamente
+--     vía `my_profile_email()` / `staff_list_profile_emails()`.
+--   - students: se eliminan las columnas tutor_nombre / tutor_parentesco /
+--     tutor_telefono. Los datos del tutor viven en la tabla nueva
+--     `student_contacts`, legible solo por admin, control_escolar y el propio
+--     alumno (el rol teacher NO los ve).
+--   - Vista `v_directory_public`: directorio sin PII para mapeos id→nombre.
+--   - RPCs `upsert_student`, `upsert_teacher`, `upsert_subject`,
+--     `update_student_tutor` validan internamente `is_admin()`.
+-- =========================================================================
