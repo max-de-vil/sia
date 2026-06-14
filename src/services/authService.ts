@@ -127,13 +127,18 @@ export async function setNewPassword(newPassword: string) {
 
 /** Resuelve el AppProfile a partir de la sesión actual. */
 export async function loadAppProfile(authUserId: string): Promise<AppProfile | null> {
+  // No leemos `email` desde profiles: el column-grant de la migración 0010
+  // bloquea esa columna para el rol `authenticated`. El email lo obtenemos
+  // de la sesión auth (siempre disponible para el usuario actual).
   const { data, error } = await supabase
     .from("profiles")
-    .select("id, code, role, first_name, last_name_paternal, last_name_maternal, email")
+    .select("id, code, role, first_name, last_name_paternal, last_name_maternal")
     .eq("auth_user_id", authUserId)
     .maybeSingle();
   if (error) throw error;
   if (!data) return null;
+  const { data: userData } = await supabase.auth.getUser();
+  const email = userData.user?.email ?? "";
   return {
     profileId: data.id,
     authUserId,
@@ -152,6 +157,6 @@ export async function loadAppProfile(authUserId: string): Promise<AppProfile | n
     name: [data.first_name, data.last_name_paternal, data.last_name_maternal]
       .filter(Boolean)
       .join(" "),
-    email: data.email,
+    email,
   };
 }

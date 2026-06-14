@@ -341,10 +341,32 @@ grant execute on function public.update_student_tutor(text,text,text,text) to au
 --     `staff_list_profile_emails()`, y esa función exige is_staff_read().
 -- =========================================================================
 
--- 1) Vista pública (security_invoker, sin email/tutor).
+-- 1) Vista pública del directorio (sin email/tutor).
+--
+--    Esta vista es la ÚNICA forma autorizada de obtener el directorio global
+--    de identidades (id, code, role, nombres). Es necesaria para que la UI
+--    pueda mostrar "Profesor X" en el horario de un alumno, "Alumno Y" en
+--    listas administrativas, etc.
+--
+--    Diseño: se mantiene como `security_definer` (corre con permisos del
+--    owner = bypassa RLS). Esto es seguro porque:
+--      - La vista NO selecciona email ni password_hash — solo columnas
+--        explícitamente públicas.
+--      - El acceso a email sigue restringido por column-grants en `profiles`
+--        + funciones SECURITY DEFINER (`my_profile_email`, `staff_list_profile_emails`).
+--      - El tutor vive en `student_contacts` con RLS estricta.
+--      - `security_barrier = true` impide que un filtro malicioso del caller
+--        se ejecute antes de los filtros internos de la vista.
+--
+--    Alternativa rechazada: `security_invoker = true` haría que la vista
+--    respetara la RLS de profiles. Pero la RLS final (self/staff/teacher-
+--    enrolled) deja sin nombres a casi todos los joins legítimos de la UI
+--    (un alumno no podría ver el nombre de su profesor). La combinación
+--    "vista definer sin PII + RLS estricta directa + column grants" cubre
+--    los tres frentes a la vez.
 drop view if exists public.v_directory_public;
 create view public.v_directory_public
-  with (security_invoker = true, security_barrier = true) as
+  with (security_invoker = false, security_barrier = true) as
   select
     p.id,
     p.code,
@@ -358,17 +380,50 @@ create view public.v_directory_public
 
 grant select on public.v_directory_public to authenticated;
 
--- 2) RLS de profiles: SELECT amplia (limitada por column grants).
---    Las policies de INSERT/UPDATE/DELETE definidas en migraciones previas
---    (admin / service_role) no se tocan.
+-- 2) RLS de profiles: SELECT restringida a self / staff / profesor-de-alumno.
+--    HOTFIX: la versión anterior usaba `active = true` para todo authenticated
+--    junto con column grants. Aunque blindaba PII a nivel columna, dejaba
+--    visible TODA la lista de identidades. Se reemplaza por una policy
+--    explícita que cubre exactamente los casos legítimos del producto:
+--
+--      a) self            — el usuario lee su propio perfil.
+--      b) staff           — admin y control_escolar leen todo el directorio.
+--      c) teacher-enroll  — un profesor lee SOLO los perfiles de alumnos
+--                           inscritos en alguna de sus materias.
+--
+--    Combinada con los column-grants de abajo, email y password_hash quedan
+--    inaccesibles incluso para staff vía SELECT directo; deben pasar por las
+--    funciones SECURITY DEFINER `my_profile_email()` /
+--    `staff_list_profile_emails()`.
+--
+--    Las policies de INSERT/UPDATE/DELETE previas (admin / service_role) no
+--    se tocan.
 drop policy if exists profiles_auth_read on public.profiles;
 drop policy if exists profiles_self_or_staff_read on public.profiles;
 drop policy if exists profiles_directory_read on public.profiles;
-create policy profiles_directory_read on public.profiles for select
+drop policy if exists profiles_self_select on public.profiles;
+create policy profiles_self_staff_teacher_read on public.profiles for select
   to authenticated
-  using (active = true);
+  using (
+    auth_user_id = auth.uid()
+    or public.is_staff_read()
+    or (
+      public.current_role() = 'teacher'
+      and exists (
+        select 1
+          from public.students s
+          join public.enrollments e on e.student_id = s.id
+          join public.subjects   sub on sub.id = e.subject_id
+         where s.profile_id = profiles.id
+           and sub.teacher_id = public.current_teacher_id()
+      )
+    )
+  );
 
--- 3) Column-level GRANTs: blindar email y password_hash.
+-- 3) Column-level GRANTs: blindar email y password_hash incluso para staff.
+--    El email se obtiene únicamente por my_profile_email() (self) o
+--    staff_list_profile_emails() (admin/control_escolar). loadAppProfile
+--    lee el email desde supabase.auth.getUser(), no desde profiles.
 revoke select on public.profiles from authenticated;
 grant select (
   id, code, role,
