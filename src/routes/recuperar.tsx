@@ -13,7 +13,6 @@ import AuthVideoBackground from "@/components/AuthVideoBackground";
 export default function RecoverPage() {
   const [step, setStep] = useState<1 | 2>(1);
   const [code, setCode] = useState("");
-  const [hint, setHint] = useState("");
   const [loading, setLoading] = useState(false);
 
   async function onValidate(e: FormEvent) {
