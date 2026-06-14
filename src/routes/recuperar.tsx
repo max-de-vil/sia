@@ -20,12 +20,11 @@ export default function RecoverPage() {
     e.preventDefault();
     setLoading(true);
     try {
-      const masked = await requestPasswordReset(code);
-      setHint(masked);
+      await requestPasswordReset(code);
       setStep(2);
-      toast.success("Correo de recuperación enviado");
+      toast.success("Solicitud recibida");
     } catch (err: any) {
-      toast.error(err?.message || "No se pudo iniciar la recuperación");
+      toast.error(err?.message || "No se pudo procesar la solicitud");
     } finally {
       setLoading(false);
     }
