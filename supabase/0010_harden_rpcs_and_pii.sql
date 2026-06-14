@@ -341,10 +341,32 @@ grant execute on function public.update_student_tutor(text,text,text,text) to au
 --     `staff_list_profile_emails()`, y esa función exige is_staff_read().
 -- =========================================================================
 
--- 1) Vista pública (security_invoker, sin email/tutor).
+-- 1) Vista pública del directorio (sin email/tutor).
+--
+--    Esta vista es la ÚNICA forma autorizada de obtener el directorio global
+--    de identidades (id, code, role, nombres). Es necesaria para que la UI
+--    pueda mostrar "Profesor X" en el horario de un alumno, "Alumno Y" en
+--    listas administrativas, etc.
+--
+--    Diseño: se mantiene como `security_definer` (corre con permisos del
+--    owner = bypassa RLS). Esto es seguro porque:
+--      - La vista NO selecciona email ni password_hash — solo columnas
+--        explícitamente públicas.
+--      - El acceso a email sigue restringido por column-grants en `profiles`
+--        + funciones SECURITY DEFINER (`my_profile_email`, `staff_list_profile_emails`).
+--      - El tutor vive en `student_contacts` con RLS estricta.
+--      - `security_barrier = true` impide que un filtro malicioso del caller
+--        se ejecute antes de los filtros internos de la vista.
+--
+--    Alternativa rechazada: `security_invoker = true` haría que la vista
+--    respetara la RLS de profiles. Pero la RLS final (self/staff/teacher-
+--    enrolled) deja sin nombres a casi todos los joins legítimos de la UI
+--    (un alumno no podría ver el nombre de su profesor). La combinación
+--    "vista definer sin PII + RLS estricta directa + column grants" cubre
+--    los tres frentes a la vez.
 drop view if exists public.v_directory_public;
 create view public.v_directory_public
-  with (security_invoker = true, security_barrier = true) as
+  with (security_invoker = false, security_barrier = true) as
   select
     p.id,
     p.code,
