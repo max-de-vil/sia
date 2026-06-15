@@ -55,31 +55,40 @@ export async function recordAttendance(params: {
   const teacherId = idMaps.teacherIdByCode.get(params.registrado_por.toUpperCase()) ?? null;
   if (!studentId || !subjectId) throw new Error("Alumno o materia no encontrados");
 
-  const { data: existing } = await supabase
+  const { data: existing, error: existingErr } = await supabase
     .from("attendances")
     .select("id")
     .eq("student_id", studentId)
     .eq("subject_id", subjectId)
     .eq("attendance_date", params.fecha)
     .maybeSingle();
+  if (existingErr) throw existingErr;
 
   const dbStatus = STATUS_UI_TO_DB[params.estado];
   let recordId: string;
   let created: boolean;
 
   if (existing) {
-    const { error } = await supabase
+    // .select() obliga a Supabase a devolver las filas afectadas; si RLS
+    // bloquea el UPDATE el array viene vacío y lo convertimos en error
+    // (de lo contrario el cambio se vería en la UI pero no persistiría).
+    const { data: updated, error } = await supabase
       .from("attendances")
       .update({
         status: dbStatus as any,
         registered_by: teacherId,
         check_in_time: new Date().toISOString(),
       })
-      .eq("id", existing.id);
+      .eq("id", existing.id)
+      .select("id");
     if (error) throw error;
+    if (!updated || updated.length === 0) {
+      throw new Error("No se pudo actualizar la asistencia (sin permiso).");
+    }
     recordId = existing.id;
     created = false;
   } else {
+
     const { data, error } = await supabase
       .from("attendances")
       .insert([

@@ -312,13 +312,33 @@ create policy attendances_read on public.attendances for select using (
 drop policy if exists attendances_teacher_write on public.attendances;
 create policy attendances_teacher_write on public.attendances for insert with check (
   public.is_admin()
-  or registered_by = public.current_teacher_id()
+  or (
+    registered_by = public.current_teacher_id()
+    and exists (
+      select 1 from public.subjects s
+      where s.id = attendances.subject_id
+        and s.teacher_id = public.current_teacher_id()
+    )
+  )
 );
 drop policy if exists attendances_teacher_update on public.attendances;
 create policy attendances_teacher_update on public.attendances for update using (
-  public.is_admin() or registered_by = public.current_teacher_id()
+  public.is_admin()
+  or exists (
+    select 1 from public.subjects s
+    where s.id = attendances.subject_id
+      and s.teacher_id = public.current_teacher_id()
+  )
 ) with check (
-  public.is_admin() or registered_by = public.current_teacher_id()
+  public.is_admin()
+  or (
+    registered_by = public.current_teacher_id()
+    and exists (
+      select 1 from public.subjects s
+      where s.id = attendances.subject_id
+        and s.teacher_id = public.current_teacher_id()
+    )
+  )
 );
 drop policy if exists attendances_admin_delete on public.attendances;
 create policy attendances_admin_delete on public.attendances for delete using (public.is_admin());
