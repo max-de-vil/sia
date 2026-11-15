@@ -29,7 +29,6 @@ export default function ClasePage() {
   const { user } = useAuth();
   const subject = db().subjects.find((s) => s.clave_materia === clave);
   const [active, setActive] = useState(false);
-  const [vinc, setVinc] = useState(false);
   const [events, setEvents] = useState<ScanEvent[]>([]);
   const today = new Date().toISOString().slice(0, 10);
 
@@ -39,30 +38,12 @@ export default function ClasePage() {
     (raw: string) => {
       if (!user || !subject) return;
       const code = raw.trim().toUpperCase();
-      const allStudents = db().students;
-      const student = allStudents.find((s) => s.codigo.toUpperCase() === code);
+      // El profesor solo opera con alumnos ya inscritos en esta materia.
+      const student = studentsInSubject(clave).find((s) => s.codigo.toUpperCase() === code);
 
       if (!student) {
-        toast.error(`Código no encontrado: ${code}`);
-        setEvents((e) => [{ code, name: "(no encontrado)", ts: Date.now(), ok: false, msg: "Código no reconocido" }, ...e].slice(0, 50));
-        return;
-      }
-
-      if (vinc) {
-        if (isEnrolled(student.codigo, clave)) {
-          toast.info(`${student.nombre} ya estaba vinculado`);
-        } else {
-          enrollStudent(student.codigo, clave)
-            .then(() => toast.success(`Vinculado: ${student.nombre}`))
-            .catch((err: any) => toast.error(err?.message || "Error al vincular"));
-        }
-        setEvents((e) => [{ code: student.codigo, name: `${student.nombre} ${student.apellido_paterno}`, ts: Date.now(), ok: true, msg: "Vinculado" }, ...e].slice(0, 50));
-        return;
-      }
-
-      if (!isEnrolled(student.codigo, clave)) {
-        toast.error(`${student.nombre} no pertenece a esta materia`);
-        setEvents((e) => [{ code: student.codigo, name: `${student.nombre} ${student.apellido_paterno}`, ts: Date.now(), ok: false, msg: "No inscrito" }, ...e].slice(0, 50));
+        toast.error("Alumno no inscrito en esta materia");
+        setEvents((e) => [{ code, name: "(no inscrito)", ts: Date.now(), ok: false, msg: "Alumno no inscrito en esta materia" }, ...e].slice(0, 50));
         return;
       }
 
