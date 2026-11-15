@@ -5,11 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { db } from "@/lib/dataStore";
-import {
-  isEnrolled,
-  recordAttendance,
-  studentsInSubject,
-} from "@/services/teacherService";
+import { recordAttendance, studentsInSubject } from "@/services/teacherService";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Scanner } from "@/components/attendance/Scanner";
