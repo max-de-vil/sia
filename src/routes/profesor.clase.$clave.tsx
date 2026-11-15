@@ -1,22 +1,15 @@
 import { useCallback, useMemo, useState } from "react";
-import { Link , useParams} from "react-router-dom";
-import { ArrowLeft, AlertTriangle, Check, Link2, Minus, Pause, Play, X } from "lucide-react";
+import { Link, useParams } from "react-router-dom";
+import { ArrowLeft, AlertTriangle, Check, Minus, Pause, Play, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { db } from "@/lib/dataStore";
-import {
-  isEnrolled,
-  recordAttendance,
-  studentsInSubject,
-} from "@/services/teacherService";
-import { enrollStudent } from "@/services/studentService";
+import { recordAttendance, studentsInSubject } from "@/services/teacherService";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import { Scanner } from "@/components/attendance/Scanner";
 import { playConfirm } from "@/utils/sound";
-
 
 interface ScanEvent {
   code: string;
@@ -31,7 +24,6 @@ export default function ClasePage() {
   const { user } = useAuth();
   const subject = db().subjects.find((s) => s.clave_materia === clave);
   const [active, setActive] = useState(false);
-  const [vinc, setVinc] = useState(false);
   const [events, setEvents] = useState<ScanEvent[]>([]);
   const today = new Date().toISOString().slice(0, 10);
 
@@ -41,30 +33,23 @@ export default function ClasePage() {
     (raw: string) => {
       if (!user || !subject) return;
       const code = raw.trim().toUpperCase();
-      const allStudents = db().students;
-      const student = allStudents.find((s) => s.codigo.toUpperCase() === code);
+      // El profesor solo opera con alumnos ya inscritos en esta materia.
+      const student = studentsInSubject(clave).find((s) => s.codigo.toUpperCase() === code);
 
       if (!student) {
-        toast.error(`Código no encontrado: ${code}`);
-        setEvents((e) => [{ code, name: "(no encontrado)", ts: Date.now(), ok: false, msg: "Código no reconocido" }, ...e].slice(0, 50));
-        return;
-      }
-
-      if (vinc) {
-        if (isEnrolled(student.codigo, clave)) {
-          toast.info(`${student.nombre} ya estaba vinculado`);
-        } else {
-          enrollStudent(student.codigo, clave)
-            .then(() => toast.success(`Vinculado: ${student.nombre}`))
-            .catch((err: any) => toast.error(err?.message || "Error al vincular"));
-        }
-        setEvents((e) => [{ code: student.codigo, name: `${student.nombre} ${student.apellido_paterno}`, ts: Date.now(), ok: true, msg: "Vinculado" }, ...e].slice(0, 50));
-        return;
-      }
-
-      if (!isEnrolled(student.codigo, clave)) {
-        toast.error(`${student.nombre} no pertenece a esta materia`);
-        setEvents((e) => [{ code: student.codigo, name: `${student.nombre} ${student.apellido_paterno}`, ts: Date.now(), ok: false, msg: "No inscrito" }, ...e].slice(0, 50));
+        toast.error("Alumno no inscrito en esta materia");
+        setEvents((e) =>
+          [
+            {
+              code,
+              name: "(no inscrito)",
+              ts: Date.now(),
+              ok: false,
+              msg: "Alumno no inscrito en esta materia",
+            },
+            ...e,
+          ].slice(0, 50),
+        );
         return;
       }
 
@@ -77,16 +62,28 @@ export default function ClasePage() {
       })
         .then((res) => {
           if (res.created) {
-            toast.success(`✓ ${student.nombre} ${student.apellido_paterno} registrado`, { duration: 1200 });
+            toast.success(`✓ ${student.nombre} ${student.apellido_paterno} registrado`, {
+              duration: 1200,
+            });
             playConfirm();
           } else {
             toast.info(`Ya marcado: ${student.nombre}`, { duration: 900 });
           }
         })
         .catch((err: any) => toast.error(err?.message || "Error al registrar"));
-      setEvents((e) => [{ code: student.codigo, name: `${student.nombre} ${student.apellido_paterno}`, ts: Date.now(), ok: true }, ...e].slice(0, 50));
+      setEvents((e) =>
+        [
+          {
+            code: student.codigo,
+            name: `${student.nombre} ${student.apellido_paterno}`,
+            ts: Date.now(),
+            ok: true,
+          },
+          ...e,
+        ].slice(0, 50),
+      );
     },
-    [user, subject, vinc, clave, today],
+    [user, subject, clave, today],
   );
 
   if (!subject) return <p>Materia no encontrada.</p>;
@@ -97,21 +94,21 @@ export default function ClasePage() {
 
   return (
     <div className="space-y-6">
-      <Link to="/profesor/clases" className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground">
+      <Link
+        to="/profesor/clases"
+        className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground"
+      >
         <ArrowLeft className="mr-1 h-4 w-4" /> Volver a mis clases
       </Link>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-2xl font-bold tracking-tight">{subject.nombre}</h2>
-          <p className="text-sm text-muted-foreground">{subject.clave_materia} · Grupo {subject.grupo} · Aula {subject.aula}</p>
+          <p className="text-sm text-muted-foreground">
+            {subject.clave_materia} · Grupo {subject.grupo} · Aula {subject.aula}
+          </p>
         </div>
         <div className="flex items-center gap-3">
-          <label className="flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-sm">
-            <Link2 className="h-4 w-4 text-gold" />
-            Modo vinculación
-            <Switch checked={vinc} onCheckedChange={setVinc} />
-          </label>
           {!active ? (
             <Button onClick={() => setActive(true)} className="bg-gold text-black hover:bg-gold/90">
               <Play className="mr-2 h-4 w-4" /> Iniciar asistencia
@@ -131,7 +128,9 @@ export default function ClasePage() {
           ) : (
             <div className="aspect-[4/3] flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-muted/30 text-center p-6">
               <p className="text-sm text-muted-foreground">Cámara apagada</p>
-              <p className="mt-1 text-xs text-muted-foreground">Pulsa "Iniciar asistencia" para activar el escáner real.</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Pulsa "Iniciar asistencia" para activar el escáner real.
+              </p>
             </div>
           )}
           <div className="mt-3 grid grid-cols-3 gap-2 text-center text-xs">
@@ -142,7 +141,9 @@ export default function ClasePage() {
         </Card>
 
         <Card className="p-4">
-          <h3 className="mb-3 text-sm font-semibold uppercase tracking-wider text-muted-foreground">Registro en vivo</h3>
+          <h3 className="mb-3 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+            Registro en vivo
+          </h3>
           {events.length === 0 ? (
             <p className="text-sm text-muted-foreground">Aún no hay escaneos en esta sesión.</p>
           ) : (
@@ -156,12 +157,16 @@ export default function ClasePage() {
                     exit={{ opacity: 0 }}
                     className={`flex items-center gap-3 rounded-xl border p-3 ${e.ok ? "border-[color:var(--success)]/30 bg-[color:var(--success)]/5" : "border-[color:var(--danger)]/30 bg-[color:var(--danger)]/5"}`}
                   >
-                    <span className={`flex h-7 w-7 items-center justify-center rounded-full ${e.ok ? "bg-[color:var(--success)]/20 text-[color:var(--success)]" : "bg-[color:var(--danger)]/20 text-[color:var(--danger)]"}`}>
+                    <span
+                      className={`flex h-7 w-7 items-center justify-center rounded-full ${e.ok ? "bg-[color:var(--success)]/20 text-[color:var(--success)]" : "bg-[color:var(--danger)]/20 text-[color:var(--danger)]"}`}
+                    >
                       {e.ok ? <Check className="h-4 w-4" /> : <X className="h-4 w-4" />}
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{e.name}</p>
-                      <p className="text-[11px] text-muted-foreground">{e.code} {e.msg ? `· ${e.msg}` : ""}</p>
+                      <p className="text-[11px] text-muted-foreground">
+                        {e.code} {e.msg ? `· ${e.msg}` : ""}
+                      </p>
                     </div>
                   </motion.li>
                 ))}
@@ -176,7 +181,18 @@ export default function ClasePage() {
   );
 }
 
-function HistoryTable({ clave, students }: { clave: string; students: { codigo: string; nombre: string; apellido_paterno: string; apellido_materno: string }[] }) {
+function HistoryTable({
+  clave,
+  students,
+}: {
+  clave: string;
+  students: {
+    codigo: string;
+    nombre: string;
+    apellido_paterno: string;
+    apellido_materno: string;
+  }[];
+}) {
   const records = db().attendance.filter((a) => a.materia_clave === clave);
   const dates = Array.from(new Set(records.map((r) => r.fecha))).sort();
   const byKey = new Map<string, "asistencia" | "falta" | "justificada">();
@@ -207,19 +223,32 @@ function HistoryTable({ clave, students }: { clave: string; students: { codigo: 
         Historial de asistencia · {dates.length} sesión{dates.length === 1 ? "" : "es"}
       </h3>
       {dates.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Aún no se ha registrado asistencia para esta materia.</p>
+        <p className="text-sm text-muted-foreground">
+          Aún no se ha registrado asistencia para esta materia.
+        </p>
       ) : (
         <>
-          <p className="mb-2 text-[11px] text-muted-foreground sm:hidden">Desliza horizontalmente para ver todas las fechas →</p>
+          <p className="mb-2 text-[11px] text-muted-foreground sm:hidden">
+            Desliza horizontalmente para ver todas las fechas →
+          </p>
           <div className="overflow-x-auto -mx-4 px-4">
             <table className="min-w-max w-full text-sm border-separate border-spacing-0">
               <thead>
                 <tr className="text-left text-xs uppercase text-muted-foreground">
-                  <th className="sticky left-0 z-10 bg-card py-2 pr-3 border-b border-border min-w-[150px]">Alumno</th>
+                  <th className="sticky left-0 z-10 bg-card py-2 pr-3 border-b border-border min-w-[150px]">
+                    Alumno
+                  </th>
                   {dates.map((d) => (
-                    <th key={d} className="py-2 px-2 text-center font-medium border-b border-border min-w-[44px]">{fmt(d)}</th>
+                    <th
+                      key={d}
+                      className="py-2 px-2 text-center font-medium border-b border-border min-w-[44px]"
+                    >
+                      {fmt(d)}
+                    </th>
                   ))}
-                  <th className="py-2 pl-3 pr-2 text-right border-b border-border min-w-[56px]">%</th>
+                  <th className="py-2 pl-3 pr-2 text-right border-b border-border min-w-[56px]">
+                    %
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -228,8 +257,12 @@ function HistoryTable({ clave, students }: { clave: string; students: { codigo: 
                   return (
                     <tr key={s.codigo}>
                       <td className="sticky left-0 z-10 bg-card py-2 pr-3 border-b border-border/60 whitespace-nowrap">
-                        <div className="text-sm leading-tight">{s.nombre} {s.apellido_paterno}</div>
-                        <div className="font-mono text-[10px] text-muted-foreground">{s.codigo}</div>
+                        <div className="text-sm leading-tight">
+                          {s.nombre} {s.apellido_paterno}
+                        </div>
+                        <div className="font-mono text-[10px] text-muted-foreground">
+                          {s.codigo}
+                        </div>
                       </td>
                       {dates.map((d) => {
                         const st = byKey.get(`${s.codigo}|${d}`);
@@ -240,7 +273,15 @@ function HistoryTable({ clave, students }: { clave: string; students: { codigo: 
                         );
                       })}
                       <td className="py-2 pl-3 pr-2 text-right font-semibold border-b border-border/60">
-                        <span className={pct >= 90 ? "text-[color:var(--success)]" : pct >= 80 ? "text-gold" : "text-[color:var(--danger)]"}>
+                        <span
+                          className={
+                            pct >= 90
+                              ? "text-[color:var(--success)]"
+                              : pct >= 80
+                                ? "text-gold"
+                                : "text-[color:var(--danger)]"
+                          }
+                        >
                           {pct}%
                         </span>
                       </td>
