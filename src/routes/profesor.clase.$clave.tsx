@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { Link , useParams} from "react-router-dom";
-import { ArrowLeft, AlertTriangle, Check, Link2, Minus, Pause, Play, X } from "lucide-react";
+import { ArrowLeft, AlertTriangle, Check, Minus, Pause, Play, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
@@ -10,10 +10,8 @@ import {
   recordAttendance,
   studentsInSubject,
 } from "@/services/teacherService";
-import { enrollStudent } from "@/services/studentService";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import { Scanner } from "@/components/attendance/Scanner";
 import { playConfirm } from "@/utils/sound";
 
