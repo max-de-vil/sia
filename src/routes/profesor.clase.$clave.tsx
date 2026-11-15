@@ -65,7 +65,7 @@ export default function ClasePage() {
         .catch((err: any) => toast.error(err?.message || "Error al registrar"));
       setEvents((e) => [{ code: student.codigo, name: `${student.nombre} ${student.apellido_paterno}`, ts: Date.now(), ok: true }, ...e].slice(0, 50));
     },
-    [user, subject, vinc, clave, today],
+    [user, subject, clave, today],
   );
 
   if (!subject) return <p>Materia no encontrada.</p>;
@@ -86,11 +86,6 @@ export default function ClasePage() {
           <p className="text-sm text-muted-foreground">{subject.clave_materia} · Grupo {subject.grupo} · Aula {subject.aula}</p>
         </div>
         <div className="flex items-center gap-3">
-          <label className="flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-sm">
-            <Link2 className="h-4 w-4 text-gold" />
-            Modo vinculación
-            <Switch checked={vinc} onCheckedChange={setVinc} />
-          </label>
           {!active ? (
             <Button onClick={() => setActive(true)} className="bg-gold text-black hover:bg-gold/90">
               <Play className="mr-2 h-4 w-4" /> Iniciar asistencia
