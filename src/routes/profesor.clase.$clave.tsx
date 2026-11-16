@@ -1,15 +1,17 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, AlertTriangle, Check, Minus, Pause, Play, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
-import { db } from "@/lib/dataStore";
+import { db, useDbVersion } from "@/lib/dataStore";
 import { recordAttendance, studentsInSubject } from "@/services/teacherService";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Scanner } from "@/components/attendance/Scanner";
 import { playConfirm } from "@/utils/sound";
+import { InteractiveAttendance } from "@/components/attendance/InteractiveAttendance";
+import { QrCode, ListChecks } from "lucide-react";
 
 interface ScanEvent {
   code: string;
@@ -21,13 +23,16 @@ interface ScanEvent {
 
 export default function ClasePage() {
   const { clave } = useParams() as Record<string, string>;
-  const { user } = useAuth();
+  const { user, bootstrapping } = useAuth();
+  useDbVersion();
   const subject = db().subjects.find((s) => s.clave_materia === clave);
   const [active, setActive] = useState(false);
+  const [mode, setMode] = useState<"qr" | "cards">("qr");
+  const [cardsBusy, setCardsBusy] = useState(false);
   const [events, setEvents] = useState<ScanEvent[]>([]);
   const today = new Date().toISOString().slice(0, 10);
 
-  const studentsBySubject = useMemo(() => studentsInSubject(clave), [clave, events.length]);
+  const studentsBySubject = studentsInSubject(clave);
 
   const handleScan = useCallback(
     (raw: string) => {
@@ -70,7 +75,7 @@ export default function ClasePage() {
             toast.info(`Ya marcado: ${student.nombre}`, { duration: 900 });
           }
         })
-        .catch((err: any) => toast.error(err?.message || "Error al registrar"));
+        .catch((err: unknown) => toast.error(err instanceof Error ? err.message : "Error al registrar"));
       setEvents((e) =>
         [
           {
@@ -86,7 +91,8 @@ export default function ClasePage() {
     [user, subject, clave, today],
   );
 
-  if (!subject) return <p>Materia no encontrada.</p>;
+  if (bootstrapping) return <p role="status">Cargando alumnos y asistencia…</p>;
+  if (!subject) return <p role="alert">Materia no encontrada.</p>;
 
   const presentToday = db().attendance.filter(
     (a) => a.materia_clave === clave && a.fecha === today && a.estado !== "falta",
@@ -108,7 +114,7 @@ export default function ClasePage() {
             {subject.clave_materia} · Grupo {subject.grupo} · Aula {subject.aula}
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        {mode === "qr" && <div className="flex items-center gap-3">
           {!active ? (
             <Button onClick={() => setActive(true)} className="bg-gold text-black hover:bg-gold/90">
               <Play className="mr-2 h-4 w-4" /> Iniciar asistencia
@@ -118,10 +124,19 @@ export default function ClasePage() {
               <Pause className="mr-2 h-4 w-4" /> Finalizar
             </Button>
           )}
-        </div>
+        </div>}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
+      <div role="group" aria-label="Método de pase de lista" className="flex flex-wrap gap-2">
+        <Button variant={mode === "qr" ? "default" : "outline"} aria-pressed={mode === "qr"} disabled={cardsBusy} onClick={() => setMode("qr")}><QrCode />Escanear QR</Button>
+        <Button variant={mode === "cards" ? "default" : "outline"} aria-pressed={mode === "cards"} onClick={() => { setActive(false); setMode("cards"); }}><ListChecks />Lista interactiva</Button>
+      </div>
+
+      <div hidden={mode !== "cards"}>
+        {user && <InteractiveAttendance key={`${clave}|${today}`} students={studentsBySubject} subjectCode={clave} teacherCode={user.code} date={today} onBusyChange={setCardsBusy} />}
+      </div>
+
+      {mode === "qr" && <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
         <Card className="p-4">
           {active ? (
             <Scanner onScan={handleScan} active={active} />
@@ -174,7 +189,7 @@ export default function ClasePage() {
             </ul>
           )}
         </Card>
-      </div>
+      </div>}
 
       <HistoryTable clave={clave} students={studentsBySubject} />
     </div>
@@ -307,7 +322,7 @@ function AttendanceCell({ status }: { status?: "asistencia" | "falta" | "justifi
   return <Minus className="inline h-3 w-3 text-muted-foreground" aria-label="Sin registro" />;
 }
 
-function Mini({ label, v, c }: { label: string; v: any; c?: string }) {
+function Mini({ label, v, c }: { label: string; v: number; c?: string }) {
   return (
     <div className="rounded-md bg-muted p-2">
       <p className={`text-base font-bold ${c ?? ""}`}>{v}</p>
