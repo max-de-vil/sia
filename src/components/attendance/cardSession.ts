@@ -10,7 +10,8 @@ export function orderedRoster(students: Student[]) {
 
 export function dailyStatuses(records: AttendanceRecord[], subject: string, date: string) {
   return new Map(
-    records.filter((r) => r.materia_clave === subject && r.fecha === date)
+    records
+      .filter((r) => r.materia_clave === subject && r.fecha === date)
       .map((r) => [r.alumno_codigo, r.estado] as const),
   );
 }
