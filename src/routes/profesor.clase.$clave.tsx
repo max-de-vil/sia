@@ -1,15 +1,17 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, AlertTriangle, Check, Minus, Pause, Play, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
-import { db } from "@/lib/dataStore";
+import { db, useDbVersion } from "@/lib/dataStore";
 import { recordAttendance, studentsInSubject } from "@/services/teacherService";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Scanner } from "@/components/attendance/Scanner";
 import { playConfirm } from "@/utils/sound";
+import { InteractiveAttendance } from "@/components/attendance/InteractiveAttendance";
+import { QrCode, ListChecks } from "lucide-react";
 
 interface ScanEvent {
   code: string;
@@ -21,13 +23,16 @@ interface ScanEvent {
 
 export default function ClasePage() {
   const { clave } = useParams() as Record<string, string>;
-  const { user } = useAuth();
+  const { user, bootstrapping } = useAuth();
+  useDbVersion();
   const subject = db().subjects.find((s) => s.clave_materia === clave);
   const [active, setActive] = useState(false);
+  const [mode, setMode] = useState<"qr" | "cards">("qr");
+  const [cardsBusy, setCardsBusy] = useState(false);
   const [events, setEvents] = useState<ScanEvent[]>([]);
   const today = new Date().toISOString().slice(0, 10);
 
-  const studentsBySubject = useMemo(() => studentsInSubject(clave), [clave, events.length]);
+  const studentsBySubject = studentsInSubject(clave);
 
   const handleScan = useCallback(
     (raw: string) => {
@@ -70,7 +75,9 @@ export default function ClasePage() {
             toast.info(`Ya marcado: ${student.nombre}`, { duration: 900 });
           }
         })
-        .catch((err: any) => toast.error(err?.message || "Error al registrar"));
+        .catch((err: unknown) =>
+          toast.error(err instanceof Error ? err.message : "Error al registrar"),
+        );
       setEvents((e) =>
         [
           {
@@ -86,7 +93,8 @@ export default function ClasePage() {
     [user, subject, clave, today],
   );
 
-  if (!subject) return <p>Materia no encontrada.</p>;
+  if (bootstrapping) return <p role="status">Cargando alumnos y asistencia…</p>;
+  if (!subject) return <p role="alert">Materia no encontrada.</p>;
 
   const presentToday = db().attendance.filter(
     (a) => a.materia_clave === clave && a.fecha === today && a.estado !== "falta",
@@ -108,73 +116,116 @@ export default function ClasePage() {
             {subject.clave_materia} · Grupo {subject.grupo} · Aula {subject.aula}
           </p>
         </div>
-        <div className="flex items-center gap-3">
-          {!active ? (
-            <Button onClick={() => setActive(true)} className="bg-gold text-black hover:bg-gold/90">
-              <Play className="mr-2 h-4 w-4" /> Iniciar asistencia
-            </Button>
-          ) : (
-            <Button variant="outline" onClick={() => setActive(false)}>
-              <Pause className="mr-2 h-4 w-4" /> Finalizar
-            </Button>
-          )}
-        </div>
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
-        <Card className="p-4">
-          {active ? (
-            <Scanner onScan={handleScan} active={active} />
-          ) : (
-            <div className="aspect-[4/3] flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-muted/30 text-center p-6">
-              <p className="text-sm text-muted-foreground">Cámara apagada</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Pulsa "Iniciar asistencia" para activar el escáner real.
-              </p>
-            </div>
-          )}
-          <div className="mt-3 grid grid-cols-3 gap-2 text-center text-xs">
-            <Mini label="Inscritos" v={studentsBySubject.length} />
-            <Mini label="Presentes hoy" v={presentToday} c="text-[color:var(--success)]" />
-            <Mini label="Eventos" v={events.length} />
+        {mode === "qr" && (
+          <div className="flex items-center gap-3">
+            {!active ? (
+              <Button
+                onClick={() => setActive(true)}
+                className="bg-gold text-black hover:bg-gold/90"
+              >
+                <Play className="mr-2 h-4 w-4" /> Iniciar asistencia
+              </Button>
+            ) : (
+              <Button variant="outline" onClick={() => setActive(false)}>
+                <Pause className="mr-2 h-4 w-4" /> Finalizar
+              </Button>
+            )}
           </div>
-        </Card>
-
-        <Card className="p-4">
-          <h3 className="mb-3 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-            Registro en vivo
-          </h3>
-          {events.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Aún no hay escaneos en esta sesión.</p>
-          ) : (
-            <ul className="max-h-[420px] space-y-2 overflow-y-auto">
-              <AnimatePresence initial={false}>
-                {events.map((e) => (
-                  <motion.li
-                    key={e.ts}
-                    initial={{ opacity: 0, x: 12 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0 }}
-                    className={`flex items-center gap-3 rounded-xl border p-3 ${e.ok ? "border-[color:var(--success)]/30 bg-[color:var(--success)]/5" : "border-[color:var(--danger)]/30 bg-[color:var(--danger)]/5"}`}
-                  >
-                    <span
-                      className={`flex h-7 w-7 items-center justify-center rounded-full ${e.ok ? "bg-[color:var(--success)]/20 text-[color:var(--success)]" : "bg-[color:var(--danger)]/20 text-[color:var(--danger)]"}`}
-                    >
-                      {e.ok ? <Check className="h-4 w-4" /> : <X className="h-4 w-4" />}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">{e.name}</p>
-                      <p className="text-[11px] text-muted-foreground">
-                        {e.code} {e.msg ? `· ${e.msg}` : ""}
-                      </p>
-                    </div>
-                  </motion.li>
-                ))}
-              </AnimatePresence>
-            </ul>
-          )}
-        </Card>
+        )}
       </div>
+
+      <div role="group" aria-label="Método de pase de lista" className="flex flex-wrap gap-2">
+        <Button
+          variant={mode === "qr" ? "default" : "outline"}
+          aria-pressed={mode === "qr"}
+          disabled={cardsBusy}
+          onClick={() => setMode("qr")}
+        >
+          <QrCode />
+          Escanear QR
+        </Button>
+        <Button
+          variant={mode === "cards" ? "default" : "outline"}
+          aria-pressed={mode === "cards"}
+          onClick={() => {
+            setActive(false);
+            setMode("cards");
+          }}
+        >
+          <ListChecks />
+          Lista interactiva
+        </Button>
+      </div>
+
+      <div hidden={mode !== "cards"}>
+        {user && (
+          <InteractiveAttendance
+            key={`${clave}|${today}`}
+            students={studentsBySubject}
+            subjectCode={clave}
+            teacherCode={user.code}
+            date={today}
+            onBusyChange={setCardsBusy}
+          />
+        )}
+      </div>
+
+      {mode === "qr" && (
+        <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
+          <Card className="p-4">
+            {active ? (
+              <Scanner onScan={handleScan} active={active} />
+            ) : (
+              <div className="aspect-[4/3] flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-muted/30 text-center p-6">
+                <p className="text-sm text-muted-foreground">Cámara apagada</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Pulsa "Iniciar asistencia" para activar el escáner real.
+                </p>
+              </div>
+            )}
+            <div className="mt-3 grid grid-cols-3 gap-2 text-center text-xs">
+              <Mini label="Inscritos" v={studentsBySubject.length} />
+              <Mini label="Presentes hoy" v={presentToday} c="text-[color:var(--success)]" />
+              <Mini label="Eventos" v={events.length} />
+            </div>
+          </Card>
+
+          <Card className="p-4">
+            <h3 className="mb-3 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+              Registro en vivo
+            </h3>
+            {events.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Aún no hay escaneos en esta sesión.</p>
+            ) : (
+              <ul className="max-h-[420px] space-y-2 overflow-y-auto">
+                <AnimatePresence initial={false}>
+                  {events.map((e) => (
+                    <motion.li
+                      key={e.ts}
+                      initial={{ opacity: 0, x: 12 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0 }}
+                      className={`flex items-center gap-3 rounded-xl border p-3 ${e.ok ? "border-[color:var(--success)]/30 bg-[color:var(--success)]/5" : "border-[color:var(--danger)]/30 bg-[color:var(--danger)]/5"}`}
+                    >
+                      <span
+                        className={`flex h-7 w-7 items-center justify-center rounded-full ${e.ok ? "bg-[color:var(--success)]/20 text-[color:var(--success)]" : "bg-[color:var(--danger)]/20 text-[color:var(--danger)]"}`}
+                      >
+                        {e.ok ? <Check className="h-4 w-4" /> : <X className="h-4 w-4" />}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium">{e.name}</p>
+                        <p className="text-[11px] text-muted-foreground">
+                          {e.code} {e.msg ? `· ${e.msg}` : ""}
+                        </p>
+                      </div>
+                    </motion.li>
+                  ))}
+                </AnimatePresence>
+              </ul>
+            )}
+          </Card>
+        </div>
+      )}
 
       <HistoryTable clave={clave} students={studentsBySubject} />
     </div>
@@ -307,7 +358,7 @@ function AttendanceCell({ status }: { status?: "asistencia" | "falta" | "justifi
   return <Minus className="inline h-3 w-3 text-muted-foreground" aria-label="Sin registro" />;
 }
 
-function Mini({ label, v, c }: { label: string; v: any; c?: string }) {
+function Mini({ label, v, c }: { label: string; v: number; c?: string }) {
   return (
     <div className="rounded-md bg-muted p-2">
       <p className={`text-base font-bold ${c ?? ""}`}>{v}</p>
