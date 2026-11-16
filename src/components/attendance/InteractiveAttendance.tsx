@@ -81,10 +81,14 @@ export function InteractiveAttendance({
 
   function playSelectionSound() {
     if (!sound) return;
-    const audio = audioRef.current ?? new Audio("/sounds/attendance-confirmation.mp3");
-    audioRef.current = audio;
-    audio.currentTime = 0;
-    void audio.play().catch(() => setSoundUnavailable(true));
+    try {
+      const audio = audioRef.current ?? new Audio("/sounds/attendance-confirmation.mp3");
+      audioRef.current = audio;
+      audio.currentTime = 0;
+      void audio.play().catch(() => setSoundUnavailable(true));
+    } catch {
+      setSoundUnavailable(true);
+    }
   }
 
   function move(next: number) {
@@ -202,6 +206,7 @@ export function InteractiveAttendance({
                   exit={{ opacity: reducedMotion ? 1 : 0, x: reducedMotion ? 0 : -20 }}
                   transition={{ duration: reducedMotion ? 0 : 0.18 }}
                   className="space-y-4 py-8 text-center"
+                  aria-live="polite"
                 >
                   <p className="text-xs font-medium uppercase text-muted-foreground">
                     {statuses.has(student.codigo)
