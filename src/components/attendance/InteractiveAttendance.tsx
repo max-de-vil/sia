@@ -162,7 +162,7 @@ export function InteractiveAttendance({
           ["Faltas", summary.absent],
           ["Justificadas", summary.justified],
         ].map(([label, count]) => (
-          <div key={label} className="border-b border-border py-2">
+          <div key={label} className="glass-card rounded-2xl px-3 py-3 text-center">
             <p className="text-2xl font-semibold tabular-nums">{count}</p>
             <p className="text-xs text-muted-foreground">{label}</p>
           </div>
@@ -173,7 +173,7 @@ export function InteractiveAttendance({
           No hay alumnos inscritos en esta materia.
         </p>
       ) : !started || finished ? (
-        <div className="space-y-4 py-10 text-center">
+        <div className="glass-card space-y-4 rounded-3xl px-6 py-10 text-center">
           <ListChecks className="mx-auto h-10 w-10 text-primary" />
           <h4 className="text-xl font-semibold">
             {finished ? "Lista finalizada" : `${roster.length} alumnos inscritos`}
@@ -196,7 +196,10 @@ export function InteractiveAttendance({
             </span>
             <span>{date.split("-").reverse().join("/")}</span>
           </div>
-          <div className="grid min-h-56 items-center overflow-hidden" aria-busy={saving}>
+          <div
+            className="glass-card grid min-h-56 items-center overflow-hidden rounded-3xl"
+            aria-busy={saving}
+          >
             <AnimatePresence mode="wait" initial={false}>
               {student && (
                 <motion.div
