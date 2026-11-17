@@ -2,8 +2,22 @@ import { describe, expect, test } from "bun:test";
 import { filterSubjectHistory } from "./alumno.historialFilter.ts";
 
 const records = [
-  { id: "1", alumno_codigo: "AL-1", materia_clave: "MAT-01", fecha: "2026-11-16", estado: "asistencia", registrado_por: "PROF-1" },
-  { id: "2", alumno_codigo: "AL-1", materia_clave: "MAT-02", fecha: "2026-11-16", estado: "falta", registrado_por: "PROF-2" },
+  {
+    id: "1",
+    alumno_codigo: "AL-1",
+    materia_clave: "MAT-01",
+    fecha: "2026-11-16",
+    estado: "asistencia",
+    registrado_por: "PROF-1",
+  },
+  {
+    id: "2",
+    alumno_codigo: "AL-1",
+    materia_clave: "MAT-02",
+    fecha: "2026-11-16",
+    estado: "falta",
+    registrado_por: "PROF-2",
+  },
 ];
 
 describe("student subject history", () => {

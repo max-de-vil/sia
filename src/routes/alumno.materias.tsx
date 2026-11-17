@@ -25,7 +25,9 @@ export default function MateriasPage() {
                 <p className="text-xs text-muted-foreground">{subject.clave_materia}</p>
                 <h3 className="mt-1 text-base font-semibold">{subject.nombre}</h3>
               </div>
-              <span className={`rounded-full px-2 py-0.5 text-xs ${st.bg} ${st.color}`}>{percent}%</span>
+              <span className={`rounded-full px-2 py-0.5 text-xs ${st.bg} ${st.color}`}>
+                {percent}%
+              </span>
             </div>
             <p className="mt-1 text-sm text-muted-foreground">
               Prof. {t ? `${t.nombre} ${t.apellido_paterno}` : "—"} · Aula {subject.aula}
@@ -37,7 +39,9 @@ export default function MateriasPage() {
               <Mini label="Justif." v={justificadas} c="text-[color:var(--warning)]" />
             </div>
             <div className="mt-3 border-t border-border pt-3">
-              <p className="text-[11px] uppercase tracking-wider text-muted-foreground mb-1">Horario</p>
+              <p className="text-[11px] uppercase tracking-wider text-muted-foreground mb-1">
+                Horario
+              </p>
               <ul className="space-y-0.5 text-xs">
                 {schedule.map((sc, i) => (
                   <li key={i} className="capitalize text-muted-foreground">
@@ -48,7 +52,9 @@ export default function MateriasPage() {
             </div>
             <p className="mt-2 text-[11px] text-muted-foreground">{total} sesiones registradas</p>
             <Button asChild variant="outline" className="mt-4 w-full">
-              <Link to={`/alumno/historial?${new URLSearchParams({ materia: subject.clave_materia })}`}>
+              <Link
+                to={`/alumno/historial?${new URLSearchParams({ materia: subject.clave_materia })}`}
+              >
                 Ver asistencia
               </Link>
             </Button>

@@ -4,7 +4,13 @@ import { useAuth } from "@/context/AuthContext";
 import { historyForStudent, listMySubjects } from "@/services/studentService";
 import { fmtDate } from "@/utils/dateFmt";
 import { Card } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { filterSubjectHistory } from "./alumno.historialFilter";
 
@@ -39,10 +45,16 @@ export default function HistorialPage() {
           <p className="text-sm text-muted-foreground">{filtered.length} registros</p>
         </div>
         <Select value={filter} onValueChange={setFilter}>
-          <SelectTrigger className="w-[240px]"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-[240px]">
+            <SelectValue />
+          </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Todas las materias</SelectItem>
-            {subjects.map((s) => <SelectItem key={s.clave_materia} value={s.clave_materia}>{s.nombre}</SelectItem>)}
+            {subjects.map((s) => (
+              <SelectItem key={s.clave_materia} value={s.clave_materia}>
+                {s.nombre}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </div>
@@ -64,15 +76,23 @@ export default function HistorialPage() {
                 <tr key={r.id} className="border-b border-border/60">
                   <td className="py-2 pr-4 whitespace-nowrap">{fmtDate(r.fecha)}</td>
                   <td className="py-2 pr-4">{subj?.nombre ?? r.materia_clave}</td>
-                  <td className="py-2 pr-4"><EstadoBadge e={r.estado} /></td>
-                  <td className="py-2 pr-4 font-mono text-xs text-muted-foreground">{r.registrado_por}</td>
+                  <td className="py-2 pr-4">
+                    <EstadoBadge e={r.estado} />
+                  </td>
+                  <td className="py-2 pr-4 font-mono text-xs text-muted-foreground">
+                    {r.registrado_por}
+                  </td>
                 </tr>
               );
             })}
             {filtered.length === 0 && (
-              <tr><td colSpan={4} className="py-8 text-center text-sm text-muted-foreground">
-                {subjectCode !== null ? "Sin registros de asistencia para esta materia." : "Sin registros."}
-              </td></tr>
+              <tr>
+                <td colSpan={4} className="py-8 text-center text-sm text-muted-foreground">
+                  {subjectCode !== null
+                    ? "Sin registros de asistencia para esta materia."
+                    : "Sin registros."}
+                </td>
+              </tr>
             )}
           </tbody>
         </table>
