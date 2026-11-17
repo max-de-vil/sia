@@ -1,14 +1,12 @@
-import { Outlet , useLocation} from "react-router-dom";
-import { Calendar, GraduationCap, History, IdCard, LayoutDashboard, User } from "lucide-react";
+import { Outlet, useLocation } from "react-router-dom";
+import { Calendar, GraduationCap, IdCard, LayoutDashboard, User } from "lucide-react";
 import { AppShell, type NavItem } from "@/components/layout/AppShell";
-
 
 const items: NavItem[] = [
   { to: "/alumno", label: "Inicio", icon: LayoutDashboard },
   { to: "/alumno/credencial", label: "Credencial", icon: IdCard },
   { to: "/alumno/calendario", label: "Calendario", icon: Calendar },
   { to: "/alumno/materias", label: "Materias", icon: GraduationCap },
-  { to: "/alumno/historial", label: "Historial", icon: History },
   { to: "/alumno/perfil", label: "Perfil", icon: User },
 ];
 
