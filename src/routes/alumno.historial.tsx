@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import { useAuth } from "@/context/AuthContext";
 import { historyForStudent, listMySubjects } from "@/services/studentService";
@@ -6,23 +6,36 @@ import { fmtDate } from "@/utils/dateFmt";
 import { Card } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import { filterSubjectHistory } from "./alumno.historialFilter";
 
 export default function HistorialPage() {
   const { user } = useAuth();
-  const [filter, setFilter] = useState<string>("all");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const subjectCode = searchParams.get("materia");
+  const filter = subjectCode ?? "all";
   if (!user) return null;
   const all = historyForStudent(user.code);
   const subjects = listMySubjects(user.code);
-  const filtered = useMemo(
-    () => (filter === "all" ? all : all.filter((a) => a.materia_clave === filter)),
-    [all, filter],
-  );
+  const filtered = filterSubjectHistory(all, subjectCode);
+  const selectedSubject = subjects.find((s) => s.clave_materia === subjectCode);
+
+  function setFilter(value: string) {
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      if (value === "all") next.delete("materia");
+      else next.set("materia", value);
+      return next;
+    });
+  }
 
   return (
     <Card className="p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-lg font-semibold">Historial de asistencia</h3>
+          {subjectCode !== null && (
+            <p className="mt-1 font-medium">{selectedSubject?.nombre ?? "Materia no disponible"}</p>
+          )}
           <p className="text-sm text-muted-foreground">{filtered.length} registros</p>
         </div>
         <Select value={filter} onValueChange={setFilter}>
@@ -57,7 +70,9 @@ export default function HistorialPage() {
               );
             })}
             {filtered.length === 0 && (
-              <tr><td colSpan={4} className="py-8 text-center text-sm text-muted-foreground">Sin registros.</td></tr>
+              <tr><td colSpan={4} className="py-8 text-center text-sm text-muted-foreground">
+                {subjectCode !== null ? "Sin registros de asistencia para esta materia." : "Sin registros."}
+              </td></tr>
             )}
           </tbody>
         </table>

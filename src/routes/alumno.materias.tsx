@@ -1,9 +1,10 @@
-
+import { Link } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { statsForStudent } from "@/services/studentService";
 import { standingFor } from "@/utils/attendanceRules";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { Button } from "@/components/ui/button";
 import { db } from "@/lib/dataStore";
 
 export default function MateriasPage() {
@@ -46,6 +47,11 @@ export default function MateriasPage() {
               </ul>
             </div>
             <p className="mt-2 text-[11px] text-muted-foreground">{total} sesiones registradas</p>
+            <Button asChild variant="outline" className="mt-4 w-full">
+              <Link to={`/alumno/historial?${new URLSearchParams({ materia: subject.clave_materia })}`}>
+                Ver asistencia
+              </Link>
+            </Button>
           </Card>
         );
       })}
