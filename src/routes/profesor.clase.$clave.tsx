@@ -134,7 +134,11 @@ export default function ClasePage() {
         )}
       </div>
 
-      <div role="group" aria-label="Método de pase de lista" className="flex flex-wrap gap-2">
+      <div
+        role="group"
+        aria-label="Método de pase de lista"
+        className="glass-card inline-flex flex-wrap gap-2 rounded-2xl p-1.5"
+      >
         <Button
           variant={mode === "qr" ? "default" : "outline"}
           aria-pressed={mode === "qr"}
@@ -172,7 +176,7 @@ export default function ClasePage() {
 
       {mode === "qr" && (
         <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
-          <Card className="p-4">
+          <Card className="glass-card p-4">
             {active ? (
               <Scanner onScan={handleScan} active={active} />
             ) : (
@@ -190,7 +194,7 @@ export default function ClasePage() {
             </div>
           </Card>
 
-          <Card className="p-4">
+          <Card className="glass-card p-4">
             <h3 className="mb-3 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
               Registro en vivo
             </h3>
@@ -269,7 +273,7 @@ function HistoryTable({
   }
 
   return (
-    <Card className="p-4">
+    <Card className="glass-card p-4">
       <h3 className="mb-3 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
         Historial de asistencia · {dates.length} sesión{dates.length === 1 ? "" : "es"}
       </h3>
