@@ -22,6 +22,7 @@ import {
   AlertDialogCancel,
   AlertDialogAction,
 } from "@/components/ui/alert-dialog";
+import confirmSoundAsset from "@/assets/attendance-confirmation.mp3.asset.json";
 import { db, useDbVersion } from "@/lib/dataStore";
 import { recordAttendance } from "@/services/teacherService";
 import type { AttendanceStatus, Student } from "@/types";
@@ -64,6 +65,7 @@ export function InteractiveAttendance({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [lastChoice, setLastChoice] = useState<"asistencia" | "falta" | null>(null);
+  const [checkPulse, setCheckPulse] = useState(0);
   const [sound, setSound] = useState(true);
   const [soundUnavailable, setSoundUnavailable] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -82,7 +84,7 @@ export function InteractiveAttendance({
   function playSelectionSound() {
     if (!sound) return;
     try {
-      const audio = audioRef.current ?? new Audio("/sounds/attendance-confirmation.mp3");
+      const audio = audioRef.current ?? new Audio(confirmSoundAsset.url);
       audioRef.current = audio;
       audio.currentTime = 0;
       void audio.play().catch(() => setSoundUnavailable(true));
@@ -115,6 +117,7 @@ export function InteractiveAttendance({
       });
       if (!outcome.saved) return;
       playSelectionSound();
+      if (status === "asistencia") setCheckPulse((n) => n + 1);
       if (index < roster.length - 1) setIndex(index + 1);
       else setConfirming(true);
       setLastChoice(null);
@@ -226,23 +229,30 @@ export function InteractiveAttendance({
           </div>
           <div className="grid grid-cols-2 gap-3">
             <Button
-              className="h-20 whitespace-normal text-lg"
-              disabled={saving || !student}
-              onClick={() => void select("asistencia")}
-              aria-label="Asistió"
-            >
-              <Check />
-              Asistió
-            </Button>
-            <Button
-              variant="destructive"
-              className="h-20 whitespace-normal text-lg"
+              className="h-20 whitespace-normal border-0 text-lg text-white shadow-md transition-transform duration-150 hover:brightness-110 active:scale-95 bg-[linear-gradient(135deg,var(--sia-danger),color-mix(in_oklab,var(--sia-danger)_72%,black))]"
               disabled={saving || !student}
               onClick={() => void select("falta")}
               aria-label="Falta"
             >
               <X />
               Falta
+            </Button>
+            <Button
+              className="h-20 whitespace-normal border-0 text-lg text-white shadow-md transition-transform duration-150 hover:brightness-110 active:scale-95 bg-[linear-gradient(135deg,var(--success),color-mix(in_oklab,var(--success)_70%,black))]"
+              disabled={saving || !student}
+              onClick={() => void select("asistencia")}
+              aria-label="Asistió"
+            >
+              <motion.span
+                key={checkPulse}
+                initial={reducedMotion ? false : { scale: 0.4, rotate: -30, opacity: 0.4 }}
+                animate={{ scale: 1, rotate: 0, opacity: 1 }}
+                transition={{ type: "spring", stiffness: 500, damping: 15 }}
+                className="inline-flex"
+              >
+                <Check />
+              </motion.span>
+              Asistió
             </Button>
           </div>
           <div className="min-h-6" aria-live="polite">
