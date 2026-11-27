@@ -266,3 +266,149 @@
 .scan-line {
   animation: scan-line 2.2s ease-in-out infinite;
 }
+
+
+/* ============================================================
+   SIA Profesor · Liquid glass visual system
+   Only active inside the profesor AppShell.
+   ============================================================ */
+.sia-profesor-shell {
+  --prof-glass-edge: rgba(255,255,255,.62);
+  --prof-glass-line: rgba(13, 28, 76, .12);
+  background:
+    radial-gradient(ellipse at 76% 9%, rgba(253,205,6,.22), transparent 31rem),
+    radial-gradient(ellipse at 15% 34%, rgba(47,128,237,.15), transparent 34rem),
+    radial-gradient(ellipse at 88% 86%, rgba(103,184,95,.10), transparent 28rem),
+    linear-gradient(135deg,#f7f4ea 0%,#eef2fa 48%,#f8f3e7 100%) !important;
+}
+.sia-profesor-shell > aside:first-of-type {
+  background: linear-gradient(165deg,rgba(9,20,76,.94),rgba(18,39,103,.86)) !important;
+  color: #fff8e8 !important;
+  border-right: 1px solid rgba(255,255,255,.18) !important;
+  box-shadow: 12px 0 48px -30px rgba(0,14,70,.58);
+  backdrop-filter: blur(30px) saturate(175%);
+  -webkit-backdrop-filter: blur(30px) saturate(175%);
+}
+.sia-profesor-shell > aside:first-of-type .text-sidebar-foreground,
+.sia-profesor-shell > aside:first-of-type .text-muted-foreground { color: rgba(255,248,230,.76) !important; }
+.sia-profesor-shell > aside:first-of-type nav a:not([class*="bg-[color:var(--sia-gold)]"]) {
+  color: rgba(255,255,255,.82);
+  border: 1px solid transparent;
+}
+.sia-profesor-shell > aside:first-of-type nav a:hover {
+  background: rgba(255,255,255,.13) !important;
+  border-color: rgba(255,255,255,.16);
+}
+.sia-profesor-shell > aside:first-of-type nav a[class*="bg-[color:var(--sia-gold)]"] {
+  box-shadow: 0 8px 24px rgba(253,205,6,.24), inset 0 1px 0 rgba(255,255,255,.5);
+}
+.sia-profesor-shell > aside:first-of-type > div:first-child {
+  background: rgba(255,255,255,.96);
+  border-color: rgba(255,255,255,.22) !important;
+}
+.sia-profesor-shell > aside:first-of-type > div:last-child {
+  border-color: rgba(255,255,255,.18) !important;
+}
+.sia-profesor-shell > aside:first-of-type button { color: rgba(255,248,230,.86); }
+.sia-profesor-shell > div > header {
+  background: rgba(255,255,255,.58) !important;
+  border-bottom: 1px solid rgba(255,255,255,.72) !important;
+  box-shadow: 0 8px 36px -24px rgba(12,31,88,.34);
+  backdrop-filter: blur(28px) saturate(185%);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+}
+.sia-profesor-shell > div > header > div:last-child > div:last-child {
+  background: rgba(255,255,255,.62);
+  border-color: rgba(255,255,255,.85);
+  box-shadow: 0 8px 24px -16px rgba(12,31,88,.35);
+  backdrop-filter: blur(18px);
+}
+.sia-profesor-shell main {
+  position: relative;
+  isolation: isolate;
+}
+.sia-profesor-shell main > div > div:first-child h2 {
+  color: #111d43;
+  text-shadow: 0 2px 18px rgba(255,255,255,.7);
+}
+.sia-profesor-shell main .rounded-xl.border.bg-card,
+.sia-profesor-shell main .rounded-xl.border:not([class*="bg-"]) {
+  background: rgba(255,255,255,.54) !important;
+  border: 1px solid rgba(255,255,255,.88) !important;
+  outline: 1px solid rgba(19,43,105,.055);
+  box-shadow:
+    0 18px 48px -28px rgba(13,35,91,.30),
+    0 4px 14px -8px rgba(13,35,91,.15),
+    inset 0 1px 0 rgba(255,255,255,.94) !important;
+  backdrop-filter: blur(26px) saturate(175%);
+  -webkit-backdrop-filter: blur(26px) saturate(175%);
+  transition: transform .28s cubic-bezier(.2,.8,.2,1), box-shadow .28s ease, border-color .28s ease;
+}
+.sia-profesor-shell main .rounded-xl.border.bg-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(253,205,6,.72) !important;
+  box-shadow: 0 24px 58px -28px rgba(13,35,91,.36), inset 0 1px 0 rgba(255,255,255,.98) !important;
+}
+.sia-profesor-shell main .rounded-xl.border.bg-card > ul > li,
+.sia-profesor-shell main .rounded-xl.border.bg-card a.block {
+  background: rgba(255,255,255,.43) !important;
+  border-color: rgba(255,255,255,.82) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.82);
+  backdrop-filter: blur(16px);
+}
+.sia-profesor-shell main .rounded-xl.border.bg-card > ul > li:hover,
+.sia-profesor-shell main .rounded-xl.border.bg-card a.block:hover {
+  background: rgba(255,255,255,.72) !important;
+  border-color: rgba(253,205,6,.8) !important;
+  transform: translateY(-2px);
+}
+.sia-profesor-shell main input,
+.sia-profesor-shell main select,
+.sia-profesor-shell main textarea {
+  background: rgba(255,255,255,.62) !important;
+  border-color: rgba(19,43,105,.14) !important;
+  box-shadow: inset 0 1px 3px rgba(13,35,91,.04);
+  backdrop-filter: blur(14px);
+}
+.sia-profesor-shell main table thead tr { background: rgba(20,48,120,.07); }
+.sia-profesor-shell main table tbody tr { transition: background .18s ease; }
+.sia-profesor-shell main table tbody tr:hover { background: rgba(253,205,6,.10); }
+.sia-profesor-shell main button:not([aria-label="Cambiar tema"]):hover {
+  filter: saturate(1.12);
+}
+.dark .sia-profesor-shell {
+  background:
+    radial-gradient(ellipse at 78% 8%,rgba(47,128,237,.24),transparent 32rem),
+    radial-gradient(ellipse at 12% 38%,rgba(253,205,6,.10),transparent 30rem),
+    linear-gradient(135deg,#0b1430 0%,#101d42 52%,#0b1734 100%) !important;
+}
+.dark .sia-profesor-shell > div > header {
+  background: rgba(12,25,58,.64) !important;
+  border-color: rgba(255,255,255,.10) !important;
+}
+.dark .sia-profesor-shell main > div > div:first-child h2 { color: #fff8e8; }
+.dark .sia-profesor-shell main .rounded-xl.border.bg-card,
+.dark .sia-profesor-shell main .rounded-xl.border:not([class*="bg-"]) {
+  background: rgba(24,43,87,.54) !important;
+  border-color: rgba(255,255,255,.16) !important;
+  outline-color: rgba(255,255,255,.06);
+  box-shadow: 0 20px 48px -28px rgba(0,0,0,.62), inset 0 1px 0 rgba(255,255,255,.13) !important;
+}
+.dark .sia-profesor-shell main .rounded-xl.border.bg-card > ul > li,
+.dark .sia-profesor-shell main .rounded-xl.border.bg-card a.block {
+  background: rgba(255,255,255,.055) !important;
+  border-color: rgba(255,255,255,.12) !important;
+}
+.dark .sia-profesor-shell main input,
+.dark .sia-profesor-shell main select,
+.dark .sia-profesor-shell main textarea { background: rgba(15,29,65,.68) !important; }
+@media (max-width: 640px) {
+  .sia-profesor-shell main { padding-top: 1.25rem; }
+  .sia-profesor-shell main .rounded-xl.border.bg-card { border-radius: 1.25rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sia-profesor-shell *, .sia-profesor-shell *::before, .sia-profesor-shell *::after {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+  }
+}
