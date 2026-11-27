@@ -65,7 +65,7 @@ export function AppShell({ role, items, children, title }: Props) {
   );
 
   return (
-    <div className="flex min-h-screen w-full bg-background text-foreground">
+    <div className={cn("flex min-h-screen w-full bg-background text-foreground", role === "profesor" && "sia-profesor-shell")}>
       {/* Columna izquierda desktop: logo fijo + sidebar siempre expandida */}
       <aside className="hidden lg:flex sticky top-0 h-screen w-72 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
         {/* Bloque del logo — misma altura que el header superior */}
