@@ -1,0 +1,380 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ============================================================
+   SIA Prepa Tala — Institutional Design Tokens
+   Paleta institucional: azul UdeG + dorado SIA
+   ============================================================ */
+
+@theme inline {
+  --font-sans: "Montserrat", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "Montserrat", ui-sans-serif, system-ui, sans-serif;
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-gold: var(--gold);
+  --color-gold-foreground: var(--gold-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+
+  /* Categorical brand accents (KPIs, charts, badges) */
+  --color-brand-blue: var(--sia-blue);
+  --color-brand-gold: var(--sia-gold);
+  --color-brand-electric: var(--sia-electric);
+  --color-brand-agave: var(--sia-agave);
+  --color-brand-orange: var(--sia-orange);
+  --color-brand-magenta: var(--sia-magenta);
+}
+
+:root {
+  --radius: 0.875rem;
+
+  /* ===== SIA brand core (raw) ===== */
+  --sia-blue: hsl(240 100% 22%);          /* #000072 */
+  --sia-blue-hover: hsl(240 75% 35%);     /* #1A1A9A */
+  --sia-gold: hsl(48 98% 51%);            /* #FDCD06 */
+  --sia-gold-hover: hsl(46 100% 45%);     /* #E7B800 */
+  --sia-electric: hsl(213 85% 56%);       /* #2F80ED */
+  --sia-agave: hsl(115 39% 55%);          /* #67B85F */
+  --sia-orange: hsl(28 89% 55%);          /* #F28C28 */
+  --sia-magenta: hsl(322 68% 56%);        /* #D946A3 */
+  --sia-cream: hsl(45 100% 95%);          /* #FFF8E8 */
+  --sia-sand: hsl(43 38% 84%);            /* #E8DFC7 */
+  --sia-danger: hsl(0 76% 63%);           /* #E65A5A */
+
+  /* ===== Light surfaces ===== */
+  --background: hsl(48 41% 94%);          /* #F7F4EA cream paper */
+  --foreground: hsl(0 0% 12%);            /* #1E1E1E */
+
+  --card: hsl(45 80% 98%);                /* #FFFDF8 */
+  --card-foreground: hsl(0 0% 12%);
+  --popover: hsl(0 0% 100%);
+  --popover-foreground: hsl(0 0% 12%);
+
+  /* Primary = azul institucional */
+  --primary: var(--sia-blue);
+  --primary-foreground: hsl(0 0% 100%);
+
+  --secondary: hsl(43 38% 90%);
+  --secondary-foreground: var(--sia-blue);
+
+  --muted: hsl(43 30% 92%);
+  --muted-foreground: hsl(222 9% 41%);    /* #5F6472 */
+
+  --accent: hsl(48 100% 92%);             /* warm gold tint */
+  --accent-foreground: var(--sia-blue);
+
+  --destructive: var(--sia-danger);
+  --destructive-foreground: hsl(0 0% 100%);
+
+  --border: hsl(43 38% 84%);              /* #E8DFC7 */
+  --input: hsl(43 38% 84%);
+  --ring: var(--sia-electric);
+
+  --gold: var(--sia-gold);
+  --gold-foreground: var(--sia-blue);
+
+  --success: var(--sia-agave);
+  --warning: var(--sia-gold);
+  --danger: var(--sia-danger);
+
+  --chart-1: var(--sia-electric);
+  --chart-2: var(--sia-blue);
+  --chart-3: var(--sia-agave);
+  --chart-4: var(--sia-orange);
+  --chart-5: var(--sia-magenta);
+
+  /* ===== Sidebar (light) ===== */
+  --sidebar: hsl(45 80% 98%);             /* #FFFDF8 */
+  --sidebar-foreground: hsl(0 0% 12%);
+  --sidebar-primary: var(--sia-gold);
+  --sidebar-primary-foreground: var(--sia-blue);
+  --sidebar-accent: hsl(48 100% 95%);
+  --sidebar-accent-foreground: var(--sia-blue);
+  --sidebar-border: hsl(43 38% 84%);
+  --sidebar-ring: var(--sia-gold);
+}
+
+.dark {
+  /* ===== Dark surfaces (universitario, sin negros puros) ===== */
+  --background: hsl(226 57% 14%);         /* #101B3A */
+  --foreground: hsl(48 100% 95%);         /* #FFF8E6 */
+
+  --card: hsl(226 60% 20%);               /* #152451 */
+  --card-foreground: hsl(48 100% 95%);
+  --popover: hsl(225 56% 26%);            /* #1D2F66 */
+  --popover-foreground: hsl(48 100% 95%);
+
+  --primary: hsl(223 100% 65%);           /* #4D7DFF interactive */
+  --primary-foreground: hsl(0 0% 100%);
+
+  --secondary: hsl(225 56% 26%);
+  --secondary-foreground: hsl(48 100% 95%);
+
+  --muted: hsl(225 56% 26%);
+  --muted-foreground: hsl(222 22% 69%);   /* #9FA8C2 */
+
+  --accent: hsl(224 54% 33%);             /* #263D80 */
+  --accent-foreground: hsl(48 100% 95%);
+
+  --destructive: var(--sia-danger);
+  --destructive-foreground: hsl(0 0% 100%);
+
+  --border: hsl(224 54% 33%);             /* #263D80 */
+  --input: hsl(224 54% 33%);
+  --ring: hsl(223 100% 65%);
+
+  --gold: hsl(48 100% 60%);               /* #FFD633 */
+  --gold-foreground: var(--sia-blue);
+
+  --success: var(--sia-agave);
+  --warning: hsl(48 100% 60%);
+  --danger: var(--sia-danger);
+
+  --chart-1: hsl(223 100% 65%);
+  --chart-2: hsl(48 100% 60%);
+  --chart-3: var(--sia-agave);
+  --chart-4: var(--sia-orange);
+  --chart-5: var(--sia-magenta);
+
+  /* ===== Sidebar (dark) ===== */
+  --sidebar: hsl(226 57% 12%);            /* #0D1630 */
+  --sidebar-foreground: hsl(48 100% 95%);
+  --sidebar-primary: var(--sia-gold);
+  --sidebar-primary-foreground: var(--sia-blue);
+  --sidebar-accent: hsl(225 56% 26%);
+  --sidebar-accent-foreground: hsl(48 100% 95%);
+  --sidebar-border: hsl(224 54% 33%);
+  --sidebar-ring: var(--sia-gold);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+  html, body {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+}
+
+@layer utilities {
+  .glass {
+    background-color: color-mix(in oklab, white 8%, transparent);
+    backdrop-filter: blur(20px) saturate(140%);
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
+    border: 1px solid color-mix(in oklab, white 18%, transparent);
+  }
+  .glass-dark {
+    background-color: color-mix(in oklab, black 35%, transparent);
+    backdrop-filter: blur(24px) saturate(140%);
+    -webkit-backdrop-filter: blur(24px) saturate(140%);
+    border: 1px solid color-mix(in oklab, white 12%, transparent);
+  }
+  /* Superficie glass sobria e institucional: blur moderado, borde fino, sombra ligera */
+  .glass-card {
+    background-color: color-mix(in oklab, var(--color-card) 72%, transparent);
+    backdrop-filter: blur(14px) saturate(130%);
+    -webkit-backdrop-filter: blur(14px) saturate(130%);
+    border: 1px solid color-mix(in oklab, var(--sia-blue) 14%, transparent);
+    box-shadow:
+      0 10px 28px -14px color-mix(in oklab, var(--sia-blue) 28%, transparent),
+      inset 0 1px 0 color-mix(in oklab, white 35%, transparent);
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
+  }
+  .dark .glass-card {
+    background-color: color-mix(in oklab, var(--color-card) 60%, transparent);
+    border-color: color-mix(in oklab, white 10%, transparent);
+    box-shadow:
+      0 10px 28px -14px color-mix(in oklab, black 55%, transparent),
+      inset 0 1px 0 color-mix(in oklab, white 8%, transparent);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .glass-card { transition: none; }
+  }
+
+  .text-gold { color: var(--gold); }
+  .bg-gold { background-color: var(--gold); }
+  .border-gold { border-color: var(--gold); }
+  .ring-gold { --tw-ring-color: var(--gold); }
+
+  .text-brand-blue { color: var(--sia-blue); }
+  .bg-brand-blue { background-color: var(--sia-blue); }
+  .text-brand-electric { color: var(--sia-electric); }
+  .text-brand-agave { color: var(--sia-agave); }
+  .text-brand-orange { color: var(--sia-orange); }
+  .text-brand-magenta { color: var(--sia-magenta); }
+}
+
+@keyframes scan-line {
+  0% { transform: translateY(0%); }
+  50% { transform: translateY(100%); }
+  100% { transform: translateY(0%); }
+}
+.scan-line {
+  animation: scan-line 2.2s ease-in-out infinite;
+}
+
+
+/* ============================================================
+   SIA · Profesor — Glassmorphism layer
+   Scoped to the professor shell; other roles remain unchanged.
+   ============================================================ */
+.sia-profesor-shell {
+  --prof-glass-border: color-mix(in srgb, var(--sia-blue) 12%, transparent);
+  --prof-glass-shadow: 0 18px 48px -30px color-mix(in srgb, var(--sia-blue) 38%, transparent);
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 82% 4%, color-mix(in srgb, var(--sia-gold) 18%, transparent), transparent 34rem),
+    radial-gradient(ellipse at 10% 48%, color-mix(in srgb, var(--sia-electric) 9%, transparent), transparent 36rem),
+    var(--color-background);
+}
+.sia-profesor-shell > aside:first-of-type {
+  background: color-mix(in srgb, var(--color-sidebar) 82%, transparent);
+  border-right-color: var(--prof-glass-border);
+  backdrop-filter: blur(24px) saturate(145%);
+  -webkit-backdrop-filter: blur(24px) saturate(145%);
+}
+.sia-profesor-shell > aside:first-of-type > div:first-child,
+.sia-profesor-shell > aside:first-of-type > div:last-child {
+  border-color: var(--prof-glass-border);
+}
+.sia-profesor-shell > div > header {
+  background: color-mix(in srgb, var(--color-background) 76%, transparent);
+  border-color: var(--prof-glass-border);
+  box-shadow: 0 8px 30px -26px var(--sia-blue);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+}
+.sia-profesor-shell main {
+  position: relative;
+  z-index: 0;
+}
+.sia-profesor-shell main .rounded-xl.border.bg-card,
+.sia-profesor-shell main .rounded-xl.border:not([class*="bg-"]) {
+  background: color-mix(in srgb, var(--color-card) 76%, transparent);
+  border-color: var(--prof-glass-border);
+  box-shadow: var(--prof-glass-shadow), inset 0 1px 0 color-mix(in srgb, white 38%, transparent);
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  transition: transform .24s ease, box-shadow .24s ease, border-color .24s ease;
+}
+.sia-profesor-shell main .rounded-xl.border.bg-card:hover {
+  border-color: color-mix(in srgb, var(--sia-gold) 48%, var(--prof-glass-border));
+  box-shadow: 0 22px 52px -30px color-mix(in srgb, var(--sia-blue) 46%, transparent), inset 0 1px 0 color-mix(in srgb, white 42%, transparent);
+}
+.sia-profesor-shell main .rounded-xl.border.bg-card > ul > li,
+.sia-profesor-shell main .rounded-xl.border.bg-card a.block {
+  background: color-mix(in srgb, var(--color-card) 52%, transparent);
+  border-color: var(--prof-glass-border);
+  transition: background .2s ease, border-color .2s ease, transform .2s ease;
+}
+.sia-profesor-shell main .rounded-xl.border.bg-card > ul > li:hover,
+.sia-profesor-shell main .rounded-xl.border.bg-card a.block:hover {
+  background: color-mix(in srgb, var(--sia-gold) 10%, var(--color-card));
+  border-color: color-mix(in srgb, var(--sia-gold) 58%, transparent);
+  transform: translateY(-2px);
+}
+.sia-profesor-shell main input,
+.sia-profesor-shell main select,
+.sia-profesor-shell main textarea {
+  background-color: color-mix(in srgb, var(--color-card) 78%, transparent);
+  border-color: var(--prof-glass-border);
+  backdrop-filter: blur(12px);
+}
+.sia-profesor-shell main table thead tr {
+  background: color-mix(in srgb, var(--sia-blue) 5%, transparent);
+}
+.sia-profesor-shell main table tbody tr {
+  transition: background .18s ease;
+}
+.sia-profesor-shell main table tbody tr:hover {
+  background: color-mix(in srgb, var(--sia-gold) 8%, transparent);
+}
+.sia-profesor-shell main button:not([aria-label="Cambiar tema"]),
+.sia-profesor-shell main a[class*="rounded"] {
+  transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
+}
+.sia-profesor-shell main button:not([aria-label="Cambiar tema"]):hover {
+  filter: saturate(1.08);
+}
+.dark .sia-profesor-shell {
+  --prof-glass-border: color-mix(in srgb, white 11%, transparent);
+  --prof-glass-shadow: 0 20px 50px -30px color-mix(in srgb, black 72%, transparent);
+  background:
+    radial-gradient(ellipse at 84% 0%, color-mix(in srgb, var(--sia-electric) 18%, transparent), transparent 34rem),
+    radial-gradient(ellipse at 8% 54%, color-mix(in srgb, var(--sia-gold) 7%, transparent), transparent 34rem),
+    var(--color-background);
+}
+.dark .sia-profesor-shell main .rounded-xl.border.bg-card,
+.dark .sia-profesor-shell main .rounded-xl.border:not([class*="bg-"]) {
+  background: color-mix(in srgb, var(--color-card) 70%, transparent);
+  box-shadow: var(--prof-glass-shadow), inset 0 1px 0 color-mix(in srgb, white 9%, transparent);
+}
+.dark .sia-profesor-shell main .rounded-xl.border.bg-card > ul > li,
+.dark .sia-profesor-shell main .rounded-xl.border.bg-card a.block {
+  background: color-mix(in srgb, var(--color-card) 72%, transparent);
+}
+@media (max-width: 640px) {
+  .sia-profesor-shell main { padding-top: 1.25rem; }
+  .sia-profesor-shell main .rounded-xl.border.bg-card { border-radius: 1.15rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sia-profesor-shell *, .sia-profesor-shell *::before, .sia-profesor-shell *::after {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+  }
+}
