@@ -81,6 +81,8 @@ export function AppShell({ role, items, children, title }: Props) {
                 <li key={it.to}>
                   <Link
                     to={it.to}
+                    data-active={active ? "true" : "false"}
+                    aria-current={active ? "page" : undefined}
                     className={cn(
                       "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200 ease-out will-change-transform",
                       active
@@ -132,6 +134,8 @@ export function AppShell({ role, items, children, title }: Props) {
                       <Link
                         to={it.to}
                         onClick={() => setMobileOpen(false)}
+                        data-active={active ? "true" : "false"}
+                        aria-current={active ? "page" : undefined}
                         className={cn(
                           "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200 ease-out",
                           active
