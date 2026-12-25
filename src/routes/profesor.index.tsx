@@ -135,7 +135,7 @@ export default function ProfesorHome() {
             </div>
           ) : (
             <ul className="teacher-subject-list">
-              {stats.map(({ subject, totalStudents: count, avgPercent }) => (
+              {stats.map(({ subject, totalStudents: count }) => (
                 <li key={subject.clave_materia}>
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold">{subject.nombre}</p>
