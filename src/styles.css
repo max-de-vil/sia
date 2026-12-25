@@ -785,3 +785,65 @@
 .sia-profesor-shell main .teacher-subject-row:hover {
   border-color: rgba(151,132,255,.48) !important;
 }
+
+
+/* Gradient mesh + navigation state correction. */
+.sia-profesor-shell {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: #0a122b !important;
+}
+.sia-profesor-shell::before {
+  content: "";
+  position: fixed;
+  inset: -12%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 32% 40% at 15% 16%, rgba(49, 105, 255, .48), transparent 72%),
+    radial-gradient(ellipse 28% 34% at 52% 5%, rgba(113, 65, 255, .42), transparent 74%),
+    radial-gradient(ellipse 32% 38% at 92% 24%, rgba(0, 190, 220, .30), transparent 72%),
+    radial-gradient(ellipse 34% 42% at 80% 78%, rgba(90, 52, 230, .32), transparent 74%),
+    radial-gradient(ellipse 30% 36% at 24% 88%, rgba(0, 166, 197, .27), transparent 72%),
+    radial-gradient(ellipse 22% 30% at 48% 56%, rgba(40, 74, 160, .28), transparent 76%);
+  filter: blur(42px) saturate(135%);
+  opacity: .92;
+  transform: translateZ(0);
+}
+.sia-profesor-shell > * { position: relative; z-index: 1; }
+.sia-profesor-shell .professor-sidebar nav a[data-active="false"] {
+  color: #d5def6 !important;
+  background: rgba(255,255,255,.025) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+.sia-profesor-shell .professor-sidebar nav a[data-active="false"]:hover {
+  color: #fff !important;
+  background: rgba(143,155,255,.13) !important;
+  border-color: rgba(160,181,255,.14) !important;
+}
+.sia-profesor-shell .professor-sidebar nav a[data-active="true"] {
+  color: #fff !important;
+  background: linear-gradient(110deg,#7057ff 0%,#5149df 100%) !important;
+  border-color: rgba(187,174,255,.46) !important;
+  box-shadow: 0 8px 24px rgba(91,71,255,.27), inset 0 1px 0 rgba(255,255,255,.22) !important;
+}
+.sia-profesor-shell .teacher-hero h2 { font-size: clamp(2rem, 3vw, 2.65rem); }
+.sia-profesor-shell .teacher-dashboard { gap: 1.35rem; }
+.sia-profesor-shell .teacher-metric { min-height: 7.25rem; padding: 1rem 1.15rem !important; }
+.sia-profesor-shell .teacher-section { padding: 1.3rem !important; }
+.sia-profesor-shell .teacher-content-grid { grid-template-columns: minmax(0,1.3fr) minmax(19rem,.95fr); }
+@media (max-width: 1200px) {
+  .sia-profesor-shell .teacher-content-grid { grid-template-columns: minmax(0,1.15fr) minmax(18rem,1fr); }
+}
+@media (max-width: 900px) {
+  .sia-profesor-shell .teacher-content-grid { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sia-profesor-shell::before { animation: teacher-mesh-drift 26s ease-in-out infinite alternate; }
+  @keyframes teacher-mesh-drift {
+    from { transform: translate3d(-1.2%, -1%, 0) scale(1); }
+    to { transform: translate3d(1.2%, 1%, 0) scale(1.06); }
+  }
+}
