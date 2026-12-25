@@ -6,7 +6,6 @@ import {
   ArrowUpRight,
   BookOpen,
   CalendarDays,
-  Clock3,
   Code2,
   Cpu,
   Layers3,
