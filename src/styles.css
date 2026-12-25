@@ -773,3 +773,15 @@
     animation-duration: .01ms !important;
   }
 }
+
+
+/* Final interaction overrides for the redesigned teacher cards. */
+.sia-profesor-shell main .teacher-metric.rounded-xl.border.bg-card:hover,
+.sia-profesor-shell main .teacher-section.rounded-xl.border.bg-card:hover {
+  transform: none;
+  border-color: var(--teacher-line) !important;
+  box-shadow: 0 16px 42px -30px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.07) !important;
+}
+.sia-profesor-shell main .teacher-subject-row:hover {
+  border-color: rgba(151,132,255,.48) !important;
+}
