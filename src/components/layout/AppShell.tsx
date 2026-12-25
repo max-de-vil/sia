@@ -67,7 +67,7 @@ export function AppShell({ role, items, children, title }: Props) {
   return (
     <div className={cn("flex min-h-screen w-full bg-background text-foreground", role === "profesor" && "sia-profesor-shell")}>
       {/* Columna izquierda desktop: logo fijo + sidebar siempre expandida */}
-      <aside className="hidden lg:flex sticky top-0 h-screen w-72 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
+      <aside className="professor-sidebar hidden lg:flex sticky top-0 h-screen w-72 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
         {/* Bloque del logo — misma altura que el header superior */}
         <div className="h-16 shrink-0 flex items-center justify-center border-b border-sidebar-border px-4">
           {LogoBlock}
@@ -158,7 +158,7 @@ export function AppShell({ role, items, children, title }: Props) {
 
       {/* Main */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-border bg-background/85 px-4 backdrop-blur lg:px-8">
+        <header className="professor-topbar sticky top-0 z-30 flex h-20 items-center justify-between gap-3 border-b border-border bg-background/85 px-4 backdrop-blur lg:px-8">
           {/* LEFT — mobile menu + page title */}
           <div className="flex items-center gap-3 min-w-0">
             <button
@@ -179,7 +179,7 @@ export function AppShell({ role, items, children, title }: Props) {
             <Button variant="ghost" size="icon" onClick={toggle} aria-label="Cambiar tema">
               {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </Button>
-            <div className="flex items-center gap-2 rounded-full border border-border bg-card px-2.5 py-1.5 text-xs">
+            <div className="professor-user flex items-center gap-2 rounded-full border border-border bg-card px-2.5 py-1.5 text-xs">
               <div className="h-7 w-7 rounded-full bg-[color:var(--sia-blue)] flex items-center justify-center text-white font-semibold">
                 {firstName(user.name).charAt(0) || user.name.charAt(0)}
               </div>
