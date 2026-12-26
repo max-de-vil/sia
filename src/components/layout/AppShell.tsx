@@ -75,13 +75,9 @@ export function AppShell({ role, items, children, title }: Props) {
                 onClick={mobile ? () => setMobileOpen(false) : undefined}
                 data-active={active ? "true" : "false"}
                 aria-current={active ? "page" : undefined}
-                className={cn(
-                  "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
-                  active
-                    ? "bg-[color:var(--sia-gold)] text-[color:var(--sia-blue)] font-bold shadow-sm"
-                    : "text-sidebar-foreground/85 hover:bg-[color:var(--sia-gold)]/15",
-                )}
+                className={cn("sia-nav-item group relative isolate flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium", active ? "is-active font-bold text-white" : "text-sidebar-foreground/85")}
               >
+                {active && <motion.span layoutId="sia-active-navigation" className="sia-nav-active-bg absolute inset-0 -z-10 rounded-xl" transition={{ type: "spring", stiffness: 380, damping: 34 }} />}
                 <it.icon className="h-4 w-4 shrink-0" />
                 <span>{it.label}</span>
               </Link>
