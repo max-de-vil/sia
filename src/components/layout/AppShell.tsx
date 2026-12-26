@@ -59,7 +59,7 @@ export function AppShell({ role, items, children, title }: Props) {
 
   const LogoBlock = (
     <Link to="/" className="flex h-full items-center justify-center" aria-label="SIA - Inicio">
-      <img src={LOGO_WHITE} alt="SIA Prepa Tala" className="h-16 sm:h-20 w-auto max-w-full object-contain" draggable={false} />
+      <img src={LOGO_WHITE} alt="SIA Prepa Tala" className="h-20 sm:h-24 w-auto max-w-full object-contain" draggable={false} />
     </Link>
   );
 
