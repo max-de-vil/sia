@@ -100,8 +100,8 @@ export function AppShell({ role, items, children, title }: Props) {
           <span className="hidden text-sm font-medium sm:inline">Menú</span>
         </button>
         <div className="min-w-0 flex-1 leading-tight">
-          <div className="text-[.65rem] font-bold tracking-[.2em] text-cyan-300">PANEL DOCENTE</div>
-          <h1 className="truncate text-base font-extrabold tracking-[.08em] text-white sm:text-lg">PANEL DEL PROFESOR</h1>
+          <div className="text-[.65rem] font-bold tracking-[.2em] text-cyan-300">{role === "profesor" ? "PANEL DOCENTE" : "SISTEMA INTEGRAL DE ASISTENCIA"}</div>
+          <h1 className="truncate text-base font-extrabold tracking-[.08em] text-white sm:text-lg">{role === "profesor" ? "PANEL DEL PROFESOR" : title.toUpperCase()}</h1>
         </div>
         <div className="relative">
           <button
@@ -125,8 +125,8 @@ export function AppShell({ role, items, children, title }: Props) {
               <button type="button" aria-label="Cerrar datos del profesor" onClick={() => setProfileOpen(false)} className="fixed inset-0 z-40 cursor-default" />
               <div className="absolute right-0 top-full z-50 mt-3 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-600 bg-[#17264b] p-4 text-slate-100 shadow-2xl">
                 <div className="mb-3 border-b border-slate-600 pb-3">
-                  <div className="text-xs font-bold tracking-[.16em] text-cyan-300">PANEL DOCENTE</div>
-                  <div className="mt-1 text-base font-bold">PANEL DEL PROFESOR</div>
+                  <div className="text-xs font-bold tracking-[.16em] text-cyan-300">{role === "profesor" ? "PANEL DOCENTE" : "CUENTA INSTITUCIONAL"}</div>
+                  <div className="mt-1 text-base font-bold">{role === "profesor" ? "PANEL DEL PROFESOR" : "Datos de usuario"}</div>
                 </div>
                 <div className="space-y-3">
                   <div>
