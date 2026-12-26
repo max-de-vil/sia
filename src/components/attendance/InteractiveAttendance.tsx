@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AlertTriangle, Check, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -16,11 +16,19 @@ interface Props {
 }
 export function InteractiveAttendance({ students, subjectCode, teacherCode, date, onBusyChange }: Props) {
   useDbVersion();
-  const [index, setIndex] = useState(0);
+  const draftKey = "sia:attendance:" + teacherCode + ":" + subjectCode + ":" + date;
+  const [index, setIndex] = useState(() => {
+    try { return Math.min(Number(sessionStorage.getItem(draftKey + ":index") || 0), Math.max(0, students.length - 1)); }
+    catch { return 0; }
+  });
   const [saving, setSaving] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [finished, setFinished] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    try { sessionStorage.setItem(draftKey + ":index", String(index)); } catch { /* storage unavailable */ }
+  }, [draftKey, index]);
   const student = students[index];
   const records = db().attendance.filter((record) => record.materia_clave === subjectCode && record.fecha === date);
   const statuses = new Map(records.map((record) => [record.alumno_codigo, record.estado]));
