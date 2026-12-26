@@ -1,13 +1,11 @@
 import { useState, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
-import { LogOut, Menu, Moon, Sun, X } from "lucide-react";
+import { LogOut, Menu, X } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { useTheme } from "@/context/ThemeContext";
-import { LOGO_COLOR, LOGO_WHITE } from "@/lib/brand";
+import { LOGO_WHITE } from "@/lib/brand";
 import { firstName } from "@/utils/name";
 import type { Role } from "@/types";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export interface NavItem {
@@ -25,14 +23,13 @@ interface Props {
 
 export function AppShell({ role, items, children, title }: Props) {
   const { user, logout, loading } = useAuth();
-  const { theme, toggle } = useTheme();
   const nav = useNavigate();
   const path = useLocation().pathname;
   const [mobileOpen, setMobileOpen] = useState(false);
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
+      <div className="flex min-h-screen items-center justify-center bg-background">
         <div className="h-10 w-10 animate-spin rounded-full border-2 border-muted border-t-primary" />
       </div>
     );
@@ -45,157 +42,105 @@ export function AppShell({ role, items, children, title }: Props) {
     nav("/login");
   }
 
-  const logo = theme === "dark" ? LOGO_WHITE : LOGO_COLOR;
-
-  // Single active item: longest matching prefix wins.
   const activeTo = items
     .filter((it) => path === it.to || path.startsWith(it.to + "/"))
     .sort((a, b) => b.to.length - a.to.length)[0]?.to;
 
-  // Logo block — identical visual size whether sidebar is expanded or collapsed.
   const LogoBlock = (
-    <Link to="/" className="flex items-center justify-center" aria-label="Inicio">
-      <img
-        src={logo}
-        alt="SIA Prepa Tala"
-        className="h-16 w-auto object-contain"
-        draggable={false}
-      />
+    <Link to="/" className="flex h-full items-center justify-center" aria-label="SIA - Inicio">
+      <img src={LOGO_WHITE} alt="SIA Prepa Tala" className="h-11 w-auto max-w-full object-contain" draggable={false} />
     </Link>
   );
 
+  const Navigation = ({ mobile = false }: { mobile?: boolean }) => (
+    <nav className={cn("flex-1 overflow-y-auto", mobile ? "p-3 pt-5" : "p-2.5 pt-5")}>
+      <ul className="space-y-1">
+        {items.map((it) => {
+          const active = it.to === activeTo;
+          return (
+            <li key={it.to}>
+              <Link
+                to={it.to}
+                onClick={mobile ? () => setMobileOpen(false) : undefined}
+                data-active={active ? "true" : "false"}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
+                  active
+                    ? "bg-[color:var(--sia-gold)] text-[color:var(--sia-blue)] font-bold shadow-sm"
+                    : "text-sidebar-foreground/85 hover:bg-[color:var(--sia-gold)]/15",
+                )}
+              >
+                <it.icon className="h-4 w-4 shrink-0" />
+                <span>{it.label}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+
   return (
-    <div className={cn("flex min-h-screen w-full bg-background text-foreground", role === "profesor" && "sia-profesor-shell")}>
-      {/* Columna izquierda desktop: logo fijo + sidebar siempre expandida */}
-      <aside className="professor-sidebar hidden lg:flex sticky top-0 h-screen w-72 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
-        {/* Bloque del logo — misma altura que el header superior */}
-        <div className="h-16 shrink-0 flex items-center justify-center border-b border-sidebar-border px-4">
+    <div className={cn("flex min-h-screen w-full flex-col bg-background text-foreground", role === "profesor" && "sia-profesor-shell")}>
+      {/* Barra institucional independiente: el logo ya no ensancha el sidebar. */}
+      <header className="professor-topbar sticky top-0 z-40 flex h-16 shrink-0 items-center gap-4 border-b border-border bg-background/95 px-4 backdrop-blur lg:px-6">
+        <div className="flex h-full w-36 shrink-0 items-center justify-start sm:w-44">
           {LogoBlock}
         </div>
-
-        <nav className="flex-1 overflow-y-auto p-3 pt-5">
-          <ul className="space-y-1">
-            {items.map((it) => {
-              const active = it.to === activeTo;
-              return (
-                <li key={it.to}>
-                  <Link
-                    to={it.to}
-                    data-active={active ? "true" : "false"}
-                    aria-current={active ? "page" : undefined}
-                    className={cn(
-                      "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200 ease-out will-change-transform",
-                      active
-                        ? "bg-[color:var(--sia-gold)] text-[color:var(--sia-blue)] font-bold shadow-sm"
-                        : "text-sidebar-foreground/85 hover:bg-[color:var(--sia-gold)]/15 hover:-translate-y-0.5 hover:scale-[1.02]",
-                    )}
-                  >
-                    <it.icon className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:scale-110" />
-                    <span>{it.label}</span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
-
-        <div className="border-t border-sidebar-border p-3">
-          <button
-            onClick={onLogout}
-            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-all duration-200 ease-out hover:bg-sidebar-accent hover:text-foreground hover:-translate-y-0.5"
-          >
-            <LogOut className="h-4 w-4" />
-            Cerrar sesión
-          </button>
+        <div className="hidden h-8 w-px bg-border sm:block" />
+        <button
+          onClick={() => setMobileOpen(true)}
+          className="rounded-md p-2 hover:bg-muted lg:hidden"
+          aria-label="Abrir menú"
+        >
+          <Menu className="h-5 w-5" />
+        </button>
+        <h1 className="min-w-0 flex-1 truncate text-sm font-semibold tracking-tight sm:text-base">{title}</h1>
+        <div className="professor-user flex shrink-0 items-center gap-2 rounded-full border border-border bg-card px-2.5 py-1.5 text-xs">
+          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[color:var(--sia-blue)] font-semibold text-white">
+            {firstName(user.name).charAt(0) || user.name.charAt(0)}
+          </div>
+          <div className="hidden leading-tight sm:block">
+            <div className="font-medium">{firstName(user.name) || user.name}</div>
+            <div className="text-muted-foreground">{user.code}</div>
+          </div>
         </div>
-      </aside>
+        <button
+          onClick={onLogout}
+          className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          aria-label="Cerrar sesión"
+          title="Cerrar sesión"
+        >
+          <LogOut className="h-4 w-4" />
+        </button>
+      </header>
 
-      {/* Mobile drawer */}
-      {mobileOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setMobileOpen(false)} />
-          <motion.aside
-            initial={{ x: -280 }}
-            animate={{ x: 0 }}
-            className="absolute left-0 top-0 h-full w-72 bg-sidebar text-sidebar-foreground shadow-2xl"
-          >
-            <div className="flex items-center justify-between border-b border-sidebar-border px-4 py-5">
-              {LogoBlock}
-              <button onClick={() => setMobileOpen(false)} className="rounded-md p-1.5 hover:bg-sidebar-accent">
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <nav className="p-3 pt-5">
-              <ul className="space-y-1">
-                {items.map((it) => {
-                  const active = it.to === activeTo;
-                  return (
-                    <li key={it.to}>
-                      <Link
-                        to={it.to}
-                        onClick={() => setMobileOpen(false)}
-                        data-active={active ? "true" : "false"}
-                        aria-current={active ? "page" : undefined}
-                        className={cn(
-                          "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200 ease-out",
-                          active
-                            ? "bg-[color:var(--sia-gold)] text-[color:var(--sia-blue)] font-bold"
-                            : "hover:bg-[color:var(--sia-gold)]/15 hover:-translate-y-0.5 hover:scale-[1.02]",
-                        )}
-                      >
-                        <it.icon className="h-4 w-4 transition-transform duration-200 group-hover:scale-110" />
-                        {it.label}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </nav>
-            <div className="absolute bottom-0 left-0 right-0 border-t border-sidebar-border p-3">
-              <button onClick={onLogout} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-sidebar-accent">
-                <LogOut className="h-4 w-4" /> Cerrar sesión
-              </button>
-            </div>
-          </motion.aside>
-        </div>
-      )}
+      <div className="flex min-h-0 flex-1">
+        <aside className="professor-sidebar sticky top-16 hidden h-[calc(100vh-4rem)] w-52 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:flex">
+          <Navigation />
+        </aside>
 
-      {/* Main */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="professor-topbar sticky top-0 z-30 flex h-20 items-center justify-between gap-3 border-b border-border bg-background/85 px-4 backdrop-blur lg:px-8">
-          {/* LEFT — mobile menu + page title */}
-          <div className="flex items-center gap-3 min-w-0">
-            <button
-              onClick={() => setMobileOpen(true)}
-              className="rounded-md p-2 hover:bg-muted lg:hidden"
-              aria-label="Menú"
+        {mobileOpen && (
+          <div className="fixed inset-0 z-50 lg:hidden">
+            <div className="absolute inset-0 bg-black/60" onClick={() => setMobileOpen(false)} />
+            <motion.aside
+              initial={{ x: -240 }}
+              animate={{ x: 0 }}
+              className="absolute bottom-0 left-0 top-16 flex w-64 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground shadow-2xl"
             >
-              <Menu className="h-5 w-5" />
-            </button>
-            <h1 className="truncate text-lg font-semibold tracking-tight">{title}</h1>
-          </div>
-
-          {/* CENTER — reservado */}
-          <div className="hidden lg:block flex-1" />
-
-          {/* RIGHT — theme + profile */}
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" onClick={toggle} aria-label="Cambiar tema">
-              {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </Button>
-            <div className="professor-user flex items-center gap-2 rounded-full border border-border bg-card px-2.5 py-1.5 text-xs">
-              <div className="h-7 w-7 rounded-full bg-[color:var(--sia-blue)] flex items-center justify-center text-white font-semibold">
-                {firstName(user.name).charAt(0) || user.name.charAt(0)}
+              <div className="flex items-center justify-between border-b border-sidebar-border px-4 py-3">
+                <span className="text-sm font-semibold">Menú</span>
+                <button onClick={() => setMobileOpen(false)} className="rounded-md p-1.5 hover:bg-sidebar-accent" aria-label="Cerrar menú">
+                  <X className="h-4 w-4" />
+                </button>
               </div>
-              <div className="hidden sm:block leading-tight pr-1">
-                <div className="font-medium">{firstName(user.name) || user.name}</div>
-                <div className="text-muted-foreground">{user.code}</div>
-              </div>
-            </div>
+              <Navigation mobile />
+            </motion.aside>
           </div>
-        </header>
+        )}
 
-        <main className="flex-1 px-4 py-6 lg:px-8 lg:py-8">{children}</main>
+        <main className="min-w-0 flex-1 px-4 py-6 lg:px-7 lg:py-8">{children}</main>
       </div>
     </div>
   );
