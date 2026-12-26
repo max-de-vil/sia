@@ -15,7 +15,16 @@ export default function ClasePage() {
   const { clave = "" } = useParams<{ clave: string }>();
   const { user, bootstrapping } = useAuth();
   useDbVersion();
-  const [started, setStarted] = useState(false);
+  const [started, setStarted] = useState(() => {
+    try { return sessionStorage.getItem("sia:attendance-started:" + clave + ":" + today) === "true"; }
+    catch { return false; }
+  });
+  useEffect(() => {
+    try {
+      if (started) sessionStorage.setItem("sia:attendance-started:" + clave + ":" + today, "true");
+      else sessionStorage.removeItem("sia:attendance-started:" + clave + ":" + today);
+    } catch { /* storage unavailable */ }
+  }, [started, clave, today]);
   const [busy, setBusy] = useState(false);
   const [showAlreadyPassed, setShowAlreadyPassed] = useState(false);
   const [editRequested, setEditRequested] = useState(false);
