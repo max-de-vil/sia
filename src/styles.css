@@ -1266,3 +1266,35 @@
   background-size: cover, cover !important;
   background-attachment: fixed, fixed !important;
 }
+
+
+/* Mesh gradient as the fixed canvas behind the complete professor workspace. */
+.sia-profesor-shell {
+  position: relative !important;
+  isolation: isolate !important;
+  min-height: 100vh;
+  background: #10172f !important;
+}
+.sia-profesor-shell::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(8, 14, 38, .38), rgba(8, 14, 38, .48)),
+    url("/images/sia-mesh-gradient.png");
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-attachment: fixed;
+}
+.sia-profesor-shell > main {
+  position: relative;
+  z-index: 0;
+  background: transparent !important;
+  background-color: transparent !important;
+}
+.sia-profesor-shell > main > * {
+  position: relative;
+}
