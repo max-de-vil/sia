@@ -1497,7 +1497,7 @@
   .sia-global-shell > .professor-menu-overlay {
     position: fixed !important;
     inset: 6rem auto 0 0 !important;
-    width: 24.5rem !important;
+    width: 16rem !important;
     z-index: 35 !important;
     overflow: visible !important;
   }
@@ -1507,8 +1507,23 @@
   .sia-global-shell > .professor-menu-overlay > .professor-sidebar {
     position: absolute !important;
     inset: 0 !important;
-    width: 24.5rem !important;
-    max-width: 24.5rem !important;
+    width: max-content !important;
+    min-width: 14.5rem !important;
+    max-width: min(18rem, 90vw) !important;
     border-radius: 0 0 1rem 0;
   }
+  .sia-global-shell > .professor-menu-overlay .sia-nav-item {
+    white-space: nowrap;
+  }
+}
+/* Consistent account pill and readable institutional code across roles. */
+.sia-global-shell .professor-user {
+  width: 11.25rem;
+  min-height: 3rem;
+  justify-content: space-between;
+}
+.sia-global-shell .professor-user > span:nth-child(2) > span:last-child {
+  color: #a5e9ff !important;
+  font-weight: 600;
+  letter-spacing: .015em;
 }
