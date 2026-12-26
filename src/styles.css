@@ -1020,3 +1020,30 @@
   .sia-profesor-shell .teacher-history-actions { width: 100%; }
   .sia-profesor-shell .teacher-history-actions button { flex: 1; }
 }
+
+
+/* Keep new teacher cards above legacy generic card styling. */
+.sia-profesor-shell main .teacher-today-card,
+.sia-profesor-shell main .teacher-subject-card,
+.sia-profesor-shell main .teacher-history-panel,
+.sia-profesor-shell main .teacher-empty-state {
+  background: linear-gradient(145deg,rgba(27,45,88,.84),rgba(18,34,72,.8)) !important;
+  border: 1px solid rgba(143,164,235,.22) !important;
+  box-shadow: 0 18px 48px -32px rgba(0,0,0,.78),inset 0 1px 0 rgba(255,255,255,.075) !important;
+}
+.sia-profesor-shell main .teacher-today-card:hover,
+.sia-profesor-shell main .teacher-subject-card:hover,
+.sia-profesor-shell main .teacher-history-panel:hover {
+  transform: none !important;
+  border-color: rgba(143,164,235,.22) !important;
+}
+.sia-profesor-shell main .teacher-live-student {
+  background: rgba(100,126,190,.12) !important;
+  border-color: rgba(155,176,245,.18) !important;
+  box-shadow: none !important;
+}
+.sia-profesor-shell main .teacher-risk-row {
+  background: rgba(100,126,190,.10) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
