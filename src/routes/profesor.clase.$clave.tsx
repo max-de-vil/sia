@@ -124,7 +124,7 @@ function HistoryTable({
 }) {
   useDbVersion();
   const draftKey = "sia:attendance-edit:" + teacherCode + ":" + clave;
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(() => { try { return Object.keys(JSON.parse(sessionStorage.getItem(draftKey) || "{}")).length > 0; } catch { return false; } });
   const [draft, setDraft] = useState<Record<string, AttendanceStatus>>(() => {
     try { return JSON.parse(sessionStorage.getItem(draftKey) || "{}") as Record<string, AttendanceStatus>; }
     catch { return {}; }
