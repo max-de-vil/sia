@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { AlertTriangle, ArrowRight, CalendarDays, Clock3, Users } from "lucide-react";
@@ -35,21 +35,19 @@ export default function ProfesorHome() {
       .map((schedule) => ({ subject, schedule })))
     .sort((a, b) => a.schedule.hora_inicio.localeCompare(b.schedule.hora_inicio));
 
-  const riskRows = useMemo(() => {
-    const selected = riskSubject === "all"
-      ? subjects
-      : subjects.filter((subject) => subject.clave_materia === riskSubject);
-    return selected.flatMap((subject) => {
-      const records = db().attendance.filter((record) => record.materia_clave === subject.clave_materia);
-      const sessions = new Set(records.map((record) => record.fecha)).size;
-      return studentsInSubject(subject.clave_materia).map((student) => {
-        const studentRecords = records.filter((record) => record.alumno_codigo === student.codigo);
-        const attended = studentRecords.filter((record) => record.estado !== "falta").length;
-        const percent = pct(attended, sessions);
-        return { subject, student, percent, sessions, attended };
-      }).filter((row) => row.sessions > 0 && row.percent < 80);
-    }).sort((a, b) => a.percent - b.percent);
-  }, [riskSubject, subjects, db().attendance, db().enrollments, db().students]);
+  const selectedRiskSubjects = riskSubject === "all"
+    ? subjects
+    : subjects.filter((subject) => subject.clave_materia === riskSubject);
+  const riskRows = selectedRiskSubjects.flatMap((subject) => {
+    const records = db().attendance.filter((record) => record.materia_clave === subject.clave_materia);
+    const sessions = new Set(records.map((record) => record.fecha)).size;
+    return studentsInSubject(subject.clave_materia).map((student) => {
+      const studentRecords = records.filter((record) => record.alumno_codigo === student.codigo);
+      const attended = studentRecords.filter((record) => record.estado !== "falta").length;
+      const percent = pct(attended, sessions);
+      return { subject, student, percent, sessions, attended };
+    }).filter((row) => row.sessions > 0 && row.percent < 80);
+  }).sort((a, b) => a.percent - b.percent);
 
   const riskTotal = subjects.reduce((total, subject) => {
     const records = db().attendance.filter((record) => record.materia_clave === subject.clave_materia);
