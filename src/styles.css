@@ -1105,8 +1105,8 @@
 }
 
 /* Dropdown navigation panel inspired by the institutional reference. */
-.sia-profesor-shell .professor-topbar > button[aria-label="Abrir menú"],
-.sia-profesor-shell .professor-topbar > button[aria-label="Cerrar menú"] {
+.professor-topbar > button[aria-label="Abrir menú"],
+.professor-topbar > button[aria-label="Cerrar menú"] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1119,11 +1119,11 @@
   border-radius: .35rem;
   background: rgba(255,255,255,.035) !important;
 }
-.sia-profesor-shell .professor-topbar > button[aria-label="Abrir menú"]:hover,
-.sia-profesor-shell .professor-topbar > button[aria-label="Cerrar menú"]:hover {
+.professor-topbar > button[aria-label="Abrir menú"]:hover,
+.professor-topbar > button[aria-label="Cerrar menú"]:hover {
   background: rgba(74,211,211,.10) !important;
 }
-.sia-profesor-shell .professor-sidebar {
+.professor-sidebar {
   width: 24.5rem !important;
   max-width: min(24.5rem,92vw) !important;
   border-top: 4px solid #e9c56a !important;
@@ -1132,14 +1132,14 @@
   background: #151f3e !important;
   box-shadow: 14px 18px 42px rgba(0,0,0,.38) !important;
 }
-.sia-profesor-shell .professor-sidebar nav {
+.professor-sidebar nav {
   padding: .55rem .7rem 1rem !important;
 }
-.sia-profesor-shell .professor-sidebar nav ul {
+.professor-sidebar nav ul {
   display: grid;
   gap: .2rem;
 }
-.sia-profesor-shell .professor-sidebar nav a {
+.professor-sidebar nav a {
   min-height: 3.45rem;
   padding: .85rem .9rem !important;
   border-radius: .55rem !important;
@@ -1147,19 +1147,19 @@
   font-size: 1rem !important;
   font-weight: 650 !important;
 }
-.sia-profesor-shell .professor-sidebar nav a svg {
+.professor-sidebar nav a svg {
   width: 1.35rem;
   height: 1.35rem;
   color: #53c9c8;
 }
-.sia-profesor-shell .professor-sidebar nav a[aria-current="page"] {
+.professor-sidebar nav a[aria-current="page"] {
   color: #fff !important;
   background: rgba(80,119,190,.28) !important;
   border-color: rgba(125,162,235,.2) !important;
 }
 @media (max-width: 640px) {
-  .sia-profesor-shell .professor-topbar > button[aria-label="Abrir menú"],
-  .sia-profesor-shell .professor-topbar > button[aria-label="Cerrar menú"] {
+  .professor-topbar > button[aria-label="Abrir menú"],
+  .professor-topbar > button[aria-label="Cerrar menú"] {
     min-width: 2.8rem;
     width: 2.8rem;
     padding: 0;
