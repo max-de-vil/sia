@@ -14,6 +14,8 @@ import type { AttendanceStatus } from "@/types";
 export default function ClasePage() {
   const { clave = "" } = useParams<{ clave: string }>();
   const { user, bootstrapping } = useAuth();
+  const now = new Date();
+  const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
   useDbVersion();
   const [started, setStarted] = useState(() => {
     try { return sessionStorage.getItem("sia:attendance-started:" + clave + ":" + today) === "true"; }
@@ -30,8 +32,6 @@ export default function ClasePage() {
   const [editRequested, setEditRequested] = useState(false);
   const subject = db().subjects.find((item) => item.clave_materia === clave);
   const students = studentsInSubject(clave);
-  const now = new Date();
-  const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
   const passedToday = db().attendance.some((record) => record.materia_clave === clave && record.fecha === today);
 
   function beginAttendance() {
