@@ -119,7 +119,7 @@ export function AppShell({ role, items, children, title }: Props) {
       </header>
 
       {mobileOpen && (
-        <div className="fixed inset-x-0 bottom-0 top-16 z-50">
+        <div className="professor-menu-overlay fixed inset-x-0 bottom-0 top-16 z-[100]">
           <button
             type="button"
             aria-label="Cerrar menú"
