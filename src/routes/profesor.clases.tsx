@@ -20,7 +20,7 @@ export default function Clases() {
   return (
     <div className="teacher-subjects-page">
       <div className="teacher-page-intro">
-        <div><p className="teacher-eyebrow">Actividad académica</p><h2>Mis materias</h2><p>Consulta los grupos y accede al pase de lista de cada clase.</p></div>
+        <div><p className="teacher-eyebrow">Actividad académica</p><h2 className="teacher-glow-title">Mis materias</h2><p>Consulta los grupos y accede al pase de lista de cada clase.</p></div>
         <span>{subjects.length} {subjects.length === 1 ? "materia" : "materias"}</span>
       </div>
       {subjects.length === 0 ? (
