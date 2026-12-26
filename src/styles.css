@@ -1480,3 +1480,13 @@
   color: rgba(245, 248, 255, .78) !important;
   text-shadow: 0 1px 8px rgba(0, 0, 0, .75), 0 0 18px rgba(0, 0, 0, .4);
 }
+
+/* SIA global controls: consistent gradient, crossfade and gentle magnification. */
+.sia-global-shell button:not([aria-label="Cerrar Sesión"]):not(.destructive), .sia-global-shell [role="button"]:not(.destructive) { transition: background-color .28s ease, background-image .28s ease, color .28s ease, border-color .28s ease, box-shadow .28s ease, transform .28s cubic-bezier(.2,.8,.2,1), filter .28s ease !important; }
+.sia-global-shell button:not([aria-label="Cerrar Sesión"]):not(.destructive):not(:disabled):hover, .sia-global-shell [role="button"]:not(.destructive):not([aria-disabled="true"]):hover { transform: translateY(-1px) scale(1.025); filter: brightness(1.08); }
+.sia-global-shell button:not([aria-label="Cerrar Sesión"]):not(.destructive):not(:disabled):active, .sia-global-shell [role="button"]:not(.destructive):not([aria-disabled="true"]):active { transform: scale(.985); }
+.sia-global-shell button:not([aria-label="Cerrar Sesión"]):not(.destructive):not(:disabled), .sia-global-shell [role="button"]:not(.destructive):not([aria-disabled="true"]) { background-image: linear-gradient(105deg, #596cff, #258eae); border-color: rgba(164,184,255,.24); color: #fff; }
+.sia-global-shell .sia-nav-item { background: transparent !important; transition: color .28s ease, transform .28s ease, filter .28s ease !important; }
+.sia-global-shell .sia-nav-item:hover { transform: translateY(-1px) scale(1.025); background: transparent !important; }
+.sia-global-shell .sia-nav-active-bg { background: linear-gradient(105deg, #596cff, #258eae); box-shadow: 0 8px 24px rgba(57,93,220,.25); }
+.sia-global-shell .sia-nav-item:not(.is-active):hover { background: rgba(125,153,255,.13) !important; }
