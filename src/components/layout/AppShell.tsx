@@ -28,6 +28,8 @@ export function AppShell({ role, items, children, title }: Props) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLElement>(null);
+  const menuToggleRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!profileOpen) return;
@@ -37,6 +39,18 @@ export function AppShell({ role, items, children, title }: Props) {
     document.addEventListener("pointerdown", closeOnOutsideClick);
     return () => document.removeEventListener("pointerdown", closeOnOutsideClick);
   }, [profileOpen]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const closeMenuOnOutsideClick = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (menuRef.current?.contains(target) || menuToggleRef.current?.contains(target)) return;
+      setMobileOpen(false);
+    };
+    document.addEventListener("pointerdown", closeMenuOnOutsideClick);
+    return () => document.removeEventListener("pointerdown", closeMenuOnOutsideClick);
+  }, [mobileOpen]);
 
   if (loading) {
     return (
@@ -97,6 +111,7 @@ export function AppShell({ role, items, children, title }: Props) {
         </div>
         <div className="hidden h-10 w-px bg-border sm:block" />
         <button
+          ref={menuToggleRef}
           onClick={() => setMobileOpen((open) => !open)}
           className="rounded-md p-2 hover:bg-muted"
           aria-label={mobileOpen ? "Cerrar menú" : "Abrir menú"}
@@ -176,6 +191,7 @@ export function AppShell({ role, items, children, title }: Props) {
             onClick={() => setMobileOpen(false)}
           />
           <motion.aside
+            ref={menuRef}
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.16, ease: "easeOut" }}
