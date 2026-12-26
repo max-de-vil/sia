@@ -1,198 +1,131 @@
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import {
-  AlertTriangle,
-  ArrowRight,
-  ArrowUpRight,
-  BookOpen,
-  CalendarDays,
-  Code2,
-  Cpu,
-  Layers3,
-  Sigma,
-  Users,
-} from "lucide-react";
+import { AlertTriangle, ArrowRight, CalendarDays, Clock3, Users } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { listMySubjects, statsForTeacher } from "@/services/teacherService";
+import { listMySubjects, studentsInSubject } from "@/services/teacherService";
 import { todayDayKey } from "@/utils/dateFmt";
 import { db, useDbVersion } from "@/lib/dataStore";
 import { firstName } from "@/utils/name";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { pct } from "@/utils/attendanceRules";
 
 function greeting() {
   const hour = new Date().getHours();
-  if (hour < 12) return "Buenos días";
-  if (hour < 19) return "Buenas tardes";
-  return "Buenas noches";
+  return hour < 12 ? "Buenos días" : hour < 19 ? "Buenas tardes" : "Buenas noches";
 }
-
 function dateLabel() {
   return new Intl.DateTimeFormat("es-MX", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
+    weekday: "long", day: "numeric", month: "long",
   }).format(new Date());
 }
-
-const subjectIcons = [Cpu, Sigma, Code2, Layers3];
 
 export default function ProfesorHome() {
   const { user } = useAuth();
   useDbVersion();
+  const [riskSubject, setRiskSubject] = useState("all");
   if (!user) return null;
 
   const subjects = listMySubjects(user.code);
-  const stats = statsForTeacher(user.code);
-  const schedules = db().schedules;
   const today = todayDayKey();
-
   const todaysClasses = subjects
-    .flatMap((subject) =>
-      schedules
-        .filter((schedule) => schedule.materia_clave === subject.clave_materia && schedule.dia === today)
-        .map((schedule) => ({ subject, schedule })),
-    )
+    .flatMap((subject) => db().schedules
+      .filter((schedule) => schedule.materia_clave === subject.clave_materia && schedule.dia === today)
+      .map((schedule) => ({ subject, schedule })))
     .sort((a, b) => a.schedule.hora_inicio.localeCompare(b.schedule.hora_inicio));
 
-  const enrolledCodes = new Set(
-    subjects.flatMap((subject) =>
-      db().enrollments
-        .filter((enrollment) => enrollment.materia_clave === subject.clave_materia)
-        .map((enrollment) => enrollment.alumno_codigo),
-    ),
-  );
-  const totalStudents = enrolledCodes.size;
-  const riskCount = stats.reduce((total, item) => total + item.riskCount, 0);
+  const riskRows = useMemo(() => {
+    const selected = riskSubject === "all"
+      ? subjects
+      : subjects.filter((subject) => subject.clave_materia === riskSubject);
+    return selected.flatMap((subject) => {
+      const records = db().attendance.filter((record) => record.materia_clave === subject.clave_materia);
+      const sessions = new Set(records.map((record) => record.fecha)).size;
+      return studentsInSubject(subject.clave_materia).map((student) => {
+        const studentRecords = records.filter((record) => record.alumno_codigo === student.codigo);
+        const attended = studentRecords.filter((record) => record.estado !== "falta").length;
+        const percent = pct(attended, sessions);
+        return { subject, student, percent, sessions, attended };
+      }).filter((row) => row.sessions > 0 && row.percent < 80);
+    }).sort((a, b) => a.percent - b.percent);
+  }, [riskSubject, subjects, db().attendance, db().enrollments, db().students]);
 
-  const metrics = [
-    { label: "Materias asignadas", value: subjects.length, icon: BookOpen, tone: "violet" },
-    { label: "Alumnos inscritos", value: totalStudents, icon: Users, tone: "cyan" },
-    { label: "Clases de hoy", value: todaysClasses.length, icon: CalendarDays, tone: "green" },
-    { label: "Alumnos en riesgo", value: riskCount, icon: AlertTriangle, tone: "amber" },
-  ];
+  const riskTotal = subjects.reduce((total, subject) => {
+    const records = db().attendance.filter((record) => record.materia_clave === subject.clave_materia);
+    const sessions = new Set(records.map((record) => record.fecha)).size;
+    return total + studentsInSubject(subject.clave_materia).filter((student) => {
+      const attended = records.filter((record) => record.alumno_codigo === student.codigo && record.estado !== "falta").length;
+      return sessions > 0 && pct(attended, sessions) < 80;
+    }).length;
+  }, 0);
 
   return (
-    <div className="teacher-dashboard">
-      <motion.section
-        className="teacher-hero"
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.32 }}
-      >
+    <div className="teacher-dashboard teacher-home-v2">
+      <motion.section className="teacher-hero" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
         <div>
           <p className="teacher-eyebrow">Panel docente</p>
           <h2>{greeting()}{firstName(user.name) ? `, ${firstName(user.name)}` : ""}.</h2>
-          <p className="teacher-subtitle">Resumen de tu actividad académica.</p>
-          <p className="teacher-date">{dateLabel()}</p>
+          <p className="teacher-subtitle">{dateLabel()}</p>
         </div>
-        <Link to="/profesor/calendario" className="teacher-hero-action" aria-label="Abrir calendario">
-          <CalendarDays />
-          <span>Ver calendario</span>
-          <ArrowUpRight />
-        </Link>
       </motion.section>
 
-      <section className="teacher-metrics" aria-label="Indicadores principales">
-        {metrics.map(({ label, value, icon: Icon, tone }) => (
-          <Card key={label} className={`teacher-metric teacher-metric--${tone}`}>
-            <span className="teacher-metric-icon"><Icon /></span>
-            <div className="teacher-metric-copy">
-              <p>{label}</p>
-              <strong>{value}</strong>
-            </div>
-          </Card>
-        ))}
+      <section className="teacher-home-agenda">
+        <div className="teacher-section-heading">
+          <div>
+            <span className="teacher-section-icon"><CalendarDays /></span>
+            <div><h3>Clases de hoy</h3><p>Tu horario para este día.</p></div>
+          </div>
+          <Link to="/profesor/calendario" className="teacher-section-link">Ver calendario <ArrowRight /></Link>
+        </div>
+        {todaysClasses.length === 0 ? (
+          <Card className="teacher-section teacher-empty-state"><CalendarDays /><p>No tienes clases programadas hoy.</p></Card>
+        ) : (
+          <div className="teacher-today-list">
+            {todaysClasses.map(({ subject, schedule }) => (
+              <Card key={subject.clave_materia + schedule.hora_inicio} className="teacher-today-card">
+                <div className="teacher-today-time"><strong>{schedule.hora_inicio}</strong><span>{schedule.hora_fin}</span></div>
+                <div className="teacher-today-main">
+                  <strong>{subject.nombre}</strong>
+                  <span>{subject.clave_materia} · Grupo {subject.grupo} · Aula {schedule.aula}</span>
+                </div>
+                <Link to={`/profesor/clase/${subject.clave_materia}`}>
+                  <Button className="teacher-primary-action">Pasar lista <ArrowRight /></Button>
+                </Link>
+              </Card>
+            ))}
+          </div>
+        )}
       </section>
 
-      <section className="teacher-content-grid">
-        <Card className="teacher-section teacher-subjects-panel">
-          <div className="teacher-section-heading">
-            <div>
-              <span className="teacher-section-icon"><BookOpen /></span>
-              <div>
-                <h3>Mis materias</h3>
-                <p>Grupos asignados en el periodo.</p>
-              </div>
-            </div>
-            <Link to="/profesor/clases" className="teacher-section-link">
-              Ver todas <ArrowRight />
-            </Link>
+      <section className="teacher-risk-banner">
+        <div className="teacher-risk-banner-icon"><AlertTriangle /></div>
+        <div className="teacher-risk-banner-main">
+          <div className="teacher-risk-banner-heading">
+            <div><h3>Alumnos en riesgo</h3><p>Alumnos con asistencia inferior al 80%.</p></div>
+            <strong>{riskTotal}</strong>
           </div>
-
-          {stats.length === 0 ? (
-            <div className="teacher-empty-state">
-              <BookOpen />
-              <p>Aún no tienes materias asignadas.</p>
-            </div>
-          ) : (
-            <ul className="teacher-subject-list">
-              {stats.map(({ subject, totalStudents: count }, index) => {
-                const SubjectIcon = subjectIcons[index % subjectIcons.length];
-                return (
-                  <li key={subject.clave_materia}>
-                    <Link to={`/profesor/clase/${subject.clave_materia}`} className="teacher-subject-row">
-                      <span className={`teacher-subject-icon teacher-subject-icon--${index % 4}`}>
-                        <SubjectIcon />
-                      </span>
-                      <span className="teacher-subject-name">
-                        <strong>{subject.nombre}</strong>
-                        <small>{subject.clave_materia} · Grupo {subject.grupo}</small>
-                      </span>
-                      <span className="teacher-subject-count"><Users /> {count} alumnos</span>
-                      <ArrowRight className="teacher-row-arrow" />
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </Card>
-
-        <Card className="teacher-section teacher-agenda-panel">
-          <div className="teacher-section-heading">
-            <div>
-              <span className="teacher-section-icon"><CalendarDays /></span>
-              <div>
-                <h3>Agenda de hoy</h3>
-                <p>Clases programadas para este día.</p>
-              </div>
-            </div>
-            <span className="teacher-agenda-count">{todaysClasses.length}</span>
+          <div className="teacher-risk-controls">
+            <label htmlFor="risk-subject-filter">Filtrar por materia</label>
+            <select id="risk-subject-filter" value={riskSubject} onChange={(event) => setRiskSubject(event.target.value)}>
+              <option value="all">Todas las materias</option>
+              {subjects.map((subject) => <option key={subject.clave_materia} value={subject.clave_materia}>{subject.nombre}</option>)}
+            </select>
           </div>
-
-          {todaysClasses.length === 0 ? (
-            <div className="teacher-empty-state">
-              <CalendarDays />
-              <p>No tienes clases programadas hoy.</p>
-            </div>
+          {riskRows.length === 0 ? (
+            <p className="teacher-risk-empty">No hay alumnos en riesgo en esta selección.</p>
           ) : (
-            <ul className="teacher-agenda-list">
-              {todaysClasses.map(({ subject, schedule }) => (
-                <li key={subject.clave_materia + schedule.hora_inicio}>
-                  <div className="teacher-agenda-time">
-                    <strong>{schedule.hora_inicio}</strong>
-                    <span>{schedule.hora_fin}</span>
-                  </div>
-                  <div className="teacher-agenda-divider" />
-                  <div className="teacher-agenda-info">
-                    <strong>{subject.nombre}</strong>
-                    <span>Grupo {subject.grupo} · Aula {schedule.aula}</span>
-                  </div>
-                  <Link
-                    to={`/profesor/clase/${subject.clave_materia}`}
-                    className="teacher-agenda-action"
-                    aria-label={`Tomar asistencia de ${subject.nombre}`}
-                  >
-                    <ArrowRight />
-                  </Link>
-                </li>
+            <div className="teacher-risk-list">
+              {riskRows.map(({ subject, student, percent }) => (
+                <div className="teacher-risk-row" key={subject.clave_materia + student.codigo}>
+                  <div><strong>{student.nombre} {student.apellido_paterno}</strong><small>{subject.nombre} · {student.codigo}</small></div>
+                  <span>{percent}%</span>
+                  <Link to={`/profesor/clase/${subject.clave_materia}`} aria-label={`Ver materia ${subject.nombre}`}><ArrowRight /></Link>
+                </div>
               ))}
-            </ul>
+            </div>
           )}
-          <Link to="/profesor/calendario" className="teacher-agenda-footer">
-            Abrir calendario completo <ArrowUpRight />
-          </Link>
-        </Card>
+        </div>
       </section>
     </div>
   );
