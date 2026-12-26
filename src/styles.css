@@ -1527,3 +1527,18 @@
   font-weight: 600;
   letter-spacing: .015em;
 }
+
+
+/* Perfil uniforme en todos los dashboards, incluido el panel del profesor. */
+.sia-global-shell .professor-user {
+  background: linear-gradient(105deg, #596cff, #258eae) !important;
+  border-color: rgba(164, 184, 255, .28) !important;
+  color: #fff !important;
+  box-shadow: 0 7px 22px rgba(57, 93, 220, .2);
+}
+.sia-global-shell .professor-user > span:nth-child(2) > span:last-child {
+  color: #d5f6ff !important;
+}
+.sia-global-shell .professor-user > span:first-child {
+  background: rgba(5, 14, 52, .88) !important;
+}
