@@ -33,13 +33,13 @@ export default function RecoverPage() {
     <div className="sia-auth-page relative min-h-screen overflow-hidden">
       <AuthVideoBackground />
       <div className="relative z-10 mx-auto flex min-h-screen max-w-md flex-col items-center justify-center px-4 py-10">
+        <img src={LOGO_WHITE} alt="Universidad de Guadalajara y Prepa Tala" className="mb-8 h-20 w-auto opacity-95 sm:h-24 lg:h-28" />
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           className="glass-dark w-full rounded-3xl p-8 text-white shadow-2xl"
         >
           <div className="flex flex-col items-center text-center mb-6">
-            <img src={LOGO_WHITE} alt="" className="h-12 mb-3" />
             <h1 className="text-2xl font-semibold">Recuperar contraseña</h1>
           </div>
 
