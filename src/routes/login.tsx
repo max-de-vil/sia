@@ -50,7 +50,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="relative min-h-screen overflow-hidden">
+    <div className="sia-auth-page relative min-h-screen overflow-hidden">
       <AuthVideoBackground />
 
       <div className="relative z-10 mx-auto flex min-h-screen max-w-md flex-col items-center justify-center px-4 py-10">
