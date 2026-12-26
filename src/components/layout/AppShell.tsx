@@ -90,11 +90,12 @@ export function AppShell({ role, items, children, title }: Props) {
         </div>
         <div className="hidden h-8 w-px bg-border sm:block" />
         <button
-          onClick={() => setMobileOpen(true)}
-          className="rounded-md p-2 hover:bg-muted lg:hidden"
-          aria-label="Abrir menú"
+          onClick={() => setMobileOpen((open) => !open)}
+          className="rounded-md p-2 hover:bg-muted"
+          aria-label={mobileOpen ? "Cerrar menú" : "Abrir menú"}
+          aria-expanded={mobileOpen}
         >
-          <Menu className="h-5 w-5" />
+          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
         <h1 className="min-w-0 flex-1 truncate text-sm font-semibold tracking-tight sm:text-base">{title}</h1>
         <div className="professor-user flex shrink-0 items-center gap-2 rounded-full border border-border bg-card px-2.5 py-1.5 text-xs">
@@ -116,32 +117,28 @@ export function AppShell({ role, items, children, title }: Props) {
         </button>
       </header>
 
-      <div className="flex min-h-0 flex-1">
-        <aside className="professor-sidebar sticky top-16 hidden h-[calc(100vh-4rem)] w-52 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:flex">
-          <Navigation />
-        </aside>
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50">
+          <div className="absolute inset-0 bg-black/60" onClick={() => setMobileOpen(false)} />
+          <motion.aside
+            initial={{ x: -280 }}
+            animate={{ x: 0 }}
+            className="professor-sidebar absolute bottom-0 left-0 top-16 flex w-64 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground shadow-2xl lg:w-72"
+          >
+            <div className="flex items-center justify-between border-b border-sidebar-border px-4 py-3">
+              <span className="text-sm font-semibold">Navegación</span>
+              <button onClick={() => setMobileOpen(false)} className="rounded-md p-1.5 hover:bg-sidebar-accent" aria-label="Cerrar menú">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <Navigation mobile />
+          </motion.aside>
+        </div>
+      )}
 
-        {mobileOpen && (
-          <div className="fixed inset-0 z-50 lg:hidden">
-            <div className="absolute inset-0 bg-black/60" onClick={() => setMobileOpen(false)} />
-            <motion.aside
-              initial={{ x: -240 }}
-              animate={{ x: 0 }}
-              className="absolute bottom-0 left-0 top-16 flex w-64 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground shadow-2xl"
-            >
-              <div className="flex items-center justify-between border-b border-sidebar-border px-4 py-3">
-                <span className="text-sm font-semibold">Menú</span>
-                <button onClick={() => setMobileOpen(false)} className="rounded-md p-1.5 hover:bg-sidebar-accent" aria-label="Cerrar menú">
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-              <Navigation mobile />
-            </motion.aside>
-          </div>
-        )}
-
-        <main className="min-w-0 flex-1 px-4 py-6 lg:px-7 lg:py-8">{children}</main>
-      </div>
+      <main className="min-w-0 w-full flex-1 overflow-x-hidden px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        {children}
+      </main>
     </div>
   );
 }
