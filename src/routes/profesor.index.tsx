@@ -62,7 +62,7 @@ export default function ProfesorHome() {
     <div className="teacher-dashboard teacher-home-v2">
       <motion.section className="teacher-hero" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
         <div>
-          <h2>{greeting()}{firstName(user.name) ? `, ${firstName(user.name)}` : ""}.</h2>
+          <h2 className="teacher-glow-title">¡{greeting()}{firstName(user.name) ? `, ${firstName(user.name)}` : ""}!</h2>
           <p className="teacher-subtitle">{dateLabel()}</p>
         </div>
       </motion.section>
