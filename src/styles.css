@@ -1461,7 +1461,7 @@
 
 /* Ajuste fino del glass de autenticación: vidrio neutro, no bloque azul. */
 .sia-auth-page .glass-dark {
-  background: linear-gradient(145deg, rgba(9, 15, 29, .42), rgba(12, 19, 35, .34)) !important;
+  background: linear-gradient(145deg, rgba(9, 15, 29, .54), rgba(12, 19, 35, .46)) !important;
   border: 1px solid rgba(220, 231, 255, .24) !important;
   box-shadow:
     0 22px 64px rgba(2, 7, 20, .28),
