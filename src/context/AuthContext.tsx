@@ -65,8 +65,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let mounted = true;
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       if (!mounted) return;
+      // La renovación automática del token al volver a una pestaña no cambia
+      // el perfil ni requiere volver a descargar todos los datos de la app.
+      // INITIAL_SESSION se atiende con getSession() más abajo para evitar un
+      // segundo bootstrap simultáneo durante el arranque.
+      if (event === "TOKEN_REFRESHED" || event === "INITIAL_SESSION") return;
       syncFromAuthUserId(session?.user.id ?? null);
     });
     supabase.auth.getSession().then(({ data }) => {
