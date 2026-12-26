@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
-import { LogOut, Menu, X } from "lucide-react";
+import { LogOut, Menu, X, ChevronDown, Mail, Hash } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { LOGO_WHITE } from "@/lib/brand";
 import { firstName } from "@/utils/name";
@@ -26,6 +26,7 @@ export function AppShell({ role, items, children, title }: Props) {
   const nav = useNavigate();
   const path = useLocation().pathname;
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
 
   if (loading) {
     return (
@@ -48,7 +49,7 @@ export function AppShell({ role, items, children, title }: Props) {
 
   const LogoBlock = (
     <Link to="/" className="flex h-full items-center justify-center" aria-label="SIA - Inicio">
-      <img src={LOGO_WHITE} alt="SIA Prepa Tala" className="h-11 w-auto max-w-full object-contain" draggable={false} />
+      <img src={LOGO_WHITE} alt="SIA Prepa Tala" className="h-14 sm:h-[4.5rem] w-auto max-w-full object-contain" draggable={false} />
     </Link>
   );
 
@@ -84,11 +85,11 @@ export function AppShell({ role, items, children, title }: Props) {
   return (
     <div className={cn("flex min-h-screen w-full flex-col bg-background text-foreground", role === "profesor" && "sia-profesor-shell")}>
       {/* Barra institucional independiente: el logo ya no ensancha el sidebar. */}
-      <header className="professor-topbar sticky top-0 z-40 flex h-16 shrink-0 items-center gap-4 border-b border-border bg-background/95 px-4 backdrop-blur lg:px-6">
-        <div className="flex h-full w-36 shrink-0 items-center justify-start sm:w-44">
+      <header className="professor-topbar sticky top-0 z-40 flex h-20 shrink-0 items-center gap-4 border-b border-border bg-background/95 px-4 backdrop-blur lg:px-6">
+        <div className="flex h-full w-40 shrink-0 items-center justify-start sm:w-52">
           {LogoBlock}
         </div>
-        <div className="hidden h-8 w-px bg-border sm:block" />
+        <div className="hidden h-10 w-px bg-border sm:block" />
         <button
           onClick={() => setMobileOpen((open) => !open)}
           className="rounded-md p-2 hover:bg-muted"
@@ -98,23 +99,67 @@ export function AppShell({ role, items, children, title }: Props) {
           {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           <span className="hidden text-sm font-medium sm:inline">Menú</span>
         </button>
-        <h1 className="min-w-0 flex-1 truncate text-sm font-semibold tracking-tight sm:text-base">{title}</h1>
-        <div className="professor-user flex shrink-0 items-center gap-2 rounded-full border border-border bg-card px-2.5 py-1.5 text-xs">
-          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[color:var(--sia-blue)] font-semibold text-white">
-            {firstName(user.name).charAt(0) || user.name.charAt(0)}
-          </div>
-          <div className="hidden leading-tight sm:block">
-            <div className="font-medium">{firstName(user.name) || user.name}</div>
-            <div className="text-muted-foreground">{user.code}</div>
-          </div>
+        <div className="min-w-0 flex-1 leading-tight">
+          <div className="text-[.65rem] font-bold tracking-[.2em] text-cyan-300">PANEL DOCENTE</div>
+          <h1 className="truncate text-base font-extrabold tracking-[.08em] text-white sm:text-lg">PANEL DEL PROFESOR</h1>
+        </div>
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setProfileOpen((open) => !open)}
+            aria-expanded={profileOpen}
+            aria-label="Mostrar datos del profesor"
+            className="professor-user flex shrink-0 items-center gap-2 rounded-full border border-border bg-card px-2.5 py-1.5 text-xs"
+          >
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[color:var(--sia-blue)] font-semibold text-white">
+              {firstName(user.name).charAt(0) || user.name.charAt(0)}
+            </span>
+            <span className="hidden leading-tight text-left sm:block">
+              <span className="block font-semibold">{firstName(user.name) || user.name}</span>
+              <span className="block text-muted-foreground">{user.code}</span>
+            </span>
+            <ChevronDown className="hidden h-4 w-4 sm:block" />
+          </button>
+          {profileOpen && (
+            <>
+              <button type="button" aria-label="Cerrar datos del profesor" onClick={() => setProfileOpen(false)} className="fixed inset-0 z-40 cursor-default" />
+              <div className="absolute right-0 top-full z-50 mt-3 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-600 bg-[#17264b] p-4 text-slate-100 shadow-2xl">
+                <div className="mb-3 border-b border-slate-600 pb-3">
+                  <div className="text-xs font-bold tracking-[.16em] text-cyan-300">PANEL DOCENTE</div>
+                  <div className="mt-1 text-base font-bold">PANEL DEL PROFESOR</div>
+                </div>
+                <div className="space-y-3">
+                  <div>
+                    <div className="text-xs text-slate-400">Nombre</div>
+                    <div className="font-semibold">{user.name}</div>
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <Mail className="mt-0.5 h-4 w-4 shrink-0 text-cyan-300" />
+                    <div className="min-w-0">
+                      <div className="text-xs text-slate-400">Correo</div>
+                      <div className="break-all">{user.email || "No disponible"}</div>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <Hash className="mt-0.5 h-4 w-4 shrink-0 text-cyan-300" />
+                    <div>
+                      <div className="text-xs text-slate-400">Código</div>
+                      <div className="font-mono">{user.code}</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
         </div>
         <button
           onClick={onLogout}
-          className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          aria-label="Cerrar sesión"
-          title="Cerrar sesión"
+          className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg border border-red-400/40 bg-red-600 px-3 text-sm font-semibold text-white shadow-lg shadow-red-950/20 transition-colors hover:bg-red-500"
+          aria-label="Cerrar Sesión"
+          title="Cerrar Sesión"
         >
           <LogOut className="h-4 w-4" />
+          <span className="hidden sm:inline">Cerrar Sesión</span>
         </button>
       </header>
 
