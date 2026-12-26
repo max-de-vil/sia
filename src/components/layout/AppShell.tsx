@@ -113,7 +113,7 @@ export function AppShell({ role, items, children, title }: Props) {
             type="button"
             onClick={() => setProfileOpen((open) => !open)}
             aria-expanded={profileOpen}
-            aria-label="Mostrar datos del profesor"
+            aria-label="Mostrar datos de la cuenta"
             className="professor-user flex shrink-0 items-center gap-2 rounded-full border border-border bg-card px-2.5 py-1.5 text-xs"
           >
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[color:var(--sia-blue)] font-semibold text-white">
@@ -121,7 +121,7 @@ export function AppShell({ role, items, children, title }: Props) {
             </span>
             <span className="hidden leading-tight text-left sm:block">
               <span className="block font-semibold">{firstName(user.name) || user.name}</span>
-              <span className="block text-muted-foreground">{user.code}</span>
+              <span className="block text-cyan-200">{user.code}</span>
             </span>
             <ChevronDown className="hidden h-4 w-4 sm:block" />
           </button>
@@ -186,7 +186,7 @@ export function AppShell({ role, items, children, title }: Props) {
         </div>
       )}
 
-      <main className={cn("min-w-0 w-full flex-1 overflow-x-hidden px-4 py-6 sm:px-6 lg:px-8 lg:py-8 transition-[margin,width] duration-300 ease-out", mobileOpen && "lg:ml-[24.5rem] lg:w-[calc(100%-24.5rem)]")}>
+      <main className={cn("min-w-0 w-full flex-1 overflow-x-hidden px-4 py-6 sm:px-6 lg:px-8 lg:py-8 transition-[margin,width] duration-300 ease-out", mobileOpen && "lg:ml-[16rem] lg:w-[calc(100%-16rem)]")}>
         {children}
       </main>
     </div>
