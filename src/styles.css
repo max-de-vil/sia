@@ -847,3 +847,176 @@
     to { transform: translate3d(1.2%, 1%, 0) scale(1.06); }
   }
 }
+
+
+/* Teacher workflow simplification */
+.sia-profesor-shell .professor-sidebar nav a {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+.sia-profesor-shell .professor-sidebar nav a[aria-current="page"] {
+  color: #fff !important;
+  background: linear-gradient(105deg,rgba(111,82,255,.96),rgba(92,91,244,.82)) !important;
+  border-color: rgba(176,165,255,.34) !important;
+  box-shadow: 0 8px 24px rgba(91,71,255,.28),inset 0 1px 0 rgba(255,255,255,.22) !important;
+}
+.sia-profesor-shell .professor-sidebar nav a:not([aria-current="page"]):hover {
+  background: rgba(139,157,255,.12) !important;
+  border-color: rgba(160,181,255,.13) !important;
+}
+.sia-profesor-shell .teacher-home-v2 { gap: 1.4rem; }
+.sia-profesor-shell .teacher-home-v2 .teacher-hero { align-items: center; }
+.sia-profesor-shell .teacher-home-v2 .teacher-hero h2 { font-size: clamp(2.1rem,3.7vw,3.2rem); }
+.sia-profesor-shell .teacher-home-agenda,
+.sia-profesor-shell .teacher-risk-banner,
+.sia-profesor-shell .teacher-history-panel,
+.sia-profesor-shell .teacher-subject-card {
+  border: 1px solid rgba(143,164,235,.22) !important;
+  border-radius: 1.3rem;
+  background: linear-gradient(145deg,rgba(27,45,88,.84),rgba(18,34,72,.8)) !important;
+  box-shadow: 0 18px 48px -32px rgba(0,0,0,.78),inset 0 1px 0 rgba(255,255,255,.075) !important;
+  backdrop-filter: blur(22px) saturate(145%);
+}
+.sia-profesor-shell .teacher-home-agenda { padding: 1.4rem; }
+.sia-profesor-shell .teacher-home-agenda > .teacher-section-heading { margin-bottom: 1rem; }
+.sia-profesor-shell .teacher-today-list { display: grid; gap: .7rem; }
+.sia-profesor-shell .teacher-today-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.1rem !important;
+  border: 1px solid rgba(155,176,245,.18) !important;
+  border-radius: 1rem;
+  background: rgba(100,126,190,.13) !important;
+}
+.sia-profesor-shell .teacher-today-time { display: grid; min-width: 3.4rem; gap: .15rem; font-variant-numeric: tabular-nums; }
+.sia-profesor-shell .teacher-today-time strong { color: #c2b6ff; font-size: 1rem; }
+.sia-profesor-shell .teacher-today-time span { color: #9caccf; font-size: .78rem; }
+.sia-profesor-shell .teacher-today-main { display: grid; min-width: 0; flex: 1; gap: .25rem; }
+.sia-profesor-shell .teacher-today-main strong { color: #f5f6ff; }
+.sia-profesor-shell .teacher-today-main span { color: #aebcdd; font-size: .8rem; }
+.sia-profesor-shell .teacher-primary-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  color: #fff !important;
+  background: linear-gradient(120deg,#7960ff,#5548e8) !important;
+  border: 1px solid rgba(185,174,255,.25) !important;
+  box-shadow: 0 7px 18px rgba(86,70,235,.24);
+}
+.sia-profesor-shell .teacher-primary-action svg { width: 1rem; height: 1rem; }
+.sia-profesor-shell .teacher-risk-banner { display: flex; gap: 1rem; padding: 1.35rem; border-color: rgba(255,184,83,.28) !important; }
+.sia-profesor-shell .teacher-risk-banner-icon { display: grid; width: 3rem; height: 3rem; flex: 0 0 auto; place-items: center; border-radius: .9rem; color: #ffc05c; background: rgba(231,156,50,.16); }
+.sia-profesor-shell .teacher-risk-banner-main { min-width: 0; flex: 1; }
+.sia-profesor-shell .teacher-risk-banner-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.sia-profesor-shell .teacher-risk-banner-heading h3 { color: #f6f7ff; font-size: 1.15rem; font-weight: 750; }
+.sia-profesor-shell .teacher-risk-banner-heading p { margin-top: .2rem; color: #a9b8d9; font-size: .83rem; }
+.sia-profesor-shell .teacher-risk-banner-heading > strong { color: #ffc05c; font-size: 1.9rem; }
+.sia-profesor-shell .teacher-risk-controls { display: flex; align-items: center; gap: .75rem; margin: 1rem 0 .7rem; }
+.sia-profesor-shell .teacher-risk-controls label { color: #b8c5e2; font-size: .8rem; }
+.sia-profesor-shell .teacher-risk-controls select {
+  min-width: 13rem;
+  padding: .55rem .75rem;
+  color: #f3f5ff;
+  border: 1px solid rgba(155,176,245,.22);
+  border-radius: .7rem;
+  background: rgba(12,25,58,.7) !important;
+}
+.sia-profesor-shell .teacher-risk-controls option { color: #152451; }
+.sia-profesor-shell .teacher-risk-list { display: grid; gap: .4rem; }
+.sia-profesor-shell .teacher-risk-row { display: flex; align-items: center; gap: 1rem; padding: .65rem .8rem; border-radius: .75rem; background: rgba(100,126,190,.10); }
+.sia-profesor-shell .teacher-risk-row > div { display: grid; min-width: 0; flex: 1; gap: .15rem; }
+.sia-profesor-shell .teacher-risk-row strong { overflow: hidden; color: #f4f6ff; font-size: .84rem; text-overflow: ellipsis; white-space: nowrap; }
+.sia-profesor-shell .teacher-risk-row small { color: #aebcdd; font-size: .74rem; }
+.sia-profesor-shell .teacher-risk-row > span { color: #ffc05c; font-size: .85rem; font-weight: 750; }
+.sia-profesor-shell .teacher-risk-row a { display: grid; width: 2rem; height: 2rem; place-items: center; color: #c6bcff; }
+.sia-profesor-shell .teacher-risk-row a svg { width: 1rem; height: 1rem; }
+.sia-profesor-shell .teacher-risk-empty { padding: .8rem 0; color: #b8c5e2; font-size: .85rem; }
+.sia-profesor-shell .teacher-subjects-page { display: grid; gap: 1.5rem; }
+.sia-profesor-shell .teacher-page-intro { display: flex; align-items: end; justify-content: space-between; gap: 1rem; }
+.sia-profesor-shell .teacher-page-intro h2 { margin-top: .35rem; color: #f8f9ff; font-size: clamp(2rem,3vw,2.7rem); font-weight: 800; letter-spacing: -.045em; }
+.sia-profesor-shell .teacher-page-intro p:not(.teacher-eyebrow) { margin-top: .35rem; color: #aebcdd; }
+.sia-profesor-shell .teacher-page-intro > span { color: #c7bdff; font-size: .85rem; font-weight: 700; }
+.sia-profesor-shell .teacher-subject-catalog { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem; }
+.sia-profesor-shell .teacher-subject-card { padding: 1.3rem !important; }
+.sia-profesor-shell .teacher-subject-card-top { display: flex; justify-content: space-between; align-items: start; gap: 1rem; }
+.sia-profesor-shell .teacher-subject-code { color: #a995ff; font-size: .72rem; font-weight: 800; letter-spacing: .1em; }
+.sia-profesor-shell .teacher-subject-card h3 { margin-top: .35rem; color: #f6f7ff; font-size: 1.15rem; font-weight: 750; }
+.sia-profesor-shell .teacher-subject-grade { padding: .4rem .6rem; border-radius: .6rem; color: #c8d3f0; background: rgba(122,143,205,.17); font-size: .73rem; white-space: nowrap; }
+.sia-profesor-shell .teacher-subject-details { display: flex; flex-wrap: wrap; gap: .75rem 1.2rem; margin-top: 1.1rem; padding: .8rem 0; border-top: 1px solid rgba(155,176,245,.13); border-bottom: 1px solid rgba(155,176,245,.13); }
+.sia-profesor-shell .teacher-subject-details > div { display: inline-flex; align-items: center; gap: .4rem; color: #b8c5e2; font-size: .78rem; }
+.sia-profesor-shell .teacher-subject-details svg { width: .95rem; height: .95rem; color: #a995ff; }
+.sia-profesor-shell .teacher-subject-details strong { color: #f1f4ff; }
+.sia-profesor-shell .teacher-subject-details .has-risk,
+.sia-profesor-shell .teacher-subject-details .has-risk svg,
+.sia-profesor-shell .teacher-subject-details .has-risk strong { color: #ffc05c; }
+.sia-profesor-shell .teacher-subject-schedule { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; margin-top: .9rem; }
+.sia-profesor-shell .teacher-subject-schedule > span { display: inline-flex; align-items: center; gap: .35rem; margin-right: .25rem; color: #aebcdd; font-size: .76rem; }
+.sia-profesor-shell .teacher-subject-schedule svg { width: .9rem; height: .9rem; }
+.sia-profesor-shell .teacher-subject-schedule small { padding: .3rem .45rem; border-radius: .45rem; color: #d2dcf7; background: rgba(122,143,205,.13); font-size: .7rem; }
+.sia-profesor-shell .teacher-subject-view { display: flex; justify-content: end; margin-top: 1.1rem; }
+.sia-profesor-shell .teacher-class-page { display: grid; gap: 1.25rem; }
+.sia-profesor-shell .teacher-back-link { display: inline-flex; align-items: center; gap: .4rem; width: fit-content; color: #aebcff; font-size: .84rem; }
+.sia-profesor-shell .teacher-back-link svg { width: 1rem; height: 1rem; }
+.sia-profesor-shell .teacher-class-heading { display: flex; align-items: end; justify-content: space-between; gap: 1rem; padding: .5rem 0 .9rem; }
+.sia-profesor-shell .teacher-class-heading h2 { margin-top: .4rem; color: #f8f9ff; font-size: clamp(1.8rem,3vw,2.5rem); font-weight: 800; }
+.sia-profesor-shell .teacher-class-heading p:not(.teacher-eyebrow) { margin-top: .4rem; color: #aebcdd; font-size: .9rem; }
+.sia-profesor-shell .teacher-live-attendance { display: grid; gap: 1rem; padding: 1.25rem; border: 1px solid rgba(143,164,235,.25); border-radius: 1.3rem; background: linear-gradient(145deg,rgba(27,45,88,.86),rgba(18,34,72,.82)); }
+.sia-profesor-shell .teacher-live-progress { display: flex; justify-content: space-between; color: #aebcdd; font-size: .82rem; }
+.sia-profesor-shell .teacher-live-student { display: grid; min-height: 12rem; align-content: center; justify-items: center; gap: .65rem; padding: 2rem 1rem; border: 1px solid rgba(155,176,245,.18); border-radius: 1rem; background: rgba(100,126,190,.12); text-align: center; }
+.sia-profesor-shell .teacher-live-student > span { color: #a995ff; font-size: .72rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.sia-profesor-shell .teacher-live-student h3 { color: #f8f9ff; font-size: clamp(1.4rem,3vw,2rem); font-weight: 750; }
+.sia-profesor-shell .teacher-live-student p { color: #aebcdd; font-family: ui-monospace,monospace; font-size: .85rem; }
+.sia-profesor-shell .teacher-live-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+.sia-profesor-shell .teacher-live-actions button { display: flex; height: 4rem; align-items: center; justify-content: center; gap: .55rem; color: white; font-size: 1.05rem; font-weight: 750; }
+.sia-profesor-shell .teacher-mark-present { background: linear-gradient(135deg,#16a37a,#087b63) !important; }
+.sia-profesor-shell .teacher-mark-absent { background: linear-gradient(135deg,#e45b70,#b93655) !important; }
+.sia-profesor-shell .teacher-finish-button { justify-self: end; color: #d1d9f1; border-color: rgba(155,176,245,.24) !important; }
+.sia-profesor-shell .teacher-live-finished { display: grid; justify-items: center; gap: .5rem; padding: 2rem; color: #c8d3f0; text-align: center; }
+.sia-profesor-shell .teacher-live-finished svg { width: 2rem; height: 2rem; color: #5be4bd; }
+.sia-profesor-shell .teacher-live-finished h3 { color: #fff; font-size: 1.25rem; font-weight: 750; }
+.sia-profesor-shell .teacher-attendance-error { color: #ff9aa8; font-size: .85rem; }
+.sia-profesor-shell .teacher-history-panel { padding: 1.25rem !important; }
+.sia-profesor-shell .teacher-history-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.sia-profesor-shell .teacher-history-heading h3 { color: #f6f7ff; font-size: 1.1rem; font-weight: 750; }
+.sia-profesor-shell .teacher-history-heading p { margin-top: .2rem; color: #a9b8d9; font-size: .8rem; }
+.sia-profesor-shell .teacher-history-actions { display: flex; gap: .5rem; }
+.sia-profesor-shell .teacher-history-empty { padding: 2rem 0; color: #aebcdd; font-size: .85rem; }
+.sia-profesor-shell .teacher-edit-hint { margin-bottom: .75rem; color: #c7bdff; font-size: .78rem; }
+.sia-profesor-shell .teacher-history-scroll { overflow: auto; max-width: 100%; }
+.sia-profesor-shell .teacher-history-table { width: 100%; min-width: max-content; border-collapse: separate; border-spacing: 0; color: #dce4fa; font-size: .8rem; }
+.sia-profesor-shell .teacher-history-table th { padding: .75rem .7rem; border-bottom: 1px solid rgba(155,176,245,.22); color: #aebcdd; font-size: .68rem; font-weight: 750; letter-spacing: .06em; text-align: center; text-transform: uppercase; }
+.sia-profesor-shell .teacher-history-table td { padding: .65rem .7rem; border-bottom: 1px solid rgba(155,176,245,.12); text-align: center; }
+.sia-profesor-shell .teacher-history-table .teacher-student-sticky { position: sticky; left: 0; z-index: 2; min-width: 12rem; background: #172a55; text-align: left; }
+.sia-profesor-shell .teacher-student-sticky strong { display: block; color: #f4f6ff; font-size: .78rem; }
+.sia-profesor-shell .teacher-student-sticky small { display: block; margin-top: .15rem; color: #9eafd4; font-family: ui-monospace,monospace; font-size: .66rem; }
+.sia-profesor-shell .teacher-total-cell { color: #f1edff; font-weight: 750; font-variant-numeric: tabular-nums; }
+.sia-profesor-shell .teacher-percent-cell { color: #6ee5c0; font-weight: 800; }
+.sia-profesor-shell .teacher-history-cell-button { display: grid; width: 2.2rem; height: 2rem; place-items: center; margin: auto; border-radius: .45rem; background: rgba(120,140,200,.12); }
+.sia-profesor-shell .teacher-history-cell-button:hover { background: rgba(139,120,255,.2); }
+.sia-profesor-shell .teacher-status-present { width: 1rem; height: 1rem; color: #5be4bd; }
+.sia-profesor-shell .teacher-status-absent { width: 1rem; height: 1rem; color: #ff8294; }
+.sia-profesor-shell .teacher-status-justified { width: 1rem; height: 1rem; color: #ffc05c; }
+.sia-profesor-shell .teacher-status-empty { width: .9rem; height: .9rem; color: #7384aa; }
+.sia-profesor-shell .teacher-status-legend { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: .8rem; color: #aebcdd; font-size: .73rem; }
+.sia-profesor-shell .teacher-status-legend span { display: inline-flex; align-items: center; gap: .3rem; }
+.sia-profesor-shell .teacher-status-legend svg { width: .9rem; height: .9rem; }
+@media (max-width: 900px) {
+  .sia-profesor-shell .teacher-subject-catalog { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .sia-profesor-shell .teacher-today-card { align-items: flex-start; flex-wrap: wrap; }
+  .sia-profesor-shell .teacher-today-main { flex-basis: calc(100% - 5rem); }
+  .sia-profesor-shell .teacher-today-card > a { width: 100%; }
+  .sia-profesor-shell .teacher-today-card > a button { width: 100%; }
+  .sia-profesor-shell .teacher-risk-banner { padding: 1rem; }
+  .sia-profesor-shell .teacher-risk-controls { align-items: stretch; flex-direction: column; }
+  .sia-profesor-shell .teacher-risk-controls select { width: 100%; }
+  .sia-profesor-shell .teacher-class-heading { align-items: flex-start; flex-direction: column; }
+  .sia-profesor-shell .teacher-class-heading > button { width: 100%; }
+  .sia-profesor-shell .teacher-history-heading { align-items: flex-start; flex-direction: column; }
+  .sia-profesor-shell .teacher-history-actions { width: 100%; }
+  .sia-profesor-shell .teacher-history-actions button { flex: 1; }
+}
