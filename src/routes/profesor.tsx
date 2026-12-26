@@ -5,7 +5,7 @@ import { AppShell, type NavItem } from "@/components/layout/AppShell";
 const items: NavItem[] = [
   { to: "/profesor", label: "Inicio", icon: LayoutDashboard },
   { to: "/profesor/clases", label: "Materias", icon: BookOpen },
-  { to: "/profesor/calendario", label: "Calendario", icon: CalendarDays },
+  { to: "/profesor/calendario", label: "Horario", icon: CalendarDays },
 ];
 
 export default function ProfesorLayout() {
@@ -16,7 +16,7 @@ export default function ProfesorLayout() {
       ? "Mis materias"
       : path.startsWith("/profesor/clase/")
         ? "Detalle de materia"
-        : "Calendario";
+        : "Horario";
   return (
     <AppShell role="profesor" items={items} title={title}>
       <Outlet />
