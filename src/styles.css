@@ -1399,7 +1399,7 @@
 /* Login, recuperación y activación: conservar el video original. */
 .sia-auth-page {
   color: #f3f6ff;
-  background: #10172f;
+  background: transparent !important;
 }
 .sia-auth-page .glass-dark {
   background: linear-gradient(145deg, rgba(20, 34, 75, .84), rgba(13, 25, 58, .82)) !important;
@@ -1450,3 +1450,10 @@
   border-color: #91a1ff !important;
   color: #fff !important;
 }
+
+/* Authentication: keep the original video visible and unify the palette. */
+.sia-auth-page { position: relative; isolation: isolate; background: transparent !important; }
+.sia-auth-page > .relative.z-10 { position: relative; z-index: 10; }
+.sia-auth-page button[type="submit"], .sia-auth-page a > button, .sia-auth-page .bg-gold { background: linear-gradient(105deg, #596cff, #258eae) !important; color: #fff !important; border-color: rgba(164,184,255,.25) !important; }
+.sia-auth-page .text-gold, .sia-auth-page a { color: #8edcf0 !important; }
+.sia-auth-page a:hover { color: #c3aaff !important; }
