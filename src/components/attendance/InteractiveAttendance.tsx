@@ -41,7 +41,6 @@ export function InteractiveAttendance({ students, subjectCode, teacherCode, date
         registrado_por: teacherCode,
         mode: "new",
       });
-      toast.success(status === "asistencia" ? "Asistencia registrada" : "Falta registrada");
       if (index < students.length - 1) setIndex(index + 1);
       else setConfirming(true);
     } catch (cause) {
