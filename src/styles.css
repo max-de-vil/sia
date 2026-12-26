@@ -1490,3 +1490,25 @@
 .sia-global-shell .sia-nav-item:hover { transform: translateY(-1px) scale(1.025); background: transparent !important; }
 .sia-global-shell .sia-nav-active-bg { background: linear-gradient(105deg, #596cff, #258eae); box-shadow: 0 8px 24px rgba(57,93,220,.25); }
 .sia-global-shell .sia-nav-item:not(.is-active):hover { background: rgba(125,153,255,.13) !important; }
+
+
+/* Desktop navigation drawer: reserve its space instead of covering dashboard content. */
+@media (min-width: 1024px) {
+  .sia-global-shell > .professor-menu-overlay {
+    position: fixed !important;
+    inset: 6rem auto 0 0 !important;
+    width: 24.5rem !important;
+    z-index: 35 !important;
+    overflow: visible !important;
+  }
+  .sia-global-shell > .professor-menu-overlay > button[aria-label="Cerrar menú"] {
+    display: none !important;
+  }
+  .sia-global-shell > .professor-menu-overlay > .professor-sidebar {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 24.5rem !important;
+    max-width: 24.5rem !important;
+    border-radius: 0 0 1rem 0;
+  }
+}
