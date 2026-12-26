@@ -186,7 +186,7 @@ export function AppShell({ role, items, children, title }: Props) {
         </div>
       )}
 
-      <main className="min-w-0 w-full flex-1 overflow-x-hidden px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      <main className={cn("min-w-0 w-full flex-1 overflow-x-hidden px-4 py-6 sm:px-6 lg:px-8 lg:py-8 transition-[margin,width] duration-300 ease-out", mobileOpen && "lg:ml-[24.5rem] lg:w-[calc(100%-24.5rem)]")}>
         {children}
       </main>
     </div>
