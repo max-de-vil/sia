@@ -1047,3 +1047,27 @@
   border: 0 !important;
   box-shadow: none !important;
 }
+
+
+/* Dark-only institutional shell and compact navigation */
+.sia-profesor-shell {
+  background:
+    radial-gradient(ellipse at 78% 8%, rgba(77,125,255,.13), transparent 32rem),
+    radial-gradient(ellipse at 12% 38%, rgba(253,205,6,.055), transparent 30rem),
+    linear-gradient(135deg,#101b3a 0%,#111f45 55%,#101b3a 100%) !important;
+}
+.sia-profesor-shell .professor-topbar {
+  color: #fff8e8 !important;
+  background: rgba(16,27,58,.92) !important;
+  border-color: rgba(125,151,219,.2) !important;
+}
+.sia-profesor-shell .professor-sidebar {
+  width: 13rem !important;
+  background: linear-gradient(180deg,#0d1630 0%,#101b3a 100%) !important;
+  border-color: rgba(125,151,219,.2) !important;
+}
+.sia-profesor-shell .professor-user {
+  background: rgba(31,49,91,.72) !important;
+  border-color: rgba(125,151,219,.25) !important;
+  color: #fff8e8 !important;
+}
