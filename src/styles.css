@@ -1191,3 +1191,51 @@
   left: 0 !important;
   height: auto !important;
 }
+
+
+/* Expanded institutional header and teacher account controls. */
+.professor-topbar {
+  height: 5rem !important;
+  min-height: 5rem !important;
+  flex-basis: 5rem !important;
+  gap: clamp(.55rem,1.4vw,1.25rem) !important;
+  padding-inline: clamp(.75rem,1.5vw,1.5rem) !important;
+}
+.professor-topbar > div:first-child {
+  width: 10.5rem !important;
+}
+@media (min-width: 640px) {
+  .professor-topbar > div:first-child { width: 13rem !important; }
+}
+.professor-topbar > div:first-child img {
+  height: 4.35rem !important;
+  max-width: 100%;
+}
+.professor-topbar > button[aria-label="Abrir menú"],
+.professor-topbar > button[aria-label="Cerrar menú"] {
+  min-width: 8rem;
+  height: 3.25rem;
+}
+.professor-topbar .professor-user {
+  min-height: 3.25rem;
+}
+.professor-topbar > button[aria-label="Cerrar Sesión"] {
+  color: #fff !important;
+  background: #c6283d !important;
+  border-color: rgba(255,125,145,.55) !important;
+}
+.professor-topbar > button[aria-label="Cerrar Sesión"]:hover {
+  background: #e3344d !important;
+}
+.sia-profesor-shell > .professor-menu-overlay {
+  inset: 5rem 0 0 !important;
+}
+@media (max-width: 639px) {
+  .professor-topbar { gap: .4rem !important; }
+  .professor-topbar > button[aria-label="Cerrar Sesión"] {
+    width: 2.65rem;
+    min-width: 2.65rem;
+    justify-content: center;
+    padding-inline: .4rem;
+  }
+}
