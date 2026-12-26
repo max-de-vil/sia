@@ -1071,3 +1071,35 @@
   border-color: rgba(125,151,219,.25) !important;
   color: #fff8e8 !important;
 }
+
+
+/* Navigation unified in the persistent top bar; content uses the full viewport width. */
+.sia-profesor-shell .professor-topbar {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 60 !important;
+  flex: 0 0 4rem !important;
+  height: 4rem !important;
+}
+.sia-profesor-shell .professor-sidebar {
+  width: 16rem !important;
+  max-width: min(85vw, 18rem);
+}
+.sia-profesor-shell > main {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.sia-profesor-shell .teacher-history-scroll {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+}
+.sia-profesor-shell .teacher-history-table {
+  width: max-content;
+  min-width: 100%;
+}
