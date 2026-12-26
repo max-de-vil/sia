@@ -155,19 +155,20 @@ export function AppShell({ role, items, children, title }: Props) {
                     </div>
                   </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={onLogout}
+                  className="mt-4 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-red-400/40 bg-red-600 px-3 text-sm font-semibold text-white shadow-lg shadow-red-950/20 transition-colors hover:bg-red-500"
+                  aria-label="Cerrar Sesión"
+                  title="Cerrar Sesión"
+                >
+                  <LogOut className="h-4 w-4" />
+                  Cerrar Sesión
+                </button>
               </div>
             </>
           )}
         </div>
-        <button
-          onClick={onLogout}
-          className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg border border-red-400/40 bg-red-600 px-3 text-sm font-semibold text-white shadow-lg shadow-red-950/20 transition-colors hover:bg-red-500"
-          aria-label="Cerrar Sesión"
-          title="Cerrar Sesión"
-        >
-          <LogOut className="h-4 w-4" />
-          <span className="hidden sm:inline">Cerrar Sesión</span>
-        </button>
       </header>
 
       {mobileOpen && (
