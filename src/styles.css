@@ -1239,3 +1239,17 @@
     padding-inline: .4rem;
   }
 }
+
+/* Final header scale: larger institutional marks with a matching dropdown offset. */
+.professor-topbar {
+  height: 6rem !important;
+  min-height: 6rem !important;
+  flex-basis: 6rem !important;
+}
+.professor-topbar > div:first-child img {
+  height: 5.25rem !important;
+  width: auto !important;
+}
+.sia-profesor-shell > .professor-menu-overlay {
+  inset: 6rem 0 0 !important;
+}
