@@ -33,7 +33,7 @@ export default function ActivatePage() {
   return (
     <div className="sia-auth-page relative min-h-screen overflow-hidden">
       <AuthVideoBackground />
-      <div className="relative z-10 mx-auto flex min-h-screen max-w-md items-center justify-center px-4">
+      <div className="relative z-10 mx-auto flex min-h-screen max-w-md flex-col items-center justify-center px-4 py-10">
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
