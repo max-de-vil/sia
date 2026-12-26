@@ -1542,3 +1542,11 @@
 .sia-global-shell .professor-user > span:first-child {
   background: rgba(5, 14, 52, .88) !important;
 }
+
+
+/* Profile details panel: shared Deep Ocean gradient for every dashboard. */
+.sia-global-shell .sia-profile-card {
+  background: linear-gradient(125deg, rgba(35, 48, 105, .98) 0%, rgba(24, 48, 91, .98) 52%, rgba(16, 66, 91, .97) 100%) !important;
+  border-color: rgba(133, 171, 255, .34) !important;
+  box-shadow: 0 22px 55px rgba(3, 9, 32, .48), inset 0 1px 0 rgba(255, 255, 255, .10) !important;
+}
