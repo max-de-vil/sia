@@ -108,24 +108,28 @@ export default function HistorialPage() {
                 <p className="px-5 py-7 text-sm text-muted-foreground">Todavía no hay asistencias registradas para esta materia.</p>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[620px] text-sm">
+                  <table className="w-full text-sm">
                     <thead>
-                      <tr className="border-b border-border/70 bg-muted/20 text-left text-xs uppercase tracking-wide text-muted-foreground">
-                        <th className="w-14 px-4 py-3">#</th>
-                        <th className="px-4 py-3">Fecha</th>
-                        <th className="px-4 py-3">Estado</th>
-                        <th className="px-4 py-3">Registrado por</th>
+                      <tr className="border-b border-border/70 bg-muted/20 text-xs uppercase tracking-wide text-muted-foreground">
+                        <th className="sticky left-0 z-10 min-w-28 bg-card px-4 py-3 text-left">Alumno</th>
+                        {records.map((record) => (
+                          <th key={record.id} className="min-w-20 px-3 py-3 text-center whitespace-nowrap">{fmtDate(record.fecha)}</th>
+                        ))}
+                        <th className="min-w-20 px-3 py-3 text-center">Total</th>
+                        <th className="min-w-20 px-3 py-3 text-center">%</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {records.map((record, index) => (
-                        <tr key={record.id} className="border-b border-border/50 last:border-0">
-                          <td className="px-4 py-3 text-muted-foreground">{index + 1}</td>
-                          <td className="whitespace-nowrap px-4 py-3">{fmtDate(record.fecha)}</td>
-                          <td className="px-4 py-3"><EstadoBadge e={record.estado} /></td>
-                          <td className="px-4 py-3 font-mono text-xs text-muted-foreground">{record.registrado_por || "—"}</td>
-                        </tr>
-                      ))}
+                      <tr className="border-b border-border/50">
+                        <th className="sticky left-0 z-10 bg-card px-4 py-4 text-left font-semibold">Mi asistencia</th>
+                        {records.map((record) => (
+                          <td key={record.id} className="px-3 py-4 text-center">
+                            <StatusMark status={record.estado} />
+                          </td>
+                        ))}
+                        <td className="px-3 py-4 text-center font-bold tabular-nums">{attended}/{total}</td>
+                        <td className={`px-3 py-4 text-center font-bold tabular-nums ${atRisk ? "text-amber-300" : "text-emerald-300"}`}>{percent}%</td>
+                      </tr>
                     </tbody>
                   </table>
                 </div>
@@ -145,6 +149,12 @@ function Summary({ label, value, tone }: { label: string; value: string; tone: s
       <div className={`mt-0.5 text-base font-bold tabular-nums ${tone}`}>{value}</div>
     </div>
   );
+}
+
+function StatusMark({ status }: { status: AttendanceStatus }) {
+  if (status === "asistencia") return <span title="Asistencia" aria-label="Asistencia" className="mx-auto flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-300"><Check className="h-4 w-4" /></span>;
+  if (status === "falta") return <span title="Falta" aria-label="Falta" className="mx-auto flex h-8 w-8 items-center justify-center rounded-lg bg-rose-500/15 text-rose-300"><X className="h-4 w-4" /></span>;
+  return <span title="Justificada" aria-label="Justificada" className="mx-auto flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/15 text-amber-300"><Minus className="h-4 w-4" /></span>;
 }
 
 export function EstadoBadge({ e }: { e: AttendanceStatus }) {
