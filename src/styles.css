@@ -1599,3 +1599,51 @@
 .sia-profesor-shell .teacher-cancel-button:hover {
   background: rgba(132, 150, 190, .16) !important;
 }
+
+/* Attendance table: consistent light rows, centered status marks, list number. */
+.sia-profesor-shell .teacher-history-table tbody tr td {
+  background: rgba(255,255,255,.055) !important;
+}
+.sia-profesor-shell .teacher-history-table tbody tr:nth-child(even) td,
+.sia-profesor-shell .teacher-history-table tbody tr:nth-child(odd) td {
+  background: rgba(255,255,255,.055) !important;
+}
+.sia-profesor-shell .teacher-history-table tbody tr:hover td {
+  background: rgba(110,150,220,.12) !important;
+}
+.sia-profesor-shell .teacher-history-table .teacher-student-sticky {
+  background: rgba(35,55,100,.94) !important;
+}
+.sia-profesor-shell .teacher-history-table .teacher-number-sticky {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  min-width: 3.25rem;
+  width: 3.25rem;
+  padding-inline: .55rem;
+  background: rgba(25,43,84,.98) !important;
+  color: #b9c9ef;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+.sia-profesor-shell .teacher-history-table .teacher-student-sticky {
+  left: 3.25rem;
+  z-index: 2;
+}
+.sia-profesor-shell .teacher-history-table td:not(.teacher-student-sticky):not(.teacher-number-sticky) {
+  vertical-align: middle;
+  text-align: center;
+}
+.sia-profesor-shell .teacher-history-table td > .teacher-status-present,
+.sia-profesor-shell .teacher-history-table td > .teacher-status-absent,
+.sia-profesor-shell .teacher-history-table td > .teacher-status-justified,
+.sia-profesor-shell .teacher-history-table td > .teacher-status-empty {
+  display: block;
+  margin: 0 auto;
+}
+.sia-profesor-shell .teacher-history-cell-button {
+  display: grid !important;
+  place-items: center !important;
+  margin-inline: auto !important;
+}
