@@ -1165,3 +1165,29 @@
     padding: 0;
   }
 }
+
+
+/* The global shell stacking context must not override the fixed menu overlay. */
+.sia-profesor-shell > .professor-menu-overlay {
+  position: fixed !important;
+  inset: 4rem 0 0 !important;
+  z-index: 100 !important;
+  display: block !important;
+  isolation: isolate;
+}
+.sia-profesor-shell > .professor-menu-overlay > button {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 0 !important;
+  width: 100%;
+  height: 100%;
+  background: rgba(3, 8, 24, .34) !important;
+}
+.sia-profesor-shell > .professor-menu-overlay > aside {
+  position: absolute !important;
+  z-index: 1 !important;
+  top: 0 !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  height: auto !important;
+}
