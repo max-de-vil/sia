@@ -65,7 +65,7 @@ export default function AuthVideoBackground() {
       >
         <source src={AUTH_VIDEO_BG} type="video/mp4" />
       </video>
-      <div className="fixed inset-0 z-[1] bg-gradient-to-br from-[#080f27]/55 via-[#101b3a]/35 to-[#080f27]/60" />
+      <div className="fixed inset-0 z-[1] bg-gradient-to-br from-[#080f27]/38 via-[#101b3a]/24 to-[#080f27]/42" />
     </>
   );
 }
