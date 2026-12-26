@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
 import { LogOut, Menu, X, ChevronDown, Mail, Hash } from "lucide-react";
@@ -27,6 +27,16 @@ export function AppShell({ role, items, children, title }: Props) {
   const path = useLocation().pathname;
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const profileRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!profileOpen) return;
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (event.target instanceof Node && !profileRef.current?.contains(event.target)) setProfileOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    return () => document.removeEventListener("pointerdown", closeOnOutsideClick);
+  }, [profileOpen]);
 
   if (loading) {
     return (
@@ -102,7 +112,7 @@ export function AppShell({ role, items, children, title }: Props) {
         <div className="min-w-0 flex-1 leading-tight">
           <h1 className="truncate text-lg font-extrabold tracking-[.08em] text-white sm:text-xl">{role === "profesor" ? "PANEL DEL PROFESOR" : title.toUpperCase()}</h1>
         </div>
-        <div className="relative">
+        <div className="relative" ref={profileRef}>
           <button
             type="button"
             onClick={() => setProfileOpen((open) => !open)}
@@ -121,7 +131,6 @@ export function AppShell({ role, items, children, title }: Props) {
           </button>
           {profileOpen && (
             <>
-              <button type="button" aria-label="Cerrar datos del profesor" onClick={() => setProfileOpen(false)} className="fixed inset-0 z-40 cursor-default" />
               <div className="absolute right-0 top-full z-50 mt-3 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-600 bg-[#17264b] p-4 text-slate-100 shadow-2xl">
                 <div className="mb-3 border-b border-slate-600 pb-3">
                   <div className="text-base font-bold tracking-[.04em] text-cyan-300">Datos Generales</div>
