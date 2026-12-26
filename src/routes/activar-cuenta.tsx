@@ -31,7 +31,7 @@ export default function ActivatePage() {
   }
 
   return (
-    <div className="relative min-h-screen overflow-hidden">
+    <div className="sia-auth-page relative min-h-screen overflow-hidden">
       <AuthVideoBackground />
       <div className="relative z-10 mx-auto flex min-h-screen max-w-md items-center justify-center px-4">
         <motion.div
