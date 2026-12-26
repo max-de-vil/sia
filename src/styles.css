@@ -1253,3 +1253,16 @@
 .sia-profesor-shell > .professor-menu-overlay {
   inset: 6rem 0 0 !important;
 }
+
+
+/* SIA professor dashboard background: Deep Ocean + Electric Indigo mesh. */
+.sia-profesor-shell {
+  background-color: #111827 !important;
+  background-image:
+    linear-gradient(rgba(10, 18, 48, .30), rgba(10, 18, 48, .42)),
+    url("/images/sia-mesh-gradient.png") !important;
+  background-repeat: no-repeat, no-repeat !important;
+  background-position: center center, center center !important;
+  background-size: cover, cover !important;
+  background-attachment: fixed, fixed !important;
+}
