@@ -142,7 +142,7 @@ export function AppShell({ role, items, children, title }: Props) {
           </button>
           {profileOpen && (
             <>
-              <div className="absolute right-0 top-full z-50 mt-3 w-96 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-600 bg-[#17264b] p-4 text-slate-100 shadow-2xl">
+              <div className="sia-profile-card absolute right-0 top-full z-50 mt-3 w-96 max-w-[calc(100vw-2rem)] rounded-xl border p-4 text-slate-100 shadow-2xl">
                 <div className="mb-3 border-b border-slate-600 pb-3">
                   <div className="text-base font-bold tracking-[.04em] text-cyan-300">Datos Generales</div>
                 </div>
