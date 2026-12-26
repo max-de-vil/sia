@@ -54,7 +54,25 @@ export default function ClasePage() {
         students={students}
         teacherCode={user?.code ?? ""}
         disabled={busy}
+        editRequested={editRequested}
+        onEditRequested={() => setEditRequested(false)}
       />
+      <AlertDialog open={showAlreadyPassed} onOpenChange={setShowAlreadyPassed}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>El pase de lista de hoy ya fue registrado</AlertDialogTitle>
+            <AlertDialogDescription>
+              Ya existe asistencia para esta materia en la fecha de hoy. No se puede iniciar un segundo pase. Si necesitas corregir algún alumno, puedes editar los registros existentes en el historial.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={() => { setShowAlreadyPassed(false); setEditRequested(true); }}>
+              Editar asistencia
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
@@ -64,6 +82,8 @@ function HistoryTable({
   students,
   teacherCode,
   disabled,
+  editRequested,
+  onEditRequested,
 }: {
   clave: string;
   students: {
@@ -74,11 +94,19 @@ function HistoryTable({
   }[];
   teacherCode: string;
   disabled: boolean;
+  editRequested: boolean;
+  onEditRequested: () => void;
 }) {
   useDbVersion();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<Record<string, AttendanceStatus>>({});
   const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    if (editRequested) {
+      setEditing(true);
+      onEditRequested();
+    }
+  }, [editRequested, onEditRequested]);
   const records = db().attendance.filter((record) => record.materia_clave === clave);
   const dates = Array.from(new Set(records.map((record) => record.fecha))).sort();
   const byKey = new Map<string, AttendanceStatus>();
@@ -110,6 +138,7 @@ function HistoryTable({
           fecha,
           estado,
           registrado_por: teacherCode,
+          mode: "edit",
         });
       }
       setDraft({});
