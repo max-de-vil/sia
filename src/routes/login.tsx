@@ -33,7 +33,7 @@ export default function LoginPage() {
     setLoading(true);
     try {
       const u = await login(code, pwd, remember);
-      toast.success(`Bienvenido, ${u.name}`);
+      toast.success(`Bienvenido, ${u.name}`, { closeButton: true });
       nav(dashboardPath(u.role));
     } catch (err: any) {
       toast.error(err?.message || "No se pudo iniciar sesión");
