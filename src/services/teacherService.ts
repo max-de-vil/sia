@@ -49,7 +49,14 @@ export async function recordAttendance(params: {
   fecha: string;
   estado: AttendanceStatus;
   registrado_por: string;
+  mode?: "new" | "edit";
 }): Promise<{ created: boolean; record: AttendanceRecord }> {
+  const today = new Date();
+  const todayKey = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, "0"), String(today.getDate()).padStart(2, "0")].join("-");
+  if (params.mode !== "edit" && params.fecha !== todayKey) {
+    throw new Error("El pase de lista solo se puede registrar para la fecha de hoy.");
+  }
+
   const studentId = idMaps.studentIdByCode.get(params.alumno_codigo.toUpperCase());
   const subjectId = idMaps.subjectIdByCode.get(params.materia_clave.toUpperCase());
   const teacherId = idMaps.teacherIdByCode.get(params.registrado_por.toUpperCase()) ?? null;
@@ -67,6 +74,13 @@ export async function recordAttendance(params: {
   const dbStatus = STATUS_UI_TO_DB[params.estado];
   let recordId: string;
   let created: boolean;
+
+  if (existing && params.mode !== "edit") {
+    throw new Error("La asistencia de hoy ya fue registrada. Si necesitas corregirla, utiliza Editar asistencias en el historial.");
+  }
+  if (params.mode === "edit" && !existing) {
+    throw new Error("No existe un registro de asistencia para editar en esa fecha.");
+  }
 
   if (existing) {
     // .select() obliga a Supabase a devolver las filas afectadas; si RLS
