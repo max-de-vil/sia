@@ -1,237 +1,60 @@
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, AlertTriangle, Check, Minus, Pause, Play, X } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { AlertTriangle, ArrowLeft, Check, Minus, X } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { db, useDbVersion } from "@/lib/dataStore";
 import { recordAttendance, studentsInSubject } from "@/services/teacherService";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Scanner } from "@/components/attendance/Scanner";
-import { playConfirm } from "@/utils/sound";
 import { InteractiveAttendance } from "@/components/attendance/InteractiveAttendance";
-import { QrCode, ListChecks } from "lucide-react";
-
-interface ScanEvent {
-  code: string;
-  name: string;
-  ts: number;
-  ok: boolean;
-  msg?: string;
-}
+import type { AttendanceStatus } from "@/types";
 
 export default function ClasePage() {
-  const { clave } = useParams() as Record<string, string>;
+  const { clave = "" } = useParams<{ clave: string }>();
   const { user, bootstrapping } = useAuth();
   useDbVersion();
-  const subject = db().subjects.find((s) => s.clave_materia === clave);
-  const [active, setActive] = useState(false);
-  const [mode, setMode] = useState<"qr" | "cards">("qr");
-  const [cardsBusy, setCardsBusy] = useState(false);
-  const [events, setEvents] = useState<ScanEvent[]>([]);
+  const [started, setStarted] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const subject = db().subjects.find((item) => item.clave_materia === clave);
+  const students = studentsInSubject(clave);
   const today = new Date().toISOString().slice(0, 10);
-
-  const studentsBySubject = studentsInSubject(clave);
-
-  const handleScan = useCallback(
-    (raw: string) => {
-      if (!user || !subject) return;
-      const code = raw.trim().toUpperCase();
-      // El profesor solo opera con alumnos ya inscritos en esta materia.
-      const student = studentsInSubject(clave).find((s) => s.codigo.toUpperCase() === code);
-
-      if (!student) {
-        toast.error("Alumno no inscrito en esta materia");
-        setEvents((e) =>
-          [
-            {
-              code,
-              name: "(no inscrito)",
-              ts: Date.now(),
-              ok: false,
-              msg: "Alumno no inscrito en esta materia",
-            },
-            ...e,
-          ].slice(0, 50),
-        );
-        return;
-      }
-
-      recordAttendance({
-        alumno_codigo: student.codigo,
-        materia_clave: clave,
-        fecha: today,
-        estado: "asistencia",
-        registrado_por: user.code,
-      })
-        .then((res) => {
-          if (res.created) {
-            toast.success(`✓ ${student.nombre} ${student.apellido_paterno} registrado`, {
-              duration: 1200,
-            });
-            playConfirm();
-          } else {
-            toast.info(`Ya marcado: ${student.nombre}`, { duration: 900 });
-          }
-        })
-        .catch((err: unknown) =>
-          toast.error(err instanceof Error ? err.message : "Error al registrar"),
-        );
-      setEvents((e) =>
-        [
-          {
-            code: student.codigo,
-            name: `${student.nombre} ${student.apellido_paterno}`,
-            ts: Date.now(),
-            ok: true,
-          },
-          ...e,
-        ].slice(0, 50),
-      );
-    },
-    [user, subject, clave, today],
-  );
 
   if (bootstrapping) return <p role="status">Cargando alumnos y asistencia…</p>;
   if (!subject) return <p role="alert">Materia no encontrada.</p>;
 
-  const presentToday = db().attendance.filter(
-    (a) => a.materia_clave === clave && a.fecha === today && a.estado !== "falta",
-  ).length;
-
   return (
-    <div className="space-y-6">
-      <Link
-        to="/profesor/clases"
-        className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="mr-1 h-4 w-4" /> Volver a mis clases
-      </Link>
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="teacher-class-page">
+      <Link to="/profesor/clases" className="teacher-back-link"><ArrowLeft /> Volver a materias</Link>
+      <header className="teacher-class-heading">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight">{subject.nombre}</h2>
-          <p className="text-sm text-muted-foreground">
-            {subject.clave_materia} · Grupo {subject.grupo} · Aula {subject.aula}
-          </p>
+          <p className="teacher-eyebrow">{subject.clave_materia} · {subject.semestre}° semestre · Grupo {subject.grupo}</p>
+          <h2>{subject.nombre}</h2>
+          <p>Aula {subject.aula || "Sin asignar"} · {students.length} alumnos inscritos</p>
         </div>
-        {mode === "qr" && (
-          <div className="flex items-center gap-3">
-            {!active ? (
-              <Button
-                onClick={() => setActive(true)}
-                className="bg-gold text-black hover:bg-gold/90"
-              >
-                <Play className="mr-2 h-4 w-4" /> Iniciar asistencia
-              </Button>
-            ) : (
-              <Button variant="outline" onClick={() => setActive(false)}>
-                <Pause className="mr-2 h-4 w-4" /> Finalizar
-              </Button>
-            )}
-          </div>
+        {!started && (
+          <Button className="teacher-primary-action" onClick={() => setStarted(true)}>
+            Pase de lista
+          </Button>
         )}
-      </div>
+      </header>
 
-      <div
-        role="group"
-        aria-label="Método de pase de lista"
-        className="glass-card inline-flex flex-wrap gap-2 rounded-2xl p-1.5"
-      >
-        <Button
-          variant={mode === "qr" ? "default" : "outline"}
-          aria-pressed={mode === "qr"}
-          disabled={cardsBusy}
-          onClick={() => setMode("qr")}
-        >
-          <QrCode />
-          Escanear QR
-        </Button>
-        <Button
-          variant={mode === "cards" ? "default" : "outline"}
-          aria-pressed={mode === "cards"}
-          onClick={() => {
-            setActive(false);
-            setMode("cards");
-          }}
-        >
-          <ListChecks />
-          Lista interactiva
-        </Button>
-      </div>
-
-      <div hidden={mode !== "cards"}>
-        {user && (
-          <InteractiveAttendance
-            key={`${clave}|${today}`}
-            students={studentsBySubject}
-            subjectCode={clave}
-            teacherCode={user.code}
-            date={today}
-            onBusyChange={setCardsBusy}
-          />
-        )}
-      </div>
-
-      {mode === "qr" && (
-        <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
-          <Card className="glass-card p-4">
-            {active ? (
-              <Scanner onScan={handleScan} active={active} />
-            ) : (
-              <div className="aspect-[4/3] flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-muted/30 text-center p-6">
-                <p className="text-sm text-muted-foreground">Cámara apagada</p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Pulsa "Iniciar asistencia" para activar el escáner real.
-                </p>
-              </div>
-            )}
-            <div className="mt-3 grid grid-cols-3 gap-2 text-center text-xs">
-              <Mini label="Inscritos" v={studentsBySubject.length} />
-              <Mini label="Presentes hoy" v={presentToday} c="text-[color:var(--success)]" />
-              <Mini label="Eventos" v={events.length} />
-            </div>
-          </Card>
-
-          <Card className="glass-card p-4">
-            <h3 className="mb-3 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-              Registro en vivo
-            </h3>
-            {events.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Aún no hay escaneos en esta sesión.</p>
-            ) : (
-              <ul className="max-h-[420px] space-y-2 overflow-y-auto">
-                <AnimatePresence initial={false}>
-                  {events.map((e) => (
-                    <motion.li
-                      key={e.ts}
-                      initial={{ opacity: 0, x: 12 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0 }}
-                      className={`flex items-center gap-3 rounded-xl border p-3 ${e.ok ? "border-[color:var(--success)]/30 bg-[color:var(--success)]/5" : "border-[color:var(--danger)]/30 bg-[color:var(--danger)]/5"}`}
-                    >
-                      <span
-                        className={`flex h-7 w-7 items-center justify-center rounded-full ${e.ok ? "bg-[color:var(--success)]/20 text-[color:var(--success)]" : "bg-[color:var(--danger)]/20 text-[color:var(--danger)]"}`}
-                      >
-                        {e.ok ? <Check className="h-4 w-4" /> : <X className="h-4 w-4" />}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium">{e.name}</p>
-                        <p className="text-[11px] text-muted-foreground">
-                          {e.code} {e.msg ? `· ${e.msg}` : ""}
-                        </p>
-                      </div>
-                    </motion.li>
-                  ))}
-                </AnimatePresence>
-              </ul>
-            )}
-          </Card>
-        </div>
+      {started && user && (
+        <InteractiveAttendance
+          key={`${clave}|${today}`}
+          students={students}
+          subjectCode={clave}
+          teacherCode={user.code}
+          date={today}
+          onBusyChange={setBusy}
+        />
       )}
-
-      <HistoryTable clave={clave} students={studentsBySubject} />
+      <HistoryTable
+        clave={clave}
+        students={students}
+        teacherCode={user?.code ?? ""}
+        disabled={busy}
+      />
     </div>
   );
 }
@@ -239,6 +62,8 @@ export default function ClasePage() {
 function HistoryTable({
   clave,
   students,
+  teacherCode,
+  disabled,
 }: {
   clave: string;
   students: {
@@ -247,126 +72,139 @@ function HistoryTable({
     apellido_paterno: string;
     apellido_materno: string;
   }[];
+  teacherCode: string;
+  disabled: boolean;
 }) {
-  const records = db().attendance.filter((a) => a.materia_clave === clave);
-  const dates = Array.from(new Set(records.map((r) => r.fecha))).sort();
-  const byKey = new Map<string, "asistencia" | "falta" | "justificada">();
-  for (const r of records) byKey.set(`${r.alumno_codigo}|${r.fecha}`, r.estado);
+  useDbVersion();
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<Record<string, AttendanceStatus>>({});
+  const [saving, setSaving] = useState(false);
+  const records = db().attendance.filter((record) => record.materia_clave === clave);
+  const dates = Array.from(new Set(records.map((record) => record.fecha))).sort();
+  const byKey = new Map<string, AttendanceStatus>();
+  for (const record of records) byKey.set(`${record.alumno_codigo}|${record.fecha}`, record.estado);
 
-  function pctFor(codigo: string) {
-    if (dates.length === 0) return 0;
-    let attended = 0;
-    let counted = 0;
-    for (const d of dates) {
-      const st = byKey.get(`${codigo}|${d}`);
-      if (!st) continue;
-      counted++;
-      if (st === "asistencia" || st === "justificada") attended++;
+  function statusFor(code: string, date: string) {
+    const key = `${code}|${date}`;
+    return draft[key] ?? byKey.get(key);
+  }
+  function cycle(code: string, date: string) {
+    const key = `${code}|${date}`;
+    const current = statusFor(code, date);
+    const next: AttendanceStatus = current === "asistencia"
+      ? "falta"
+      : current === "falta"
+        ? "justificada"
+        : "asistencia";
+    setDraft((previous) => ({ ...previous, [key]: next }));
+  }
+  async function saveChanges() {
+    if (!teacherCode || saving) return;
+    setSaving(true);
+    try {
+      for (const [key, estado] of Object.entries(draft)) {
+        const [alumno_codigo, fecha] = key.split("|");
+        await recordAttendance({
+          alumno_codigo,
+          materia_clave: clave,
+          fecha,
+          estado,
+          registrado_por: teacherCode,
+        });
+      }
+      setDraft({});
+      setEditing(false);
+      toast.success("Cambios de asistencia guardados.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "No se pudieron guardar todos los cambios.");
+    } finally {
+      setSaving(false);
     }
-    return counted === 0 ? 0 : Math.round((attended / counted) * 100);
   }
 
-  function fmt(d: string) {
-    // YYYY-MM-DD → DD/MM
-    const [, m, day] = d.split("-");
-    return `${day}/${m}`;
+  function fmt(date: string) {
+    const [, month, day] = date.split("-");
+    return `${day}/${month}`;
   }
 
   return (
-    <Card className="glass-card p-4">
-      <h3 className="mb-3 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-        Historial de asistencia · {dates.length} sesión{dates.length === 1 ? "" : "es"}
-      </h3>
+    <Card className="teacher-history-panel">
+      <div className="teacher-history-heading">
+        <div>
+          <h3>Historial de asistencia</h3>
+          <p>{dates.length} sesiones registradas · {students.length} alumnos</p>
+        </div>
+        {editing ? (
+          <div className="teacher-history-actions">
+            <Button variant="outline" disabled={saving} onClick={() => { setDraft({}); setEditing(false); }}>Cancelar</Button>
+            <Button className="teacher-primary-action" disabled={saving || Object.keys(draft).length === 0} onClick={() => void saveChanges()}>
+              {saving ? "Guardando…" : "Guardar cambios"}
+            </Button>
+          </div>
+        ) : (
+          <Button variant="outline" disabled={disabled || dates.length === 0} onClick={() => setEditing(true)}>
+            Editar asistencias
+          </Button>
+        )}
+      </div>
       {dates.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          Aún no se ha registrado asistencia para esta materia.
-        </p>
+        <p className="teacher-history-empty">Aún no hay sesiones registradas para esta materia.</p>
       ) : (
         <>
-          <p className="mb-2 text-[11px] text-muted-foreground sm:hidden">
-            Desliza horizontalmente para ver todas las fechas →
-          </p>
-          <div className="overflow-x-auto -mx-4 px-4">
-            <table className="min-w-max w-full text-sm border-separate border-spacing-0">
+          {editing && <p className="teacher-edit-hint">Selecciona una celda para cambiar su estado: Asistencia → Falta → Justificada. Los cambios se aplican al pulsar «Guardar cambios».</p>}
+          <div className="teacher-history-scroll">
+            <table className="teacher-history-table">
               <thead>
-                <tr className="text-left text-xs uppercase text-muted-foreground">
-                  <th className="sticky left-0 z-10 bg-card py-2 pr-3 border-b border-border min-w-[150px]">
-                    Alumno
-                  </th>
-                  {dates.map((d) => (
-                    <th
-                      key={d}
-                      className="py-2 px-2 text-center font-medium border-b border-border min-w-[44px]"
-                    >
-                      {fmt(d)}
-                    </th>
-                  ))}
-                  <th className="py-2 pl-3 pr-2 text-right border-b border-border min-w-[56px]">
-                    %
-                  </th>
+                <tr>
+                  <th className="teacher-student-sticky">Alumno</th>
+                  {dates.map((date) => <th key={date}>{fmt(date)}</th>)}
+                  <th>Total</th>
+                  <th>%</th>
                 </tr>
               </thead>
               <tbody>
-                {students.map((s) => {
-                  const pct = pctFor(s.codigo);
+                {students.map((student) => {
+                  const attended = dates.filter((date) => {
+                    const status = statusFor(student.codigo, date);
+                    return status === "asistencia" || status === "justificada";
+                  }).length;
+                  const percent = dates.length ? Math.round(attended / dates.length * 100) : 0;
                   return (
-                    <tr key={s.codigo}>
-                      <td className="sticky left-0 z-10 bg-card py-2 pr-3 border-b border-border/60 whitespace-nowrap">
-                        <div className="text-sm leading-tight">
-                          {s.nombre} {s.apellido_paterno}
-                        </div>
-                        <div className="font-mono text-[10px] text-muted-foreground">
-                          {s.codigo}
-                        </div>
+                    <tr key={student.codigo}>
+                      <td className="teacher-student-sticky">
+                        <strong>{student.nombre} {student.apellido_paterno}</strong>
+                        <small>{student.codigo}</small>
                       </td>
-                      {dates.map((d) => {
-                        const st = byKey.get(`${s.codigo}|${d}`);
+                      {dates.map((date) => {
+                        const status = statusFor(student.codigo, date);
                         return (
-                          <td key={d} className="py-2 px-2 text-center border-b border-border/60">
-                            <AttendanceCell status={st} />
+                          <td key={date}>
+                            {editing ? (
+                              <button type="button" className="teacher-history-cell-button" disabled={saving} onClick={() => cycle(student.codigo, date)} aria-label={`Cambiar asistencia de ${student.nombre} el ${date}`}>
+                                <AttendanceCell status={status} />
+                              </button>
+                            ) : <AttendanceCell status={status} />}
                           </td>
                         );
                       })}
-                      <td className="py-2 pl-3 pr-2 text-right font-semibold border-b border-border/60">
-                        <span
-                          className={
-                            pct >= 90
-                              ? "text-[color:var(--success)]"
-                              : pct >= 80
-                                ? "text-gold"
-                                : "text-[color:var(--danger)]"
-                          }
-                        >
-                          {pct}%
-                        </span>
-                      </td>
+                      <td className="teacher-total-cell">{attended}/{dates.length}</td>
+                      <td className="teacher-percent-cell">{percent}%</td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
           </div>
+          {editing && <div className="teacher-status-legend"><span><Check /> Asistencia</span><span><X /> Falta</span><span><AlertTriangle /> Justificada</span></div>}
         </>
       )}
     </Card>
   );
 }
 
-function AttendanceCell({ status }: { status?: "asistencia" | "falta" | "justificada" }) {
-  if (status === "asistencia")
-    return <Check className="inline h-4 w-4 text-[color:var(--success)]" aria-label="Presente" />;
-  if (status === "falta")
-    return <X className="inline h-4 w-4 text-[color:var(--danger)]" aria-label="Falta" />;
-  if (status === "justificada")
-    return <AlertTriangle className="inline h-4 w-4 text-gold" aria-label="Justificada" />;
-  return <Minus className="inline h-3 w-3 text-muted-foreground" aria-label="Sin registro" />;
-}
-
-function Mini({ label, v, c }: { label: string; v: number; c?: string }) {
-  return (
-    <div className="rounded-md bg-muted p-2">
-      <p className={`text-base font-bold ${c ?? ""}`}>{v}</p>
-      <p className="text-[10px] text-muted-foreground">{label}</p>
-    </div>
-  );
+function AttendanceCell({ status }: { status?: AttendanceStatus }) {
+  if (status === "asistencia") return <Check className="teacher-status-present" aria-label="Asistencia" />;
+  if (status === "falta") return <X className="teacher-status-absent" aria-label="Falta" />;
+  if (status === "justificada") return <AlertTriangle className="teacher-status-justified" aria-label="Justificada" />;
+  return <Minus className="teacher-status-empty" aria-label="Sin registro" />;
 }
