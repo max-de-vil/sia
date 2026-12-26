@@ -1328,3 +1328,13 @@
   margin-top: .35rem;
   color: #aebcdd;
 }
+
+
+/* Logo institucional con mayor presencia en la barra superior. */
+.sia-profesor-shell .professor-topbar {
+  height: 6rem !important;
+}
+.sia-profesor-shell .professor-topbar > div:first-child img {
+  height: 5.7rem !important;
+  max-height: calc(100% - .25rem) !important;
+}
