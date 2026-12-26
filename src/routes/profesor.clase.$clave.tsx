@@ -73,9 +73,12 @@ export default function ClasePage() {
       <AlertDialog open={showAlreadyPassed} onOpenChange={setShowAlreadyPassed}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>El pase de lista de hoy ya fue registrado</AlertDialogTitle>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5 shrink-0 text-amber-400" />
+              Asistencia ya registrada
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              Ya existe asistencia para esta materia en la fecha de hoy. No se puede iniciar un segundo pase. Si necesitas corregir algún alumno, puedes editar los registros existentes en el historial.
+              El pase de lista de hoy ya existe. Puedes editarlo desde el historial.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
