@@ -49,7 +49,7 @@ export function AppShell({ role, items, children, title }: Props) {
 
   const LogoBlock = (
     <Link to="/" className="flex h-full items-center justify-center" aria-label="SIA - Inicio">
-      <img src={LOGO_WHITE} alt="SIA Prepa Tala" className="h-14 sm:h-[4.5rem] w-auto max-w-full object-contain" draggable={false} />
+      <img src={LOGO_WHITE} alt="SIA Prepa Tala" className="h-16 sm:h-20 w-auto max-w-full object-contain" draggable={false} />
     </Link>
   );
 
@@ -100,8 +100,7 @@ export function AppShell({ role, items, children, title }: Props) {
           <span className="hidden text-sm font-medium sm:inline">Menú</span>
         </button>
         <div className="min-w-0 flex-1 leading-tight">
-          <div className="text-[.65rem] font-bold tracking-[.2em] text-cyan-300">{role === "profesor" ? "PANEL DOCENTE" : "SISTEMA INTEGRAL DE ASISTENCIA"}</div>
-          <h1 className="truncate text-base font-extrabold tracking-[.08em] text-white sm:text-lg">{role === "profesor" ? "PANEL DEL PROFESOR" : title.toUpperCase()}</h1>
+          <h1 className="truncate text-lg font-extrabold tracking-[.08em] text-white sm:text-xl">{role === "profesor" ? "PANEL DEL PROFESOR" : title.toUpperCase()}</h1>
         </div>
         <div className="relative">
           <button
@@ -125,8 +124,7 @@ export function AppShell({ role, items, children, title }: Props) {
               <button type="button" aria-label="Cerrar datos del profesor" onClick={() => setProfileOpen(false)} className="fixed inset-0 z-40 cursor-default" />
               <div className="absolute right-0 top-full z-50 mt-3 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-600 bg-[#17264b] p-4 text-slate-100 shadow-2xl">
                 <div className="mb-3 border-b border-slate-600 pb-3">
-                  <div className="text-xs font-bold tracking-[.16em] text-cyan-300">{role === "profesor" ? "PANEL DOCENTE" : "CUENTA INSTITUCIONAL"}</div>
-                  <div className="mt-1 text-base font-bold">{role === "profesor" ? "PANEL DEL PROFESOR" : "Datos de usuario"}</div>
+                  <div className="text-base font-bold tracking-[.04em] text-cyan-300">Datos Generales</div>
                 </div>
                 <div className="space-y-3">
                   <div>
