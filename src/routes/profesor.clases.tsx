@@ -1,44 +1,67 @@
 import { Link } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
-import { useDbVersion } from "@/lib/dataStore";
-import { statsForTeacher } from "@/services/teacherService";
+import { useDbVersion, db } from "@/lib/dataStore";
+import { listMySubjects, studentsInSubject } from "@/services/teacherService";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, AlertTriangle, Clock3, MapPin, Users } from "lucide-react";
+
+const dayOrder = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+const dayShort: Record<string, string> = {
+  lunes: "Lun", martes: "Mar", miércoles: "Mié", jueves: "Jue", viernes: "Vie", sábado: "Sáb",
+};
 
 export default function Clases() {
   const { user } = useAuth();
-  useDbVersion(); // re-render cuando el bootstrap (Supabase) llena el store
+  useDbVersion();
   if (!user) return null;
-  const stats = statsForTeacher(user.code);
-  return (
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-      {stats.map(({ subject, totalStudents, avgPercent, riskCount }) => (
-        <Card key={subject.clave_materia} className="p-5">
-          <p className="text-xs text-muted-foreground">{subject.clave_materia}</p>
-          <h3 className="mt-1 text-lg font-semibold">{subject.nombre}</h3>
-          <p className="text-sm text-muted-foreground">Grupo {subject.grupo} · Aula {subject.aula}</p>
-          <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-            <Stat label="Alumnos" v={totalStudents} />
-            <Stat label="Promedio" v={`${avgPercent}%`} />
-            <Stat label="En riesgo" v={riskCount} danger />
-          </div>
-          <Link to={`/profesor/clase/${subject.clave_materia}`} className="mt-4 block">
-            <Button className="w-full bg-gold text-black hover:bg-gold/90">
-              Pase de lista <ArrowRight className="ml-1 h-3 w-3" />
-            </Button>
-          </Link>
-        </Card>
-      ))}
-    </div>
-  );
-}
+  const subjects = listMySubjects(user.code);
 
-function Stat({ label, v, danger }: { label: string; v: any; danger?: boolean }) {
   return (
-    <div className={`rounded-lg p-2 ${danger ? "bg-[color:var(--danger)]/10 text-[color:var(--danger)]" : "bg-muted"}`}>
-      <p className="text-base font-bold">{v}</p>
-      <p className="text-[10px] text-muted-foreground">{label}</p>
+    <div className="teacher-subjects-page">
+      <div className="teacher-page-intro">
+        <div><p className="teacher-eyebrow">Actividad académica</p><h2>Mis materias</h2><p>Consulta los grupos y accede al pase de lista de cada clase.</p></div>
+        <span>{subjects.length} {subjects.length === 1 ? "materia" : "materias"}</span>
+      </div>
+      {subjects.length === 0 ? (
+        <Card className="teacher-section teacher-empty-state"><Users /><p>No tienes materias asignadas.</p></Card>
+      ) : (
+        <div className="teacher-subject-catalog">
+          {subjects.map((subject) => {
+            const schedules = db().schedules.filter((schedule) => schedule.materia_clave === subject.clave_materia)
+              .sort((a, b) => dayOrder.indexOf(a.dia) - dayOrder.indexOf(b.dia) || a.hora_inicio.localeCompare(b.hora_inicio));
+            const students = studentsInSubject(subject.clave_materia);
+            const records = db().attendance.filter((record) => record.materia_clave === subject.clave_materia);
+            const dates = new Set(records.map((record) => record.fecha)).size;
+            const risk = students.filter((student) => {
+              const attended = records.filter((record) => record.alumno_codigo === student.codigo && record.estado !== "falta").length;
+              return dates > 0 && Math.round(attended / dates * 100) < 80;
+            }).length;
+            return (
+              <Card className="teacher-subject-card" key={subject.clave_materia}>
+                <div className="teacher-subject-card-top">
+                  <div><span className="teacher-subject-code">{subject.clave_materia}</span><h3>{subject.nombre}</h3></div>
+                  <span className="teacher-subject-grade">{subject.semestre}° · Grupo {subject.grupo}</span>
+                </div>
+                <div className="teacher-subject-details">
+                  <div><MapPin /><span>Aula <strong>{subject.aula || "Sin asignar"}</strong></span></div>
+                  <div><Users /><span><strong>{students.length}</strong> alumnos</span></div>
+                  <div className={risk ? "has-risk" : ""}><AlertTriangle /><span><strong>{risk}</strong> en riesgo</span></div>
+                </div>
+                <div className="teacher-subject-schedule">
+                  <span><Clock3 /> Horario</span>
+                  {schedules.length === 0 ? <small>Sin horario asignado</small> : schedules.map((schedule) => (
+                    <small key={schedule.dia + schedule.hora_inicio}>{dayShort[schedule.dia]} · {schedule.hora_inicio}–{schedule.hora_fin}</small>
+                  ))}
+                </div>
+                <Link to={`/profesor/clase/${subject.clave_materia}`} className="teacher-subject-view">
+                  <Button className="teacher-primary-action">Ver <ArrowRight /></Button>
+                </Link>
+              </Card>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
