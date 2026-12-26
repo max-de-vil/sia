@@ -12,7 +12,7 @@ export default function TeacherCalendar() {
   const schedules = db().schedules;
   const days = weekDates();
   return (
-    <div className="grid gap-3 lg:grid-cols-6 md:grid-cols-3 sm:grid-cols-2">
+    <div className="teacher-calendar-page">\n      <div className="teacher-page-intro">\n        <div><p className="teacher-eyebrow">Organización académica</p><h2 className="teacher-glow-title">Horario</h2><p>Consulta la distribución semanal de tus clases.</p></div>\n      </div>\n      <div className="grid gap-3 lg:grid-cols-6 md:grid-cols-3 sm:grid-cols-2">
       {days.map((d) => {
         const list = subjects
           .flatMap((s) => schedules.filter((sc) => sc.materia_clave === s.clave_materia && sc.dia === d.key).map((sc) => ({ s, sc })))
