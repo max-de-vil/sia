@@ -1281,13 +1281,12 @@
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background-image:
-    linear-gradient(rgba(8, 14, 38, .10), rgba(8, 14, 38, .16)),
-    url("/images/sia-mesh-gradient.png");
+  background-image: url("/images/sia-mesh-gradient.png");
   background-position: center;
   background-repeat: no-repeat;
   background-size: cover;
   background-attachment: fixed;
+  filter: contrast(1.28) saturate(1.18);
 }
 .sia-profesor-shell > main {
   position: relative;
