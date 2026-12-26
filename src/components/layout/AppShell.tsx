@@ -118,19 +118,19 @@ export function AppShell({ role, items, children, title }: Props) {
       </header>
 
       {mobileOpen && (
-        <div className="fixed inset-0 z-50">
-          <div className="absolute inset-0 bg-black/60" onClick={() => setMobileOpen(false)} />
+        <div className="fixed inset-x-0 bottom-0 top-16 z-50">
+          <button
+            type="button"
+            aria-label="Cerrar menú"
+            className="absolute inset-0 cursor-default bg-transparent"
+            onClick={() => setMobileOpen(false)}
+          />
           <motion.aside
-            initial={{ x: -280 }}
-            animate={{ x: 0 }}
-            className="professor-sidebar absolute bottom-0 left-0 top-16 flex w-64 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground shadow-2xl lg:w-72"
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.16, ease: "easeOut" }}
+            className="professor-sidebar absolute bottom-0 left-0 top-0 flex w-[24.5rem] max-w-[min(24.5rem,92vw)] flex-col overflow-hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground shadow-2xl"
           >
-            <div className="flex items-center justify-between border-b border-sidebar-border px-4 py-3">
-              <span className="text-sm font-semibold">Navegación</span>
-              <button onClick={() => setMobileOpen(false)} className="rounded-md p-1.5 hover:bg-sidebar-accent" aria-label="Cerrar menú">
-                <X className="h-4 w-4" />
-              </button>
-            </div>
             <Navigation mobile />
           </motion.aside>
         </div>
