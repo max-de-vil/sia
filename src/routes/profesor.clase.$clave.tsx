@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { AlertTriangle, ArrowLeft, Check, Minus, X } from "lucide-react";
 import { toast } from "sonner";
@@ -7,6 +7,7 @@ import { db, useDbVersion } from "@/lib/dataStore";
 import { recordAttendance, studentsInSubject } from "@/services/teacherService";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { InteractiveAttendance } from "@/components/attendance/InteractiveAttendance";
 import type { AttendanceStatus } from "@/types";
 
@@ -16,9 +17,21 @@ export default function ClasePage() {
   useDbVersion();
   const [started, setStarted] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [showAlreadyPassed, setShowAlreadyPassed] = useState(false);
+  const [editRequested, setEditRequested] = useState(false);
   const subject = db().subjects.find((item) => item.clave_materia === clave);
   const students = studentsInSubject(clave);
-  const today = new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
+  const passedToday = db().attendance.some((record) => record.materia_clave === clave && record.fecha === today);
+
+  function beginAttendance() {
+    if (passedToday) {
+      setShowAlreadyPassed(true);
+      return;
+    }
+    setStarted(true);
+  }
 
   if (bootstrapping) return <p role="status">Cargando alumnos y asistencia…</p>;
   if (!subject) return <p role="alert">Materia no encontrada.</p>;
@@ -33,7 +46,7 @@ export default function ClasePage() {
           <p>Aula {subject.aula || "Sin asignar"} · {students.length} alumnos inscritos</p>
         </div>
         {!started && (
-          <Button className="teacher-primary-action" onClick={() => setStarted(true)}>
+          <Button className="teacher-primary-action" onClick={beginAttendance}>
             Pase de lista
           </Button>
         )}
