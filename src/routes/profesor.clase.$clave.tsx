@@ -114,9 +114,19 @@ function HistoryTable({
   onEditRequested: () => void;
 }) {
   useDbVersion();
+  const draftKey = "sia:attendance-edit:" + teacherCode + ":" + clave;
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState<Record<string, AttendanceStatus>>({});
+  const [draft, setDraft] = useState<Record<string, AttendanceStatus>>(() => {
+    try { return JSON.parse(sessionStorage.getItem(draftKey) || "{}") as Record<string, AttendanceStatus>; }
+    catch { return {}; }
+  });
   const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    try {
+      if (Object.keys(draft).length) sessionStorage.setItem(draftKey, JSON.stringify(draft));
+      else sessionStorage.removeItem(draftKey);
+    } catch { /* storage unavailable */ }
+  }, [draft, draftKey]);
   useEffect(() => {
     if (editRequested) {
       setEditing(true);
@@ -158,6 +168,7 @@ function HistoryTable({
         });
       }
       setDraft({});
+      try { sessionStorage.removeItem(draftKey); } catch { /* storage unavailable */ }
       setEditing(false);
       toast.success("Cambios de asistencia guardados.");
     } catch (error) {
@@ -181,7 +192,7 @@ function HistoryTable({
         </div>
         {editing ? (
           <div className="teacher-history-actions">
-            <Button variant="outline" className="teacher-cancel-button" disabled={saving} onClick={() => { setDraft({}); setEditing(false); }}>Cancelar</Button>
+            <Button variant="outline" className="teacher-cancel-button" disabled={saving} onClick={() => { setDraft({}); try { sessionStorage.removeItem(draftKey); } catch { /* storage unavailable */ } setEditing(false); }}>Cancelar</Button>
             <Button className="teacher-primary-action teacher-save-button" disabled={saving || Object.keys(draft).length === 0} onClick={() => void saveChanges()}>
               {saving ? "Guardando…" : "Guardar cambios"}
             </Button>
@@ -201,6 +212,7 @@ function HistoryTable({
             <table className="teacher-history-table">
               <thead>
                 <tr>
+                  <th className="teacher-number-sticky">#</th>
                   <th className="teacher-student-sticky">Alumno</th>
                   {dates.map((date) => <th key={date}>{fmt(date)}</th>)}
                   <th>Total</th>
@@ -216,6 +228,7 @@ function HistoryTable({
                   const percent = dates.length ? Math.round(attended / dates.length * 100) : 0;
                   return (
                     <tr key={student.codigo}>
+                      <td className="teacher-number-sticky">{students.indexOf(student) + 1}</td>
                       <td className="teacher-student-sticky">
                         <strong>{student.nombre} {student.apellido_paterno}</strong>
                         <small>{student.codigo}</small>
