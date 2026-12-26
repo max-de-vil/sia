@@ -1,29 +1,24 @@
 import { useSearchParams } from "react-router-dom";
+import { AlertTriangle, Check, X, Minus } from "lucide-react";
 
 import { useAuth } from "@/context/AuthContext";
 import { historyForStudent, listMySubjects } from "@/services/studentService";
 import { fmtDate } from "@/utils/dateFmt";
 import { Card } from "@/components/ui/card";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { filterSubjectHistory } from "./alumno.historialFilter";
+import type { AttendanceStatus } from "@/types";
 
 export default function HistorialPage() {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const subjectCode = searchParams.get("materia");
-  const filter = subjectCode ?? "all";
   if (!user) return null;
+
   const all = historyForStudent(user.code);
   const subjects = listMySubjects(user.code);
-  const filtered = filterSubjectHistory(all, subjectCode);
-  const selectedSubject = subjects.find((s) => s.clave_materia === subjectCode);
+  const visibleSubjects = subjectCode
+    ? subjects.filter((subject) => subject.clave_materia === subjectCode)
+    : subjects;
 
   function setFilter(value: string) {
     setSearchParams((current) => {
@@ -35,78 +30,133 @@ export default function HistorialPage() {
   }
 
   return (
-    <Card className="p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 className="text-lg font-semibold">Historial de asistencia</h3>
-          {subjectCode !== null && (
-            <p className="mt-1 font-medium">{selectedSubject?.nombre ?? "Materia no disponible"}</p>
-          )}
-          <p className="text-sm text-muted-foreground">{filtered.length} registros</p>
-        </div>
-        <Select value={filter} onValueChange={setFilter}>
-          <SelectTrigger className="w-[240px]">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Todas las materias</SelectItem>
-            {subjects.map((s) => (
-              <SelectItem key={s.clave_materia} value={s.clave_materia}>
-                {s.nombre}
-              </SelectItem>
+    <div className="space-y-5">
+      <Card className="p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-bold">Historial de asistencia</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Consulta tus asistencias, faltas y justificantes por materia.
+            </p>
+          </div>
+          <select
+            aria-label="Filtrar materia"
+            value={subjectCode ?? "all"}
+            onChange={(event) => setFilter(event.target.value)}
+            className="h-10 max-w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+          >
+            <option value="all">Todas las materias</option>
+            {subjects.map((subject) => (
+              <option key={subject.clave_materia} value={subject.clave_materia}>
+                {subject.nombre}
+              </option>
             ))}
-          </SelectContent>
-        </Select>
-      </div>
+          </select>
+        </div>
+      </Card>
 
-      <div className="mt-5 overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-border text-left text-xs uppercase text-muted-foreground">
-              <th className="py-2 pr-4">Fecha</th>
-              <th className="py-2 pr-4">Materia</th>
-              <th className="py-2 pr-4">Estado</th>
-              <th className="py-2 pr-4">Registrado por</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.map((r) => {
-              const subj = subjects.find((s) => s.clave_materia === r.materia_clave);
-              return (
-                <tr key={r.id} className="border-b border-border/60">
-                  <td className="py-2 pr-4 whitespace-nowrap">{fmtDate(r.fecha)}</td>
-                  <td className="py-2 pr-4">{subj?.nombre ?? r.materia_clave}</td>
-                  <td className="py-2 pr-4">
-                    <EstadoBadge e={r.estado} />
-                  </td>
-                  <td className="py-2 pr-4 font-mono text-xs text-muted-foreground">
-                    {r.registrado_por}
-                  </td>
-                </tr>
-              );
-            })}
-            {filtered.length === 0 && (
-              <tr>
-                <td colSpan={4} className="py-8 text-center text-sm text-muted-foreground">
-                  {subjectCode !== null
-                    ? "Sin registros de asistencia para esta materia."
-                    : "Sin registros."}
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-    </Card>
+      {visibleSubjects.length === 0 ? (
+        <Card className="p-8 text-center text-sm text-muted-foreground">
+          {subjectCode ? "No se encontró la materia seleccionada." : "No tienes materias inscritas."}
+        </Card>
+      ) : (
+        visibleSubjects.map((subject) => {
+          const records = all
+            .filter((record) => record.materia_clave === subject.clave_materia)
+            .sort((a, b) => b.fecha.localeCompare(a.fecha));
+          const total = records.length;
+          const attended = records.filter((record) => record.estado !== "falta").length;
+          const absences = records.filter((record) => record.estado === "falta").length;
+          const justified = records.filter((record) => record.estado === "justificada").length;
+          const percent = total ? Math.round((attended / total) * 100) : 0;
+          const chronological = [...records].sort((a, b) => a.fecha.localeCompare(b.fecha));
+          let consecutiveAbsences = 0;
+          let maxConsecutiveAbsences = 0;
+          for (const record of chronological) {
+            consecutiveAbsences = record.estado === "falta" ? consecutiveAbsences + 1 : 0;
+            maxConsecutiveAbsences = Math.max(maxConsecutiveAbsences, consecutiveAbsences);
+          }
+          const atRisk = total > 0 && (percent < 80 || maxConsecutiveAbsences >= 3);
+
+          return (
+            <Card key={subject.clave_materia} className="overflow-hidden">
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border/70 px-5 py-4">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-lg font-bold">{subject.nombre}</h3>
+                    {atRisk && (
+                      <Badge className="gap-1 border border-amber-400/30 bg-amber-500/15 text-amber-300">
+                        <AlertTriangle className="h-3.5 w-3.5" /> En riesgo
+                      </Badge>
+                    )}
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {subject.clave_materia} · {total} sesiones registradas
+                    {atRisk ? " · Revisa tus faltas para evitar problemas de acreditación." : ""}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2 text-xs">
+                  <Summary label="Asistencias" value={String(attended - justified)} tone="text-emerald-300" />
+                  <Summary label="Faltas" value={String(absences)} tone="text-rose-300" />
+                  <Summary label="Justificadas" value={String(justified)} tone="text-amber-300" />
+                  <Summary label="Total" value={String(total)} tone="text-slate-100" />
+                  <Summary label="Porcentaje" value={total ? percent + "%" : "—"} tone={atRisk ? "text-amber-300" : "text-cyan-300"} />
+                </div>
+              </div>
+
+              {records.length === 0 ? (
+                <p className="px-5 py-7 text-sm text-muted-foreground">Todavía no hay asistencias registradas para esta materia.</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[620px] text-sm">
+                    <thead>
+                      <tr className="border-b border-border/70 bg-muted/20 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                        <th className="w-14 px-4 py-3">#</th>
+                        <th className="px-4 py-3">Fecha</th>
+                        <th className="px-4 py-3">Estado</th>
+                        <th className="px-4 py-3">Registrado por</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {records.map((record, index) => (
+                        <tr key={record.id} className="border-b border-border/50 last:border-0">
+                          <td className="px-4 py-3 text-muted-foreground">{index + 1}</td>
+                          <td className="whitespace-nowrap px-4 py-3">{fmtDate(record.fecha)}</td>
+                          <td className="px-4 py-3"><EstadoBadge e={record.estado} /></td>
+                          <td className="px-4 py-3 font-mono text-xs text-muted-foreground">{record.registrado_por || "—"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </Card>
+          );
+        })
+      )}
+    </div>
   );
 }
 
-export function EstadoBadge({ e }: { e: "asistencia" | "falta" | "justificada" }) {
-  const map = {
-    asistencia: "bg-[color:var(--success)]/15 text-[color:var(--success)]",
-    falta: "bg-[color:var(--danger)]/15 text-[color:var(--danger)]",
-    justificada: "bg-[color:var(--warning)]/15 text-[color:var(--warning)]",
-  } as const;
-  const label = { asistencia: "Asistencia", falta: "Falta", justificada: "Justificada" }[e];
-  return <Badge className={`${map[e]} border-0 capitalize`}>{label}</Badge>;
+function Summary({ label, value, tone }: { label: string; value: string; tone: string }) {
+  return (
+    <div className="min-w-[76px] rounded-lg border border-border/60 bg-background/35 px-3 py-2">
+      <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</div>
+      <div className={`mt-0.5 text-base font-bold tabular-nums ${tone}`}>{value}</div>
+    </div>
+  );
+}
+
+export function EstadoBadge({ e }: { e: AttendanceStatus }) {
+  const config = {
+    asistencia: { label: "Asistencia", className: "bg-emerald-500/15 text-emerald-300", icon: Check },
+    falta: { label: "Falta", className: "bg-rose-500/15 text-rose-300", icon: X },
+    justificada: { label: "Justificada", className: "bg-amber-500/15 text-amber-300", icon: Minus },
+  }[e];
+  const Icon = config.icon;
+  return (
+    <Badge className={`inline-flex items-center gap-1 border-0 ${config.className}`}>
+      <Icon className="h-3 w-3" /> {config.label}
+    </Badge>
+  );
 }
