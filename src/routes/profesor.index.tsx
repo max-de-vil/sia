@@ -62,7 +62,6 @@ export default function ProfesorHome() {
     <div className="teacher-dashboard teacher-home-v2">
       <motion.section className="teacher-hero" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
         <div>
-          <p className="teacher-eyebrow">Panel docente</p>
           <h2>{greeting()}{firstName(user.name) ? `, ${firstName(user.name)}` : ""}.</h2>
           <p className="teacher-subtitle">{dateLabel()}</p>
         </div>
@@ -74,7 +73,7 @@ export default function ProfesorHome() {
             <span className="teacher-section-icon"><CalendarDays /></span>
             <div><h3>Clases de hoy</h3><p>Tu horario para este día.</p></div>
           </div>
-          <Link to="/profesor/calendario" className="teacher-section-link">Ver calendario <ArrowRight /></Link>
+          <Link to="/profesor/calendario" className="teacher-section-link">Ver Horario <ArrowRight /></Link>
         </div>
         {todaysClasses.length === 0 ? (
           <Card className="teacher-section teacher-empty-state"><CalendarDays /><p>No tienes clases programadas hoy.</p></Card>
