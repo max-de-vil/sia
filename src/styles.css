@@ -1550,3 +1550,52 @@
   border-color: rgba(133, 171, 255, .34) !important;
   box-shadow: 0 22px 55px rgba(3, 9, 32, .48), inset 0 1px 0 rgba(255, 255, 255, .10) !important;
 }
+
+
+/* Attendance history: quieter matrix, status color only where it carries meaning. */
+.sia-profesor-shell .teacher-history-table th {
+  background: rgba(16, 29, 62, .72) !important;
+  color: #aebcdd !important;
+}
+.sia-profesor-shell .teacher-history-table td {
+  background: rgba(12, 24, 53, .20) !important;
+}
+.sia-profesor-shell .teacher-history-table tbody tr:nth-child(even) td {
+  background: rgba(112, 135, 190, .045) !important;
+}
+.sia-profesor-shell .teacher-history-table tbody tr:hover td {
+  background: rgba(112, 151, 220, .09) !important;
+}
+.sia-profesor-shell .teacher-history-table .teacher-student-sticky {
+  background: #172a55 !important;
+}
+.sia-profesor-shell .teacher-history-cell-button {
+  background: rgba(120, 140, 180, .10) !important;
+  border: 1px solid rgba(155, 176, 220, .10) !important;
+  box-shadow: none !important;
+  transition: background .18s ease, border-color .18s ease !important;
+}
+.sia-profesor-shell .teacher-history-cell-button:hover {
+  background: rgba(120, 150, 210, .18) !important;
+  border-color: rgba(155, 190, 240, .22) !important;
+  transform: none !important;
+  filter: none !important;
+}
+.sia-profesor-shell .teacher-history-cell-button:active {
+  transform: scale(.97) !important;
+}
+.sia-profesor-shell .teacher-save-button {
+  color: #fff !important;
+  background: linear-gradient(105deg, #596cff, #258eae) !important;
+  border: 1px solid rgba(164, 184, 255, .30) !important;
+  box-shadow: 0 7px 20px rgba(57, 93, 220, .24) !important;
+}
+.sia-profesor-shell .teacher-cancel-button {
+  color: #cbd5ee !important;
+  background: rgba(132, 150, 190, .09) !important;
+  border: 1px solid rgba(155, 176, 220, .24) !important;
+  box-shadow: none !important;
+}
+.sia-profesor-shell .teacher-cancel-button:hover {
+  background: rgba(132, 150, 190, .16) !important;
+}
