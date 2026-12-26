@@ -1338,3 +1338,115 @@
   height: 5.7rem !important;
   max-height: calc(100% - .25rem) !important;
 }
+
+
+/* ============================================================
+   SIA · Sistema visual global Deep Ocean
+   Compartido por autenticación y todos los paneles.
+   ============================================================ */
+.sia-global-shell {
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  color: #f3f6ff !important;
+  background: #10172f !important;
+}
+.sia-global-shell::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(rgba(8, 14, 38, .16), rgba(8, 14, 38, .22)),
+    url("/images/sia-mesh-gradient.png") center / cover no-repeat;
+}
+.sia-global-shell > main {
+  background: transparent !important;
+}
+.sia-global-shell .professor-topbar {
+  background: rgba(12, 22, 48, .68) !important;
+  border-color: rgba(148, 169, 235, .18) !important;
+  color: #f3f6ff !important;
+  backdrop-filter: blur(14px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(145%) !important;
+}
+.sia-global-shell .professor-user,
+.sia-global-shell .professor-user > span {
+  color: #f3f6ff !important;
+}
+.sia-global-shell .professor-sidebar {
+  background: linear-gradient(165deg, rgba(10, 20, 48, .96), rgba(25, 37, 83, .92)) !important;
+  color: #edf2ff !important;
+  border-color: rgba(148, 169, 235, .2) !important;
+}
+.sia-global-shell .professor-sidebar a[aria-current="page"] {
+  color: #fff !important;
+  background: linear-gradient(110deg, rgba(91, 111, 255, .92), rgba(39, 174, 210, .76)) !important;
+  box-shadow: 0 8px 24px rgba(75, 103, 255, .22) !important;
+}
+.sia-global-shell .professor-sidebar a:not([aria-current="page"]) {
+  color: #c5d1ee !important;
+}
+.sia-global-shell .professor-sidebar a:not([aria-current="page"]):hover {
+  background: rgba(125, 153, 255, .13) !important;
+}
+.sia-global-shell .teacher-glow-title,
+.sia-global-shell .teacher-page-intro h2 {
+  text-shadow: 0 0 9px rgba(153, 190, 255, .22), 0 0 20px rgba(111, 137, 255, .13);
+}
+
+/* Login, recuperación y activación: conservar el video original. */
+.sia-auth-page {
+  color: #f3f6ff;
+  background: #10172f;
+}
+.sia-auth-page .glass-dark {
+  background: linear-gradient(145deg, rgba(20, 34, 75, .84), rgba(13, 25, 58, .82)) !important;
+  border: 1px solid rgba(145, 169, 255, .25) !important;
+  box-shadow: 0 24px 70px rgba(3, 8, 28, .42), inset 0 1px 0 rgba(255,255,255,.09) !important;
+  backdrop-filter: blur(24px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(150%) !important;
+}
+.sia-auth-page h1,
+.sia-auth-page h2 {
+  color: #f5f7ff !important;
+  text-shadow: 0 0 12px rgba(130, 155, 255, .16);
+}
+.sia-auth-page label {
+  color: #d7e0fa !important;
+}
+.sia-auth-page input {
+  color: #f5f7ff !important;
+  background: rgba(91, 116, 190, .13) !important;
+  border-color: rgba(157, 178, 245, .25) !important;
+}
+.sia-auth-page input:focus-visible {
+  --tw-ring-color: #7c8cff !important;
+  border-color: rgba(124, 140, 255, .72) !important;
+}
+.sia-auth-page input::placeholder {
+  color: rgba(211, 222, 250, .42) !important;
+}
+.sia-auth-page button[type="submit"],
+.sia-auth-page a > button {
+  color: #fff !important;
+  background: linear-gradient(105deg, #596cff, #258eae) !important;
+  border: 1px solid rgba(164, 184, 255, .25) !important;
+  box-shadow: 0 8px 24px rgba(57, 93, 220, .25) !important;
+}
+.sia-auth-page button[type="submit"]:hover,
+.sia-auth-page a > button:hover {
+  filter: brightness(1.12);
+}
+.sia-auth-page a {
+  color: #8edcf0 !important;
+}
+.sia-auth-page a:hover {
+  color: #c3aaff !important;
+}
+.sia-auth-page [data-state="checked"] {
+  background: #6578ff !important;
+  border-color: #91a1ff !important;
+  color: #fff !important;
+}
