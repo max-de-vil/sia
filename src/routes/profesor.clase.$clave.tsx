@@ -181,8 +181,8 @@ function HistoryTable({
         </div>
         {editing ? (
           <div className="teacher-history-actions">
-            <Button variant="outline" disabled={saving} onClick={() => { setDraft({}); setEditing(false); }}>Cancelar</Button>
-            <Button className="teacher-primary-action" disabled={saving || Object.keys(draft).length === 0} onClick={() => void saveChanges()}>
+            <Button variant="outline" className="teacher-cancel-button" disabled={saving} onClick={() => { setDraft({}); setEditing(false); }}>Cancelar</Button>
+            <Button className="teacher-primary-action teacher-save-button" disabled={saving || Object.keys(draft).length === 0} onClick={() => void saveChanges()}>
               {saving ? "Guardando…" : "Guardar cambios"}
             </Button>
           </div>
