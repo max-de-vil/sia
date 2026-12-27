@@ -1,4 +1,4 @@
-# Asignación de horarios — revisión previa, sin aplicación
+# Asignación de horarios — operación y verificación
 
 ## Estado
 
@@ -11,12 +11,13 @@ Las dos imparticiones legacy son 223961 (lunes 10:00–12:00, B-08) y 228977 (vi
 **Pendiente de configuración operativa:** Secretaría debe registrar el periodo académico real (clave, nombre, fecha inicial y final) y las aulas autorizadas desde el panel antes de crear nuevas imparticiones. No se inventaron fechas ni un catálogo de aulas.
 
 
-## Antes de aplicar
+## Operación pendiente
 
-1. Ejecutar únicamente `supabase/tests/preflight.readonly.sql` en SQL Editor del propietario y revisar resultados. Es SELECT, no modifica datos. Comparar definiciones reales de funciones, grants, policies, constraints y columnas con 0014. Revisar otras policies permisivas: PostgreSQL suma policies por OR. No ejecutar aún 0014.
-2. Verificar los conteos indicados, que no hay catálogo duplicado por código normalizado/semestre/carrera y que las referencias históricas son válidas. Respaldar y verificar restauración según el procedimiento del propietario.
-3. Revisar diff completo. Si nombres de constraints o policies efectivos difieren, ajustar la migración y repetir pruebas antes de autorización. No repetir schema ni seed, ni asumir que todos los archivos anteriores deben aplicarse.
-4. Autorizar por separado commit/push (puede activar Vercel automáticamente) y aplicación de SQL. Se requiere una ventana coordinada para que no escriban clientes anteriores durante el cambio de unicidades. Sin aprobar estos pasos el módulo muestra «migración pendiente» y mantiene horarios antiguos.
+1. Secretaría debe registrar el periodo académico vigente con sus fechas institucionales reales.
+2. Secretaría debe capturar el catálogo de aulas autorizado. No se han inventado nombres ni se han convertido aulas legacy automáticamente.
+3. Editar las dos imparticiones legacy para completar periodo y aula solo después de verificar los datos con Secretaría. Los horarios existentes se conservan mientras tanto.
+4. Probar con una cuenta administrativa que se pueda crear un borrador, detectar cruces, confirmar y ver el horario publicado desde las cuentas de profesor y alumno.
+
 
 ## Modelo y conversión
 
@@ -46,15 +47,18 @@ Actualización: polling de 30 segundos en páginas de horarios visibles y refres
 
 `pdf-lib` se carga bajo demanda. PDF vectorial A4 horizontal con escuela y Universidad de Guadalajara, profesor/código, materias/códigos, grupos, semestre, periodos/vigencias, día/hora/aula, emisión y páginas. Tabla más detalle completo para nombres largos. Branding textual existente: Preparatoria Regional de Tala; no se creó ni sustituyó logo ni se inventaron firmas/sellos. PDF se prepara antes de descargar; también Abrir PDF e impresión separada. Datos permanecen en navegador.
 
-## Pruebas
+## Pruebas realizadas
 
-- 28 pruebas Bun pasan: reglas de horario/estado/identidad/PDF, backfill/RLS/transiciones/conflictos/cambio de grupo/revisiones/idempotencia y regresión de helpers de asistencia/historial.
-- PGlite monta schema y 0002–0013 con identidades y datos ficticios. El enum 0008 se confirma por separado en el montaje; no se modifica ese archivo antiguo.
-- PostgreSQL **17.12** local: migración ejecutada con fixture ficticio y confirmaciones concurrentes en dos sesiones: una publica, la otra falla por conflicto. Script guardado `supabase/tests/concurrency.local.py`, solo socket local `/tmp/sia-pg-check/socket`, BD `concurrent_fixture`; requiere fixture sintético previo, nunca producción.
-- Navegador desktop 1280×1800 y móvil 390×844: editor, UUID enviados, borrador/envío, profesor acepta, admin confirma, alumno sin propuestas y descarga real PDF. Respuestas simuladas y sin errores de ejecución. No se probó cámara ni sesión institucional real.
-- Build Vite pasa, con aviso de tamaño del bundle existente; TypeScript automático «build OK» tras últimos cambios.
-- Lint de archivos afectados: 0 errores, 3 avisos preexistentes en profesor.manual. Lint global NO pasa: errores preexistentes fuera del alcance; no se modifican componentes ajenos para silenciarlos. Última ejecución global: 294 errores y 15 avisos, frente a 0 errores/3 avisos en archivos afectados.
+- Migración 0014 ensayada en la base live dentro de una transacción terminada en `ROLLBACK`; el ensayo no dejó cambios.
+- Migración 0014 aplicada mediante el flujo de migraciones de Supabase.
+- Verificación posterior de conteos: 1 carrera, 1 grupo, 51 materias, 2 horarios, 22 alumnos, 72 profesores, 44 inscripciones y 364 asistencias.
+- Verificación del backfill: 2 asignaciones y 2 revisiones; 44 inscripciones y 364 asistencias vinculadas a las asignaciones históricas. No se insertaron ni eliminaron filas de esas tablas.
+- Vercel Preview y build de producción ejecutaron `vite build` correctamente. Vite reporta advertencia de bundle mayor a 500 kB.
+- No se ha podido ejecutar una prueba autenticada de extremo a extremo con las cuentas institucionales desde esta sesión. La compilación correcta no sustituye esa prueba.
+
 
 ## Pendientes / límites
 
-Periodo real y catálogo de aulas pendientes de captura institucional; no se inventaron. Falta comparar schema/policies/funciones live, aplicar SQL y probar sesiones reales después de autorización. No afirmar que producción está lista o que datos live se migraron. No hay rollback seguro al cliente anterior tras crear múltiples imparticiones: mantener versión compatible, detener nuevas escrituras y corregir hacia adelante, sin borrar historia.
+Periodo académico y catálogo de aulas reales requieren captura de Secretaría. Hasta completar esos datos, el módulo ya está instalado y el horario histórico permanece visible como legado sin verificar; las nuevas asignaciones no deben publicarse con datos inventados.
+
+La prueba funcional autenticada debe confirmar permisos reales para administración, profesor y alumno, además de la lectura de horarios y el registro de asistencia con una impartición concreta. Si se detecta un error, corregir hacia adelante y conservar las filas históricas; no borrar ni reconstruir asistencias o matrículas.
