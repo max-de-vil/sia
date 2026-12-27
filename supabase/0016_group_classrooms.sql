@@ -22,3 +22,24 @@ begin
 end $$;
 revoke all on function public.set_group_classroom(uuid,uuid,uuid) from public,anon;
 grant execute on function public.set_group_classroom(uuid,uuid,uuid) to authenticated;
+
+-- Enforce the group-period room server-side for ordinary BGUDG classes.
+create or replace function public.assignment_group_room_guard() returns trigger
+language plpgsql set search_path=public as $$
+declare v_group uuid; v_period uuid; v_room public.classrooms;
+begin
+ if new.assignment_id is null then return new; end if;
+ select group_id,academic_period_id into v_group,v_period
+ from public.teaching_assignments where id=new.assignment_id;
+ if v_group is null or v_period is null then raise exception 'La asignación requiere grupo y periodo'; end if;
+ select c.* into v_room from public.group_classrooms gc
+ join public.classrooms c on c.id=gc.classroom_id
+ where gc.group_id=v_group and gc.academic_period_id=v_period;
+ if v_room.id is null then raise exception 'Configura primero el aula del grupo para este periodo'; end if;
+ new.classroom_id:=v_room.id;
+ new.classroom:=v_room.code;
+ return new;
+end $$;
+drop trigger if exists assignment_group_room_guard on public.schedules;
+create trigger assignment_group_room_guard before insert or update of assignment_id,classroom_id,classroom
+on public.schedules for each row execute function public.assignment_group_room_guard();
