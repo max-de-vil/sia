@@ -4,7 +4,6 @@ import { AppShell, type NavItem } from "@/components/layout/AppShell";
 
 const items: NavItem[] = [
   { to: "/alumno", label: "Inicio", icon: LayoutDashboard },
-  { to: "/alumno/credencial", label: "Credencial", icon: IdCard },
   { to: "/alumno/calendario", label: "Calendario", icon: Calendar },
   { to: "/alumno/materias", label: "Materias", icon: GraduationCap },
 ];
