@@ -28,15 +28,15 @@ groups + students + academic_periods → group_memberships
 teaching_assignments + students → enrollments → attendances
 ```
 
-- **subjects:** conservar UUID/código/nombre/carrera/semestre; unicidad normalizada `(code,semester,career_id)`. Cambiar unicidad global al cortar consumidores ambiguos. Campos profesor/grupo/aula antiguos permanecen deprecados, no son fuente nueva.
-- **academic_periods:** UUID, código/nombre, fechas y zona institucional. Periodo no es semestre curricular; no inventar periodo histórico.
-- **teaching_assignments:** UUID estable, materia/grupo/profesor/periodo y revisión oficial. Evitar duplicado activo exacto de esa combinación, nunca por materia. Permitir muchos grupos/profesores; cambiar profesor crea impartición con vigencia, no reescribe historial.
-- **assignment_revisions:** asignación, versión, estado, vigencia y actor/fecha de creación/acuerdo/confirmación. Propuesta separada de versión publicada.
-- **schedules:** conservar IDs; añadir assignment_id/revision_id y validar consistencia. Bloques pertenecen a revisión de impartición; conservar texto de aula legado y exigir classroom_id al confirmar.
-- **classrooms:** UUID/código normalizado único; revisar alias para detectar el mismo recurso.
-- **group_memberships:** alumno/grupo/periodo/vigencia; conserva pertenencia histórica al cambiar `students.group_id`. Inicializar solo relaciones verificables.
-- **enrollments:** añadir assignment_id, origen/vigencia; único alumno/asignación. Conservar IDs/fechas/subject_id legado; sigue siendo matrícula única, sin tabla paralela.
-- **attendances:** añadir assignment_id; único alumno/asignación/fecha y validar inscripción correspondiente. Preservar IDs/fechas/status/autor/horas; una asistencia diaria por impartición, no por bloque.
+- **subjects:** conservar UUID/código/nombre/carrera/semestre; unicidad normalizada código/semestre/carrera al cortar clientes ambiguos. Profesor/grupo/aula antiguos deprecados, no fuente nueva.
+- **academic_periods:** UUID/código/nombre/fechas/zona; periodo distinto de semestre, sin inventar historia.
+- **teaching_assignments:** UUID, materia/grupo/profesor/periodo/revisión oficial. Evitar duplicado activo exacto; permitir muchos grupos/profesores. Reasignar profesor crea impartición con vigencia, no reescribe historia.
+- **assignment_revisions:** versión/estado/vigencia y actor/fecha de creación/acuerdo/confirmación; propuesta separada de oficial.
+- **schedules:** conservar IDs; assignment_id/revision_id consistentes. Bloques de revisión, aula legado y classroom_id obligatorio al confirmar.
+- **classrooms:** UUID/código normalizado único, alias revisados.
+- **group_memberships:** alumno/grupo/periodo/vigencia; conserva historia al cambiar students.group_id, inicializar solo lo verificable.
+- **enrollments:** assignment_id/origen/vigencia; único alumno/asignación. Preservar ID/fecha/subject_id legado; única matrícula concreta.
+- **attendances:** assignment_id; único alumno/asignación/fecha y matrícula validada. Preservar ID/fecha/status/autor/horas. Una asistencia diaria por impartición, no bloque.
 
 ## 4. Estados y permisos propuestos
 
@@ -49,7 +49,7 @@ teaching_assignments + students → enrollments → attendances
 | Rechazada | Crear borrador corregido | Ver respuesta | No |
 | Cancelada | Auditoría | Consultar si corresponde | No horario futuro |
 
-Recomendación: profesor acepta, admin confirma/publica; no confirmar pendiente unilateralmente. Cambiar bloques invalida aceptación. Versión esperada y lock de fila evita aprobar datos distintos. Sustituta no oculta versión oficial hasta confirmarse; vigencia nueva no altera días impartidos. Cancelar no borra matrícula/asistencia.
+Profesor acepta; admin confirma/publica, no unilateralmente pendiente. Editar invalida acuerdo; versión esperada/lock evita aprobación obsoleta. Sustituta mantiene oficial hasta confirmarse, sin cambiar días impartidos. Cancelar no borra matrícula/asistencia.
 
 Secretaria usa admin del perfil Administrativo. Control Escolar conserva lectura oficial, sin escritura/borradores. No crear rol ni cambiar Auth.
 
@@ -73,19 +73,19 @@ Calendarios leen versión oficial, sin copias; refrescar store tras mutación. R
 
 ## 7. Migración segura
 
-1. Auditoría real; respaldo/restauración del propietario y ensayo separado autorizado. No repetir schema/seed.
-2. Fase aditiva: tablas/columnas nullable, grants/RLS/índices y FKs NOT VALID donde proceda; conservar constraints originales.
-3. Backfill idempotente con mapa legado→asignación/revisión/periodo; conservar UUID de subjects y todos los registros. Resolver duplicados sin borrar originales; añadir referencias a horarios/matrículas/asistencias.
-4. Ambigüedades intactas en lector legado/reporte. No inferir grupo histórico del actual, profesor solo de registered_by ni periodo ficticio. Horarios antiguos siguen oficiales mediante revisión de origen legado solo con equivalencia validada; documentar conflictos sin eliminarlos.
-5. Cliente compatible en prueba: UUID y lector legado; bloquear creación paralela mientras existan consumidores por código. Conciliar conteos/IDs/sumas por estado antes/después.
-6. Corte coordinado autorizado: reemplazar unicidades/RPCs/policies, validar FKs, exigir assignment_id nuevo y cerrar API vieja ambigua. NOT NULL global solo sin legado pendiente; columnas deprecadas permanecen.
-7. Reversión: antes del corte puede volver cliente anterior; después de imparticiones paralelas no es compatible. Desactivar nuevas escrituras y usar versión compatible/corrección hacia adelante, nunca borrar para simular rollback.
+1. Auditoría, respaldo/restauración del propietario y ensayo separado autorizado; no repetir schema/seed.
+2. Aditiva: tablas/columnas nullable, grants/RLS/índices, FKs NOT VALID donde proceda; constraints originales intactos.
+3. Backfill idempotente con mapa legado→asignación/revisión/periodo. Conservar UUID y registros; duplicados sin borrado, añadir referencias.
+4. Ambigüedades intactas en lector legado/reporte. No inferir grupo histórico del actual, profesor solo de registered_by ni periodo ficticio. Horarios antiguos oficiales mediante revisión legado solo con equivalencia validada; conflictos documentados, no borrados.
+5. Cliente compatible en prueba: UUID/lector legado; bloquear paralelismo hasta retirar consumidores por código. Conciliar IDs/conteos/status.
+6. Corte autorizado: sustituir unicidades/RPCs/policies, validar FKs, assignment_id obligatorio nuevo, cerrar API ambigua. NOT NULL global solo sin legado pendiente; conservar columnas deprecadas.
+7. Antes del corte puede volver cliente anterior; después del paralelismo no es compatible. Desactivar escrituras y usar versión compatible/corrección hacia adelante, nunca borrar para revertir.
 
 ## 8. Pantallas, PDF y archivos afectados
 
 Reutilizar `/admin/horarios`: «Asignación de horarios», filtros periodo/semestre/grupo/profesor/estado, editor multibloque, conflictos/acuerdo/confirmación y horario completo por profesor. Propuestas diferenciadas; profesor responde en calendario; alumno ve solo oficiales.
 
-PDF con `pdf-lib` bajo demanda: texto vectorial, A4 horizontal, encabezados repetidos y tabla multipágina; institución verificada (README dice Preparatoria Regional de Tala), profesor/código, periodo, semestre, materias/códigos, grupos, aulas/días/horas, emisión/páginas. Sin firma/sello inventado; logo local verificado, no capturas DOM ni dependencia remota.
+PDF con pdf-lib bajo demanda: vectorial/A4 horizontal, encabezados/tabla multipágina. Institución verificada (README: Preparatoria Regional de Tala), profesor/código/periodo/semestre, materias/grupos/aulas/días/horas, emisión/páginas. Logo local; sin firmas inventadas, capturas DOM ni dependencia remota.
 
 Imprimir con estilos locales/window.print, separado de descargar. Preparar Blob antes del clic final, MIME PDF y URL revocada con demora; abrir/compartir como fallback móvil. No subir horarios a terceros.
 
