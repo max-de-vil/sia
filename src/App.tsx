@@ -16,7 +16,8 @@ import CredencialPage from "@/routes/alumno.credencial";
 import AlumnoCalendarioPage from "@/routes/alumno.calendario";
 import AlumnoMateriasPage from "@/routes/alumno.materias";
 import HistorialPage from "@/routes/alumno.historial";
-import PerfilPage from "@/routes/alumno.perfil";\nimport AccountProfilePage from "@/routes/account.perfil";
+import PerfilPage from "@/routes/alumno.perfil";
+import AccountProfilePage from "@/routes/account.perfil";
 
 import ProfesorLayout from "@/routes/profesor";
 import ProfesorHome from "@/routes/profesor.index";
@@ -82,13 +83,15 @@ export default function App() {
             <Route path="clases" element={<Clases />} />
             <Route path="grupos" element={<GruposRiesgo />} />
             <Route path="manual" element={<ManualEdit />} />
-            <Route path="clase/:clave" element={<ClasePage />} />\n            <Route path="perfil" element={<AccountProfilePage />} />
+            <Route path="clase/:clave" element={<ClasePage />} />
+            <Route path="perfil" element={<AccountProfilePage />} />
           </Route>
 
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<AdminHome />} />
             <Route path="usuarios" element={<AdminUsuarios />} />
-            <Route path="horarios" element={<AdminHorarios />} />\n            <Route path="perfil" element={<AccountProfilePage />} />
+            <Route path="horarios" element={<AdminHorarios />} />
+            <Route path="perfil" element={<AccountProfilePage />} />
           </Route>
 
 
