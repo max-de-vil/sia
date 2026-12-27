@@ -29,9 +29,6 @@ import ClasePage from "@/routes/profesor.clase.$clave";
 import AdminLayout from "@/routes/admin";
 import AdminHome from "@/routes/admin.index";
 import AdminUsuarios from "@/routes/admin.usuarios";
-import AdminCarreras from "@/routes/admin.carreras";
-import AdminGrupos from "@/routes/admin.grupos";
-import AdminMaterias from "@/routes/admin.materias";
 import AdminHorarios from "@/routes/admin.horarios";
 import AdminImportar from "@/routes/admin.importar";
 import AdminEstadisticas from "@/routes/admin.estadisticas";
@@ -93,11 +90,7 @@ export default function App() {
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<AdminHome />} />
             <Route path="usuarios" element={<AdminUsuarios />} />
-            <Route path="carreras" element={<AdminCarreras />} />
-            <Route path="grupos" element={<AdminGrupos />} />
-            <Route path="materias" element={<AdminMaterias />} />
             <Route path="horarios" element={<AdminHorarios />} />
-            <Route path="importar" element={<AdminImportar />} />
             <Route path="estadisticas" element={<AdminEstadisticas />} />
           </Route>
 
