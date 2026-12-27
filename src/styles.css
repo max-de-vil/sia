@@ -1482,10 +1482,21 @@
 }
 
 /* SIA global controls: consistent gradient, crossfade and gentle magnification. */
-.sia-global-shell button:not([aria-label="Cerrar Sesión"]):not(.destructive), .sia-global-shell [role="button"]:not(.destructive) { transition: background-color .28s ease, background-image .28s ease, color .28s ease, border-color .28s ease, box-shadow .28s ease, transform .28s cubic-bezier(.2,.8,.2,1), filter .28s ease !important; }
-.sia-global-shell button:not([aria-label="Cerrar Sesión"]):not(.destructive):not(:disabled):hover, .sia-global-shell [role="button"]:not(.destructive):not([aria-disabled="true"]):hover { transform: translateY(-1px) scale(1.025); filter: brightness(1.08); }
-.sia-global-shell button:not([aria-label="Cerrar Sesión"]):not(.destructive):not(:disabled):active, .sia-global-shell [role="button"]:not(.destructive):not([aria-disabled="true"]):active { transform: scale(.985); }
-.sia-global-shell button:not([aria-label="Cerrar Sesión"]):not(.destructive):not(:disabled), .sia-global-shell [role="button"]:not(.destructive):not([aria-disabled="true"]) { background-image: linear-gradient(105deg, #596cff, #258eae); border-color: rgba(164,184,255,.24); color: #fff; }
+/* Jerarquía global de acciones: primaria azul, secundaria teal, terciaria neutra. */
+.sia-global-shell button[data-variant], .sia-global-shell [role="button"][data-variant] { transition: background-color .2s ease, background-image .2s ease, color .2s ease, border-color .2s ease, box-shadow .2s ease, transform .2s ease !important; }
+.sia-global-shell button[data-variant="default"]:not(:disabled) { background: linear-gradient(110deg,#315eea,#287fb8) !important; border: 1px solid rgba(151,184,255,.30) !important; color: #fff !important; box-shadow: 0 5px 14px rgba(36,83,190,.20) !important; }
+.sia-global-shell button[data-variant="secondary"]:not(:disabled) { background: linear-gradient(110deg,#087f8c,#159eaa) !important; border: 1px solid rgba(111,224,226,.28) !important; color: #fff !important; box-shadow: 0 4px 12px rgba(8,127,140,.18) !important; }
+.sia-global-shell button[data-variant="outline"]:not(:disabled) { background: rgba(255,255,255,.045) !important; background-image: none !important; border: 1px solid rgba(166,188,229,.34) !important; color: var(--color-foreground) !important; box-shadow: none !important; }
+.sia-global-shell button[data-variant="ghost"]:not(:disabled), .sia-global-shell button[data-variant="link"]:not(:disabled) { background: transparent !important; background-image: none !important; border-color: transparent !important; color: var(--color-foreground) !important; box-shadow: none !important; }
+.sia-global-shell button[data-variant="destructive"]:not(:disabled) { background: #c83d4d !important; background-image: none !important; border: 1px solid rgba(255,180,190,.24) !important; color: #fff !important; }
+.sia-global-shell button[data-variant]:not(:disabled):hover { transform: translateY(-1px); filter: brightness(1.07); }
+.sia-global-shell button[data-variant]:not(:disabled):active { transform: translateY(0) scale(.985); }
+.sia-global-shell button[data-variant]:disabled { opacity: .42 !important; filter: saturate(.55); }
+/* Las celdas del horario se mantienen transparentes: el color solo identifica el borde. */
+.sia-global-shell .schedule-grid-cell { background: transparent !important; background-image: none !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; transform: none !important; filter: none !important; }
+.sia-global-shell .schedule-grid-cell-filled { border-left: 2px solid rgba(67,190,205,.7) !important; color: var(--color-foreground) !important; }
+.sia-global-shell .schedule-grid-cell-empty { border-color: rgba(151,174,215,.25) !important; color: var(--color-muted-foreground) !important; }
+.sia-global-shell .schedule-grid-cell:hover { background: rgba(112,160,210,.07) !important; border-color: rgba(112,190,215,.42) !important; }
 .sia-global-shell .sia-nav-item { background: transparent !important; transition: color .28s ease, transform .28s ease, filter .28s ease !important; }
 .sia-global-shell .sia-nav-item:hover { transform: translateY(-1px) scale(1.025); background: transparent !important; }
 .sia-global-shell .sia-nav-active-bg { background: linear-gradient(105deg, #596cff, #258eae); box-shadow: 0 8px 24px rgba(57,93,220,.25); }
