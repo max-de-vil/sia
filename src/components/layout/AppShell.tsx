@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
-import { LogOut, Menu, X, ChevronDown, Mail, Hash } from "lucide-react";
+import { LogOut, Menu, X, ChevronDown, Mail, Hash, UserRound } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { LOGO_WHITE } from "@/lib/brand";
 import { firstName } from "@/utils/name";
@@ -12,6 +12,8 @@ export interface NavItem {
   to: string;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
+  /** Otras rutas que también marcan este apartado como activo. */
+  match?: string[];
 }
 
 interface Props {
@@ -30,11 +32,16 @@ export function AppShell({ role, items, children, title }: Props) {
   const profileRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLElement>(null);
   const menuToggleRef = useRef<HTMLButtonElement>(null);
+  const bottomNavRef = useRef<HTMLElement>(null);
+  // Dirección de la animación entre apartados: 1 = hacia la derecha del menú, -1 = hacia la izquierda.
+  const pageMotion = useRef({ key: "", index: -1, dir: 0 });
+  // En móvil, el panel del profesor usa logo arriba y navegación inferior.
+  const mobileTabs = role === "profesor";
 
   useEffect(() => {
     if (!profileOpen) return;
     const closeOnOutsideClick = (event: PointerEvent) => {
-      if (event.target instanceof Node && !profileRef.current?.contains(event.target)) setProfileOpen(false);
+      if (event.target instanceof Node && !profileRef.current?.contains(event.target) && !bottomNavRef.current?.contains(event.target)) setProfileOpen(false);
     };
     document.addEventListener("pointerdown", closeOnOutsideClick);
     return () => document.removeEventListener("pointerdown", closeOnOutsideClick);
@@ -67,9 +74,68 @@ export function AppShell({ role, items, children, title }: Props) {
     nav("/login");
   }
 
+  const matchLength = (it: NavItem) =>
+    Math.max(
+      -1,
+      ...[it.to, ...(it.match ?? [])].map((prefix) =>
+        path === prefix || path.startsWith(prefix + "/") ? prefix.length : -1,
+      ),
+    );
   const activeTo = items
-    .filter((it) => path === it.to || path.startsWith(it.to + "/"))
-    .sort((a, b) => b.to.length - a.to.length)[0]?.to;
+    .map((it) => ({ to: it.to, score: matchLength(it) }))
+    .filter((it) => it.score >= 0)
+    .sort((a, b) => b.score - a.score)[0]?.to;
+
+  // Se calcula una sola vez por ruta, así StrictMode no pierde la dirección al renderizar dos veces.
+  const activeIndex = items.findIndex((it) => it.to === activeTo);
+  if (pageMotion.current.key !== path) {
+    const previous = pageMotion.current.index;
+    const dir =
+      previous < 0 || activeIndex < 0 || activeIndex === previous ? 0 : activeIndex > previous ? 1 : -1;
+    pageMotion.current = { key: path, index: activeIndex, dir };
+  }
+  const pageStyle = {
+    "--sia-page-dx": `${pageMotion.current.dir * 28}px`,
+    "--sia-page-dy": pageMotion.current.dir === 0 ? "10px" : "0px",
+  } as CSSProperties;
+
+  const ProfileDetails = (
+    <>
+      <div className="mb-3 border-b border-slate-600 pb-3">
+        <div className="text-base font-bold tracking-[.04em] text-cyan-300">Datos Generales</div>
+      </div>
+      <div className="space-y-3">
+        <div>
+          <div className="text-xs text-slate-400">Nombre</div>
+          <div className="font-semibold">{user.name}</div>
+        </div>
+        <div className="flex items-start gap-2">
+          <Mail className="mt-0.5 h-4 w-4 shrink-0 text-cyan-300" />
+          <div className="min-w-0">
+            <div className="text-xs text-slate-400">Correo</div>
+            <div className="min-w-0 text-sm leading-snug [overflow-wrap:anywhere]">{user.email || "No disponible"}</div>
+          </div>
+        </div>
+        <div className="flex items-start gap-2">
+          <Hash className="mt-0.5 h-4 w-4 shrink-0 text-cyan-300" />
+          <div>
+            <div className="text-xs text-slate-400">Código</div>
+            <div className="font-mono">{user.code}</div>
+          </div>
+        </div>
+      </div>
+      <button
+        type="button"
+        onClick={onLogout}
+        className="mt-4 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-red-400/40 bg-red-600 px-3 text-sm font-semibold text-white shadow-lg shadow-red-950/20 transition-colors hover:bg-red-500"
+        aria-label="Cerrar Sesión"
+        title="Cerrar Sesión"
+      >
+        <LogOut className="h-4 w-4" />
+        Cerrar Sesión
+      </button>
+    </>
+  );
 
   const LogoBlock = (
     <Link to="/" className="flex h-full items-center justify-center" aria-label="SIA - Inicio">
@@ -103,7 +169,7 @@ export function AppShell({ role, items, children, title }: Props) {
   );
 
   return (
-    <div className={cn("flex min-h-screen w-full flex-col bg-background text-foreground", "sia-global-shell", role === "profesor" && "sia-profesor-shell")}>
+    <div className={cn("flex min-h-screen w-full flex-col bg-background text-foreground", "sia-global-shell", role === "profesor" && "sia-profesor-shell", mobileTabs && "sia-mobile-tabs")}>
       {/* Barra institucional independiente: el logo ya no ensancha el sidebar. */}
       <header className="professor-topbar sticky top-0 z-40 flex h-24 shrink-0 items-center gap-4 border-b border-border bg-background/95 px-4 backdrop-blur lg:px-6">
         <div className="flex h-full w-40 shrink-0 items-center justify-start sm:w-52">
@@ -143,39 +209,7 @@ export function AppShell({ role, items, children, title }: Props) {
           {profileOpen && (
             <>
               <div className="sia-profile-card absolute right-0 top-full z-50 mt-3 w-96 max-w-[calc(100vw-2rem)] rounded-xl border p-4 text-slate-100 shadow-2xl">
-                <div className="mb-3 border-b border-slate-600 pb-3">
-                  <div className="text-base font-bold tracking-[.04em] text-cyan-300">Datos Generales</div>
-                </div>
-                <div className="space-y-3">
-                  <div>
-                    <div className="text-xs text-slate-400">Nombre</div>
-                    <div className="font-semibold">{user.name}</div>
-                  </div>
-                  <div className="flex items-start gap-2">
-                    <Mail className="mt-0.5 h-4 w-4 shrink-0 text-cyan-300" />
-                    <div className="min-w-0">
-                      <div className="text-xs text-slate-400">Correo</div>
-                      <div className="min-w-0 text-sm leading-snug [overflow-wrap:anywhere]">{user.email || "No disponible"}</div>
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-2">
-                    <Hash className="mt-0.5 h-4 w-4 shrink-0 text-cyan-300" />
-                    <div>
-                      <div className="text-xs text-slate-400">Código</div>
-                      <div className="font-mono">{user.code}</div>
-                    </div>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={onLogout}
-                  className="mt-4 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-red-400/40 bg-red-600 px-3 text-sm font-semibold text-white shadow-lg shadow-red-950/20 transition-colors hover:bg-red-500"
-                  aria-label="Cerrar Sesión"
-                  title="Cerrar Sesión"
-                >
-                  <LogOut className="h-4 w-4" />
-                  Cerrar Sesión
-                </button>
+                {ProfileDetails}
               </div>
             </>
           )}
@@ -202,9 +236,50 @@ export function AppShell({ role, items, children, title }: Props) {
         </div>
       )}
 
-      <main className={cn("min-w-0 w-full flex-1 overflow-x-hidden px-4 py-6 sm:px-6 lg:px-8 lg:py-8 transition-[margin,width] duration-300 ease-out", mobileOpen && "lg:ml-[16rem] lg:w-[calc(100%-16rem)]")}>
+      <main key={path} style={pageStyle} className={cn("sia-page-enter min-w-0 w-full flex-1 overflow-x-hidden px-4 py-6 sm:px-6 lg:px-8 lg:py-8 transition-[margin,width] duration-300 ease-out", mobileOpen && "lg:ml-[16rem] lg:w-[calc(100%-16rem)]")}>
         {children}
       </main>
+
+      {mobileTabs && (
+        <nav ref={bottomNavRef} className="sia-bottom-nav" aria-label="Navegación principal">
+          {profileOpen && (
+            <div className="sia-profile-card sia-bottom-profile rounded-xl border p-4 text-slate-100 shadow-2xl">
+              {ProfileDetails}
+            </div>
+          )}
+          <ul>
+            {items.map((it) => {
+              const active = it.to === activeTo && !profileOpen;
+              return (
+                <li key={it.to}>
+                  <Link
+                    to={it.to}
+                    onClick={() => setProfileOpen(false)}
+                    data-active={active ? "true" : "false"}
+                    aria-current={active ? "page" : undefined}
+                    className="sia-bottom-nav-item"
+                  >
+                    <span className="sia-bottom-nav-icon"><it.icon /></span>
+                    <span>{it.label}</span>
+                  </Link>
+                </li>
+              );
+            })}
+            <li>
+              <button
+                type="button"
+                onClick={() => setProfileOpen((open) => !open)}
+                aria-expanded={profileOpen}
+                data-active={profileOpen ? "true" : "false"}
+                className="sia-bottom-nav-item"
+              >
+                <span className="sia-bottom-nav-icon"><UserRound /></span>
+                <span>Perfil</span>
+              </button>
+            </li>
+          </ul>
+        </nav>
+      )}
     </div>
   );
 }

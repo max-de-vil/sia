@@ -1,5 +1,5 @@
 import { resolveSubjectReference, displaySubjectCode } from "@/services/assignmentService";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 import { AlertTriangle, ArrowLeft, Check, Minus, X } from "lucide-react";
 import { toast } from "sonner";
@@ -48,6 +48,7 @@ export default function ClasePage() {
   const passedToday = db().attendance.some(
     (record) => record.materia_clave === clave && record.fecha === today,
   );
+  const hasHistory = db().attendance.some((record) => record.materia_clave === clave);
 
   // A stored "started" flag must never reopen the live roll call after any
   // attendance for this subject/date has been persisted. This also cleans up
@@ -110,11 +111,21 @@ export default function ClasePage() {
             · {students.length} alumnos inscritos
           </p>
         </div>
-        {(!started || passedToday) && (
-          <Button className="teacher-primary-action" onClick={beginAttendance}>
-            Pase de lista
+        <div className="teacher-class-actions">
+          {(!started || passedToday) && (
+            <Button className="teacher-primary-action" onClick={beginAttendance}>
+              Pase de lista
+            </Button>
+          )}
+          <Button
+            variant="outline"
+            className="teacher-edit-action"
+            disabled={busy || !hasHistory}
+            onClick={() => setEditRequested(true)}
+          >
+            Editar asistencias
           </Button>
-        )}
+        </div>
       </header>
 
       {started && !passedToday && user && (
@@ -309,15 +320,7 @@ function HistoryTable({
               {saving ? "Guardando…" : "Guardar cambios"}
             </Button>
           </div>
-        ) : (
-          <Button
-            variant="outline"
-            disabled={disabled || dates.length === 0}
-            onClick={() => setEditing(true)}
-          >
-            Editar asistencias
-          </Button>
-        )}
+        ) : null}
       </div>
       {dates.length === 0 ? (
         <p className="teacher-history-empty">Aún no hay sesiones registradas para esta materia.</p>
@@ -329,7 +332,7 @@ function HistoryTable({
               cambios se aplican al pulsar «Guardar cambios».
             </p>
           )}
-          <div className="teacher-history-scroll">
+          <HorizontalScroller>
             <table className="teacher-history-table">
               <thead>
                 <tr>
@@ -366,7 +369,7 @@ function HistoryTable({
                               <button
                                 type="button"
                                 className="teacher-history-cell-button"
-                                disabled={saving}
+                                disabled={saving || disabled}
                                 onClick={() => cycle(student.codigo, date)}
                                 aria-label={`Cambiar asistencia de ${student.nombre} el ${date}`}
                               >
@@ -387,7 +390,7 @@ function HistoryTable({
                 })}
               </tbody>
             </table>
-          </div>
+          </HorizontalScroller>
           {editing && (
             <div className="teacher-status-legend">
               <span>
@@ -404,6 +407,58 @@ function HistoryTable({
         </>
       )}
     </Card>
+  );
+}
+
+/** Contenedor con desplazamiento horizontal y una barra deslizable siempre visible (también en móvil). */
+function HorizontalScroller({ children }: { children: ReactNode }) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [overflow, setOverflow] = useState(false);
+  const [position, setPosition] = useState(0);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const measure = () => {
+      const max = el.scrollWidth - el.clientWidth;
+      setOverflow(max > 1);
+      setPosition(max > 0 ? Math.round((el.scrollLeft / max) * 1000) : 0);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    if (el.firstElementChild) observer.observe(el.firstElementChild);
+    el.addEventListener("scroll", measure, { passive: true });
+    return () => {
+      observer.disconnect();
+      el.removeEventListener("scroll", measure);
+    };
+  }, []);
+
+  function onSlide(value: number) {
+    const el = scrollRef.current;
+    if (!el) return;
+    el.scrollLeft = (value / 1000) * (el.scrollWidth - el.clientWidth);
+    setPosition(value);
+  }
+
+  return (
+    <>
+      <div ref={scrollRef} className="teacher-history-scroll">
+        {children}
+      </div>
+      {overflow && (
+        <input
+          type="range"
+          min={0}
+          max={1000}
+          value={position}
+          onChange={(event) => onSlide(Number(event.target.value))}
+          className="teacher-history-hscroll"
+          aria-label="Desplazar la tabla de asistencias horizontalmente"
+        />
+      )}
+    </>
   );
 }
 
