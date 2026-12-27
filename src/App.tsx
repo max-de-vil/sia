@@ -12,7 +12,6 @@ import ResetPasswordPage from "@/routes/reset-password";
 
 import AlumnoLayout from "@/routes/alumno";
 import AlumnoHome from "@/routes/alumno.index";
-import CredencialPage from "@/routes/alumno.credencial";
 import AlumnoCalendarioPage from "@/routes/alumno.calendario";
 import AlumnoMateriasPage from "@/routes/alumno.materias";
 import HistorialPage from "@/routes/alumno.historial";
@@ -70,7 +69,6 @@ export default function App() {
 
           <Route path="/alumno" element={<AlumnoLayout />}>
             <Route index element={<AlumnoHome />} />
-            <Route path="credencial" element={<CredencialPage />} />
             <Route path="calendario" element={<AlumnoCalendarioPage />} />
             <Route path="materias" element={<AlumnoMateriasPage />} />
             <Route path="historial" element={<HistorialPage />} />
