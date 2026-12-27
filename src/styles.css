@@ -1729,3 +1729,93 @@
     bottom: calc(100% + .6rem);
   }
 }
+
+/* Detalle de materia: la tabla ya no ensancha la página; solo ella se desplaza en horizontal. */
+.sia-profesor-shell .teacher-class-page { grid-template-columns: minmax(0, 1fr); }
+.sia-profesor-shell .teacher-class-page > * { min-width: 0; }
+.sia-profesor-shell .teacher-class-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+.sia-profesor-shell .teacher-history-scroll {
+  padding-bottom: .4rem;
+  scrollbar-width: auto;
+  scrollbar-color: #596cff rgba(122, 143, 205, .16);
+}
+.sia-profesor-shell .teacher-history-scroll::-webkit-scrollbar { height: .55rem; }
+.sia-profesor-shell .teacher-history-scroll::-webkit-scrollbar-track { border-radius: 999px; background: rgba(122, 143, 205, .16); }
+.sia-profesor-shell .teacher-history-scroll::-webkit-scrollbar-thumb { border-radius: 999px; background: linear-gradient(90deg, #596cff, #258eae); }
+
+/* Mis materias: botón «Ver» a todo lo ancho de la tarjeta. */
+.sia-profesor-shell .teacher-subject-view { display: block; }
+.sia-profesor-shell .teacher-subject-view > button { width: 100%; justify-content: center; }
+
+/* Columnas fijas (# y Alumno) opacas: al deslizar la tabla no se transparentan las fechas. */
+.sia-profesor-shell .teacher-history-table tr > .teacher-number-sticky,
+.sia-profesor-shell .teacher-history-table tbody tr:nth-child(n) > .teacher-number-sticky,
+.sia-profesor-shell .teacher-history-table tbody tr:hover > .teacher-number-sticky {
+  background: #182b57 !important;
+}
+.sia-profesor-shell .teacher-history-table tr > .teacher-student-sticky,
+.sia-profesor-shell .teacher-history-table tbody tr:nth-child(n) > .teacher-student-sticky,
+.sia-profesor-shell .teacher-history-table tbody tr:hover > .teacher-student-sticky {
+  background: #1f3466 !important;
+  box-shadow: 6px 0 10px -6px rgba(3, 8, 28, .55);
+}
+.sia-profesor-shell .teacher-history-table thead tr > .teacher-number-sticky,
+.sia-profesor-shell .teacher-history-table thead tr > .teacher-student-sticky {
+  background: #13244a !important;
+}
+
+@media (max-width: 767px) {
+  /* Pase de lista y Editar asistencias: mitad y mitad. */
+  .sia-profesor-shell .teacher-class-heading { align-items: stretch; flex-direction: column; }
+  .sia-profesor-shell .teacher-class-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); width: 100%; }
+  .sia-profesor-shell .teacher-class-actions > button { width: 100%; min-width: 0; padding-inline: .5rem; white-space: nowrap; }
+  .sia-profesor-shell .teacher-history-table .teacher-student-sticky { min-width: 8.75rem; max-width: 8.75rem; white-space: normal; }
+  .sia-profesor-shell .teacher-history-table .teacher-number-sticky { min-width: 2.5rem; width: 2.5rem; padding-inline: .35rem; }
+  .sia-profesor-shell .teacher-history-table .teacher-student-sticky { left: 2.5rem; }
+
+  /* Inicio: la lista de alumnos en riesgo usa todo el ancho de la tarjeta. */
+  .sia-profesor-shell .teacher-risk-banner { position: relative; display: block; }
+  .sia-profesor-shell .teacher-risk-banner-icon { position: absolute; top: 1rem; left: 1rem; width: 2.6rem; height: 2.6rem; }
+  .sia-profesor-shell .teacher-risk-banner-heading { min-height: 2.6rem; padding-left: 3.4rem; }
+}
+
+/* Barra horizontal de la tabla de asistencias (visible también en celulares). */
+.sia-profesor-shell .teacher-history-hscroll {
+  display: block;
+  width: 100%;
+  height: 1.6rem;
+  margin-top: .6rem;
+  background: transparent;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.sia-profesor-shell .teacher-history-hscroll::-webkit-slider-runnable-track {
+  height: .5rem;
+  border-radius: 999px;
+  background: rgba(122, 143, 205, .2);
+}
+.sia-profesor-shell .teacher-history-hscroll::-moz-range-track {
+  height: .5rem;
+  border-radius: 999px;
+  background: rgba(122, 143, 205, .2);
+}
+.sia-profesor-shell .teacher-history-hscroll::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 3.5rem;
+  height: 1.1rem;
+  margin-top: -.3rem;
+  border: 1px solid rgba(164, 184, 255, .35);
+  border-radius: 999px;
+  background: linear-gradient(105deg, #596cff, #258eae);
+  box-shadow: 0 4px 12px rgba(57, 93, 220, .35);
+}
+.sia-profesor-shell .teacher-history-hscroll::-moz-range-thumb {
+  width: 3.5rem;
+  height: 1.1rem;
+  border: 1px solid rgba(164, 184, 255, .35);
+  border-radius: 999px;
+  background: linear-gradient(105deg, #596cff, #258eae);
+  box-shadow: 0 4px 12px rgba(57, 93, 220, .35);
+}
+.sia-profesor-shell .teacher-history-hscroll:focus-visible { outline: 2px solid #8edcf0; outline-offset: 2px; border-radius: 999px; }
