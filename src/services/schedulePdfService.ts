@@ -70,6 +70,12 @@ export async function buildTimetablePdf(doc: TimetableDocument): Promise<Uint8Ar
         r.period,
       ].forEach((v, i) => text(fit(v, columns[i].width, 8), columns[i].x, y, 8));
     });
+    if (index === chunks.length - 1) {
+      page.drawLine({ start: { x: 110, y: 45 }, end: { x: 330, y: 45 }, thickness: 0.8, color: rgb(0.2, 0.2, 0.2) });
+      page.drawLine({ start: { x: 510, y: 45 }, end: { x: 730, y: 45 }, thickness: 0.8, color: rgb(0.2, 0.2, 0.2) });
+      text("Elaboró / Secretaría", 160, 31, 8);
+      text("Vo. Bo. / Dirección", 570, 31, 8);
+    }
     // Full names are preserved in a separate appendix; no information is lost by column fitting.
   });
   const appendix = pdf.addPage([842, 595]);
