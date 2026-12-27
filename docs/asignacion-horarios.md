@@ -17,7 +17,7 @@ El propietario identificó Supabase `ovausgmfnoalkwwhrevt` (SIA - PREPA TALA, Po
 
 0014 es transaccional e idempotente: periodos, aulas, imparticiones, revisiones, eventos y marca privada de backfill; referencias nullable en horarios, matrículas y asistencias. Cambia las restricciones de unicidad documentadas a catálogo compuesto y matrícula/asistencia por impartición. No elimina filas del catálogo ni datos históricos, ni renombra carreras.
 
-Backfill conserva IDs y campos originales. Dos materias existentes se relacionan con asignaciones `legacy_unverified`, sin periodo ni aula inventados. La revisión legacy `confirmed` significa «horario ya existente preservado», no nueva publicación; solo se cambian referencias. Ningún alumno nuevo se inscribe durante backfill. `subjects.classroom` y `schedules.classroom` se mantienen distintos, incluida Análisis de Fourier. Aula confirmada nueva debe elegirse explícitamente en cada bloque.
+Backfill conserva IDs y campos originales. Solo las materias que ya tienen bloques en `schedules` se relacionan con asignaciones `legacy_unverified`; el catálogo sin impartición no genera asignaciones. No se inventan periodos ni aulas. La revisión legacy `confirmed` significa «horario ya existente preservado», no nueva publicación; solo se cambian referencias. Ningún alumno nuevo se inscribe durante backfill. `subjects.classroom` y `schedules.classroom` se mantienen distintos, incluida Análisis de Fourier. Aula confirmada nueva debe elegirse explícitamente en cada bloque.
 
 No se introduce `group_memberships` ahora: no hay periodos/matrículas históricos verificables para poblarla. La inscripción por asignación conserva el grupo y profesor históricos; cambiar `students.group_id` no mueve asistencias. El alumno mantiene acceso a su historial, pero horarios actuales requieren pertenecer al grupo correspondiente. El sincronizador añade matrícula para alumnos activos al confirmar y al dar alta/cambiar grupo; no elimina las anteriores.
 
@@ -25,7 +25,7 @@ Periodo/grupo/profesor no se cambian en una impartición verificada; reasignaci�
 
 ## Flujo
 
-Borrador → pendiente del profesor → acordada → confirmada. Profesor puede solicitar cambios con observación; guardar cambios vuelve a borrador e invalida respuesta. Solo admin publica. Revisión oficial anterior continúa mientras hay propuesta; al confirmar sustituta se cierra su vigencia anterior sin cambiar asistencia. Cancelar no borra historia. Eventos guardan actor/fecha/acción, revisiones conservan envío/respuesta/confirmación.
+Borrador → confirmada. Secretaría captura y valida presencialmente la asignación; al confirmar desde administración se publica automáticamente. Profesor y alumno solo consultan. Las revisiones posteriores son exclusivas de administración y quedan auditadas. Revisión oficial anterior continúa mientras hay propuesta; al confirmar sustituta se cierra su vigencia anterior sin cambiar asistencia. Cancelar no borra historia. Eventos guardan actor/fecha/acción, revisiones conservan envío/respuesta/confirmación.
 
 Los RPC verifican actor, versión y estado. Confirmación revalida grupo/carrera/semestre, profesor activo, periodo, vigencia no retroactiva y bloques. Locks por profesor/grupo/aula en orden determinista serializan concurrencia. Intervalos [inicio,fin), cruces entre periodos/vigencias y comparación de aula legacy por texto se validan en BD. No se normaliza el texto del legado.
 
