@@ -36,7 +36,7 @@ export function AppShell({ role, items, children, title }: Props) {
   // Dirección de la animación entre apartados: 1 = hacia la derecha del menú, -1 = hacia la izquierda.
   const pageMotion = useRef({ key: "", index: -1, dir: 0 });
   // En móvil, el panel del profesor usa logo arriba y navegación inferior.
-  const mobileTabs = role === "profesor";
+  const mobileTabs = ["profesor", "alumno", "admin", "control"].includes(role);
 
   useEffect(() => {
     if (!profileOpen) return;
