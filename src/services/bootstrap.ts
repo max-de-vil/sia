@@ -12,6 +12,7 @@ import type {
   TeachingAssignment,
   AssignmentRevision,
   AssignmentEvent,
+  GroupClassroom,
 } from "@/types/scheduling";
 import type {
   AttendanceRecord,
@@ -128,6 +129,7 @@ export async function bootstrapFromSupabase(role: Role, currentCode: string) {
     supabase.from("teaching_assignments").select("*"),
     supabase.from("assignment_revisions").select("*"),
     supabase.from("assignment_events").select("*"),
+    supabase.from("group_classrooms").select("*"),
   ]);
   const schedulingError = schedulingResults.find((r) => r.error)?.error;
   const notInstalled = schedulingError && ["42P01", "PGRST205"].includes(schedulingError.code);
@@ -138,6 +140,7 @@ export async function bootstrapFromSupabase(role: Role, currentCode: string) {
   const assignments = (schedulingResults[2].data ?? []) as TeachingAssignment[];
   const revisions = (schedulingResults[3].data ?? []) as AssignmentRevision[];
   const assignmentEvents = (schedulingResults[4].data ?? []) as AssignmentEvent[];
+  const groupClassrooms = (schedulingResults[5].data ?? []) as GroupClassroom[];
 
   const firstErr =
     careersRes.error ||
@@ -395,6 +398,7 @@ export async function bootstrapFromSupabase(role: Role, currentCode: string) {
     assignments,
     revisions,
     assignmentEvents,
+    groupClassrooms,
     catalog: subjectRows,
     rawGroups: groupRows,
     rawTeachers: teacherRows,

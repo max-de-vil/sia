@@ -49,6 +49,10 @@ export async function createPeriod(code: string, name: string, start: string, en
   });
   if (error) throw error;
 }
+export async function setGroupClassroom(groupId: string, periodId: string, classroomId: string) {
+  const { error } = await supabase.rpc('set_group_classroom', { p_group: groupId, p_period: periodId, p_classroom: classroomId });
+  if (error) throw error;
+}
 export async function createRoom(code: string, name: string) {
   const { error } = await supabase.rpc("create_classroom", { p_code: code, p_name: name });
   if (error) throw error;

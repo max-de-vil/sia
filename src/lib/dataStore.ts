@@ -4,6 +4,7 @@ import type {
   TeachingAssignment,
   AssignmentRevision,
   AssignmentEvent,
+  GroupClassroom,
 } from "@/types/scheduling";
 import type { SubjectRow, GroupRow, TeacherRow, ScheduleRow } from "@/types/db";
 // Tipos derivados del esquema Supabase reutilizados por la UI con shape "mock".
@@ -29,6 +30,7 @@ export interface DB {
   assignments: TeachingAssignment[];
   revisions: AssignmentRevision[];
   assignmentEvents: AssignmentEvent[];
+  groupClassrooms: GroupClassroom[];
   catalog: SubjectRow[];
   rawGroups: GroupRow[];
   rawTeachers: TeacherRow[];
@@ -52,6 +54,7 @@ function emptyDB(): DB {
     assignments: [],
     revisions: [],
     assignmentEvents: [],
+    groupClassrooms: [],
     catalog: [],
     rawGroups: [],
     rawTeachers: [],
