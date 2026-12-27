@@ -10,7 +10,7 @@ Gestión real de asignación/acuerdo/publicación/calendarios/PDF. Solo plan; si
 
 Comparar BD con schema.sql y 0002–0013: columnas/enums, constraints/FKs/índices, grants, RLS/pg_policies, funciones/EXECUTE, vistas, Realtime e historial de migraciones. Consultar catálogos PostgreSQL y filas reales.
 
-Auditar sin PII: conteos, materias incompletas/duplicadas, horarios inválidos/cruzados, matrículas fuera de grupo, asistencias sin matrícula, fechas y alias de aulas. Verificar careers: BGUDG única, sin IELC; si difiere, detener y acordar conversión sin borrar. Entregar matriz repo/BD/diferencias y mapa de backfill; migración condicionada a esa evidencia.
+Auditar sin PII: conteos, materias incompletas/duplicadas, horarios inválidos/cruzados, matrículas fuera de grupo, asistencias sin matrícula, fechas y alias de aulas. Verificar careers: BGUDG única, sin IELC; si difiere, detener y acordar conversión sin borrar. Entregar diferencias y mapa de backfill; migración condicionada.
 
 ## 2. Hallazgos del repo
 
@@ -67,9 +67,9 @@ Policies de matrícula/asistencia y join profiles pasan a asignación/inscripci�
 
 Intervalos `[inicio,fin)`: contiguos válidos; fin <= inicio inválido. Detectar cruces internos y de profesor/grupo/aula oficiales por día y ocurrencias reales de vigencias/periodos superpuestos. Excluir sustituida desde vigencia nueva.
 
-Borrador advierte; propuestas no reservan. Confirmación revalida con locks por profesor/grupo/aula en orden determinista; CSV usa las mismas reglas. No validar solo en navegador. Error identifica recurso/materia/grupo/día/horas.
+Borrador advierte; propuestas no reservan. Confirmación revalida con locks por profesor/grupo/aula en orden determinista; CSV usa las mismas reglas. Error identifica recurso/materia/grupo/día/horas.
 
-Calendarios leen versión oficial, sin copias; refrescar store tras mutación. Realtime autenticado/acotado con limpieza y refetch al reconectar; si falta, polling visible y al recuperar foco con intervalo explícito. Verificar publicación/RLS; sin canales públicos/globales.
+Calendarios leen versión oficial, sin copias; refrescar store tras mutación. Realtime autenticado/acotado con limpieza y refetch al reconectar; si falta, polling visible y al recuperar foco con intervalo definido; verificar RLS, sin canales públicos.
 
 ## 7. Migración segura
 
