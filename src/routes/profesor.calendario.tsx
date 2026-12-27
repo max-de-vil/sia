@@ -7,12 +7,15 @@ import { useAuth } from "@/context/AuthContext";
 import { listMySubjects } from "@/services/teacherService";
 import { db } from "@/lib/dataStore";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { useState } from "react";
 
 export default function TeacherCalendar() {
   const { user } = useAuth();
   useDbVersion();
   useScheduleSync();
   if (!user) return null;
+  const [shift, setShift] = useState<"morning" | "afternoon">("morning");
   const subjects = listMySubjects(user.code);
   const schedules = db().schedules;
 
@@ -38,7 +41,7 @@ export default function TeacherCalendar() {
           )}
         />
       )}
-      <Card className="overflow-x-auto p-4">
+      {(!db().schedulingReady || !db().assignments.some(a=>a.teacher_id===idMaps.teacherIdByCode.get(user.code.toUpperCase()) && db().rawGroups.find(g=>g.id===a.group_id)?.shift===shift)) && <Card className="p-4 text-sm">No tienes horario asignado en el turno {shift === "morning" ? "matutino" : "vespertino"}.</Card>}\n      <Card className="overflow-x-auto p-4">
         <h3 className="mb-3 text-lg font-semibold">Horario semanal</h3>
         <table className="w-full min-w-[720px] border-separate border-spacing-1 text-center text-sm">
           <thead><tr><th className="w-24 p-2 text-left">Horas</th>{["lunes","martes","miércoles","jueves","viernes"].map(day=><th key={day} className="p-2 capitalize">{day}</th>)}</tr></thead>
