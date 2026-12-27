@@ -13,8 +13,9 @@ interface Props {
   teacherCode: string;
   date: string;
   onBusyChange: (busy: boolean) => void;
+  onFinished?: () => void;
 }
-export function InteractiveAttendance({ students, subjectCode, teacherCode, date, onBusyChange }: Props) {
+export function InteractiveAttendance({ students, subjectCode, teacherCode, date, onBusyChange, onFinished }: Props) {
   useDbVersion();
   const draftKey = "sia:attendance:" + teacherCode + ":" + subjectCode + ":" + date;
   const [index, setIndex] = useState(() => {
@@ -95,7 +96,12 @@ export function InteractiveAttendance({ students, subjectCode, teacherCode, date
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Seguir pasando lista</AlertDialogCancel>
-            <AlertDialogAction onClick={() => { setFinished(true); setConfirming(false); }}>
+            <AlertDialogAction onClick={() => {
+              setFinished(true);
+              setConfirming(false);
+              try { sessionStorage.removeItem(draftKey + ":index"); } catch { /* storage unavailable */ }
+              onFinished?.();
+            }}>
               Confirmar finalización
             </AlertDialogAction>
           </AlertDialogFooter>
