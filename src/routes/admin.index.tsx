@@ -7,10 +7,7 @@ import { Card } from "@/components/ui/card";
 export default function AdminHome() {
   const s = adminService.stats();
   return (
-    <div className="space-y-6">
-      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
-        <h2 className="text-3xl font-bold tracking-tight">Administración general</h2>
-      </motion.div>
+    <div className="teacher-dashboard teacher-home-v2">\n      <motion.section className="teacher-hero" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>\n        <div><h2 className="teacher-glow-title">Administración general</h2></div>\n      </motion.section>
 
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
