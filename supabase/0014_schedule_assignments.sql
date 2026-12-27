@@ -95,16 +95,17 @@ revoke all on public.assignment_migration_state from anon,authenticated;
 alter table public.assignment_migration_state enable row level security;
 -- Idempotent legacy mapping. No fictitious periods/classrooms or new enrollment rows.
 insert into public.teaching_assignments(subject_id,group_id,teacher_id,verification,legacy_subject_id,status)
- select id,group_id,teacher_id,'legacy_unverified',id,'confirmed' from public.subjects
- where not exists(select 1 from public.assignment_migration_state where name='0014_legacy_backfill')
+ select s.id,s.group_id,s.teacher_id,'legacy_unverified',s.id,'confirmed' from public.subjects s
+ where exists(select 1 from public.schedules sc where sc.subject_id=s.id)
+ and not exists(select 1 from public.assignment_migration_state where name='0014_legacy_backfill')
  on conflict(legacy_subject_id) do nothing;
 insert into public.assignment_revisions(assignment_id,version,status,note)
  select a.id,1,'confirmed','Horario legado existente; periodo y aula por verificar. No es una nueva publicación.'
- from public.teaching_assignments a where a.legacy_subject_id is not null
+ from public.teaching_assignments a where a.legacy_subject_id is not null and exists(select 1 from public.schedules sc where sc.subject_id=a.legacy_subject_id)
  on conflict(assignment_id,version) do nothing;
 update public.teaching_assignments a set current_revision_id=r.id
  from public.assignment_revisions r where r.assignment_id=a.id and r.version=1
- and a.legacy_subject_id is not null and a.current_revision_id is null;
+ and a.legacy_subject_id is not null and exists(select 1 from public.schedules sc where sc.subject_id=a.legacy_subject_id) and a.current_revision_id is null;
 update public.schedules s set assignment_id=a.id,revision_id=a.current_revision_id
  from public.teaching_assignments a where a.legacy_subject_id=s.subject_id and s.assignment_id is null;
 update public.enrollments e set assignment_id=a.id from public.teaching_assignments a
@@ -323,41 +324,24 @@ create or replace function public.assignment_transition(p_revision uuid,p_expect
 language plpgsql security definer set search_path=public as $$
 declare r public.assignment_revisions; a public.teaching_assignments; prev public.assignment_revisions; resource text; conflict_id uuid;
 begin
- -- Lock parent before revision, consistently with save_assignment_draft.
+ if not public.is_admin() then raise exception 'Sin permiso' using errcode='42501'; end if;
  select * into a from public.teaching_assignments where id=(select assignment_id from public.assignment_revisions where id=p_revision) for update;
  select * into r from public.assignment_revisions where id=p_revision for update;
  if r.id is null or r.version<>p_expected then raise exception 'Versión obsoleta'; end if;
- if p_action in ('send','confirm','cancel') then
-  if not public.is_admin() then raise exception 'Sin permiso' using errcode='42501'; end if;
- elsif p_action in ('accept','request_changes') then
-  if a.teacher_id is distinct from public.current_teacher_id() then raise exception 'Sin permiso' using errcode='42501'; end if;
- else raise exception 'Acción desconocida'; end if;
- if p_action='send' and r.status='draft' then
-  update public.assignment_revisions set status='pending_teacher',sent_by=auth.uid(),sent_at=now() where id=r.id;
- elsif p_action in ('accept','request_changes') and r.status='pending_teacher' then
-  if p_action='request_changes' and nullif(trim(p_response),'') is null then raise exception 'Describe los cambios solicitados'; end if;
-  update public.assignment_revisions set status=case when p_action='accept' then 'agreed' else 'changes_requested' end,
-  responded_by=auth.uid(),responded_at=now(),response=p_response where id=r.id;
- elsif p_action='confirm' and r.status='agreed' then
+ if p_action='confirm' and r.status='draft' then
   if a.academic_period_id is null or a.group_id is null or a.teacher_id is null or r.effective_from is null or r.effective_from<current_date then raise exception 'Revisa periodo y vigencia; no se publica retroactivamente'; end if;
   if not exists(select 1 from public.subjects s join public.groups g on g.career_id=s.career_id and g.semester=s.semester where s.id=a.subject_id and g.id=a.group_id) or not exists(select 1 from public.teachers t join public.profiles p on p.id=t.profile_id where t.id=a.teacher_id and p.active and t.status in ('active','activo')) or not exists(select 1 from public.academic_periods p where p.id=a.academic_period_id and r.effective_from>=p.starts_on and r.effective_to<=p.ends_on) then raise exception 'La asignación requiere revisión de grupo, profesor o periodo'; end if;
   if not exists(select 1 from public.schedules where revision_id=r.id) or exists(select 1 from public.schedules where revision_id=r.id and (classroom_id is null or end_time<=start_time)) then raise exception 'Bloques incompletos'; end if;
-  for resource in select distinct k from (
-   select 'teacher:'||a.teacher_id as k union all select 'group:'||a.group_id
-   union all select 'room:'||classroom_id from public.schedules where revision_id=r.id) q order by k loop
+  for resource in select distinct k from (select 'teacher:'||a.teacher_id as k union all select 'group:'||a.group_id union all select 'room:'||classroom_id from public.schedules where revision_id=r.id) q order by k loop
    perform pg_advisory_xact_lock(hashtextextended(resource,0));
   end loop;
-  select y.id into conflict_id from public.schedules x join public.schedules y on x.day_of_week=y.day_of_week
-   and x.start_time<y.end_time and y.start_time<x.end_time
+  select y.id into conflict_id from public.schedules x join public.schedules y on x.day_of_week=y.day_of_week and x.start_time<y.end_time and y.start_time<x.end_time
    join public.assignment_revisions yr on yr.id=y.revision_id and yr.status='confirmed'
    join public.teaching_assignments ya on ya.id=y.assignment_id
-   where x.revision_id=r.id and y.assignment_id<>a.id and
-    (ya.teacher_id=a.teacher_id or ya.group_id=a.group_id or y.classroom_id=x.classroom_id
-     or (y.classroom_id is null and upper(trim(y.classroom))=(select upper(trim(code)) from public.classrooms where id=x.classroom_id)))
-   and greatest(r.effective_from,coalesce(yr.effective_from,r.effective_from)) <= least(r.effective_to,coalesce(yr.effective_to,r.effective_to))
-   and greatest(r.effective_from,coalesce(yr.effective_from,r.effective_from)) +
-    ((public.schedule_day_number(x.day_of_week)-extract(isodow from greatest(r.effective_from,coalesce(yr.effective_from,r.effective_from)))::integer+7)%7)
-    <= least(r.effective_to,coalesce(yr.effective_to,r.effective_to)) limit 1;
+   where x.revision_id=r.id and y.assignment_id<>a.id and (ya.teacher_id=a.teacher_id or ya.group_id=a.group_id or y.classroom_id=x.classroom_id
+    or (y.classroom_id is null and upper(trim(y.classroom))=(select upper(trim(code)) from public.classrooms where id=x.classroom_id)))
+   and greatest(r.effective_from,coalesce(yr.effective_from,r.effective_from))<=least(r.effective_to,coalesce(yr.effective_to,r.effective_to))
+   and greatest(r.effective_from,coalesce(yr.effective_from,r.effective_from))+((public.schedule_day_number(x.day_of_week)-extract(isodow from greatest(r.effective_from,coalesce(yr.effective_from,r.effective_from)))::integer+7)%7)<=least(r.effective_to,coalesce(yr.effective_to,r.effective_to)) limit 1;
   if conflict_id is not null then raise exception 'Solapamiento de profesor, grupo o aula con bloque %',conflict_id using errcode='23P01'; end if;
   select * into prev from public.assignment_revisions where id=a.current_revision_id;
   if prev.id is not null then
@@ -370,13 +354,12 @@ begin
  elsif p_action='cancel' and r.status<>'cancelled' then
   update public.assignment_revisions set status='cancelled',cancelled_by=auth.uid(),cancelled_at=now() where id=r.id;
   if a.current_revision_id=r.id then update public.teaching_assignments set active=false,status='cancelled' where id=a.id; end if;
- elsif (p_action='send' and r.status='pending_teacher') or (p_action='accept' and r.status='agreed') or (p_action='confirm' and r.status='confirmed') or (p_action='cancel' and r.status='cancelled') then
-  return; -- Same retry, no duplicate enrollments/audit records.
+ elsif (p_action='confirm' and r.status='confirmed') or (p_action='cancel' and r.status='cancelled') then
+  return;
  else raise exception 'Transición no permitida desde %',r.status; end if;
  update public.teaching_assignments set status=(select status from public.assignment_revisions where id=r.id) where id=a.id;
  insert into public.assignment_events(assignment_id,revision_id,actor_id,action,details) values(a.id,r.id,auth.uid(),p_action,jsonb_build_object('response',p_response));
 end $$;
--- New active students inherit official group assignments; history is never moved/deleted.
 create or replace function public.assignment_student_changed() returns trigger language plpgsql security definer set search_path=public as $$
 declare a uuid;
 begin

@@ -8,13 +8,7 @@ import type { AssignmentDraft, AssignmentRevision, TeachingAssignment } from "@/
 import { permittedActions } from "@/utils/scheduleRules";
 import { idMaps } from "@/services/bootstrap";
 import { transitionAssignment, refreshAssignments } from "@/services/assignmentService";
-const actionLabels: Record<string, string> = {
-  send: "Enviar al profesor",
-  confirm: "Confirmar y publicar",
-  cancel: "Cancelar revisión",
-  accept: "Aceptar propuesta",
-  request_changes: "Solicitar cambios",
-};
+const actionLabels: Record<string, string> = { confirm: "Confirmar y publicar", cancel: "Cancelar revisión" };
 export function AssignmentList({
   items,
   onEdit,
@@ -27,14 +21,13 @@ export function AssignmentList({
   const { user } = useAuth();
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
-  const [responses, setResponses] = useState<Record<string, string>>({});
   async function act(r: AssignmentRevision, action: string) {
     if (!user || busy) return;
     if (
       (action === "confirm" || action === "cancel") &&
       !window.confirm(
         action === "confirm"
-          ? "¿Publicar el horario acordado? Se comprobarán conflictos y alumnos del grupo."
+          ? "¿Confirmar y publicar este horario? Se comprobarán conflictos de profesor, grupo y aula."
           : "¿Cancelar esta revisión? No se eliminará el historial.",
       )
     )
@@ -42,7 +35,7 @@ export function AssignmentList({
     setBusy(r.id);
     setError("");
     try {
-      await transitionAssignment(r.id, r.version, action, responses[r.id] || "");
+      await transitionAssignment(r.id, r.version, action, "");
       await refreshAssignments(user.role, user.code);
     } catch (e) {
       setError(e instanceof Error ? e.message : String((e as { message?: string })?.message || e));
@@ -53,7 +46,7 @@ export function AssignmentList({
   if (!items.length)
     return (
       <Card className="p-6 text-sm">
-        {teacher ? "No tienes propuestas pendientes." : "No hay asignaciones para estos filtros."}
+        {teacher ? "No hay horarios oficiales asignados." : "No hay asignaciones para estos filtros."}
       </Card>
     );
   return (
@@ -75,7 +68,7 @@ export function AssignmentList({
           .filter(
             (r) =>
               r.assignment_id === a.id &&
-              (!teacher || ["pending_teacher", "agreed", "changes_requested"].includes(r.status)),
+              (!teacher || (r.id === a.current_revision_id && r.status === "confirmed")),
           )
           .sort((a, b) => b.version - a.version);
         return (
@@ -116,19 +109,9 @@ export function AssignmentList({
                       </li>
                     ))}
                 </ul>
-                {teacher && r.status === "pending_teacher" && (
-                  <label className="grid gap-1 text-sm">
-                    Observación para cambios
-                    <textarea
-                      className="rounded-md border border-input bg-background p-2"
-                      aria-label={`Observación versión ${r.version}`}
-                      value={responses[r.id] || ""}
-                      onChange={(e) => setResponses({ ...responses, [r.id]: e.target.value })}
-                    />
-                  </label>
-                )}
+                
                 <div className="flex flex-wrap gap-2">
-                  {permittedActions(r.status, teacher ? "profesor" : "admin").map((action) => (
+                  {(teacher ? [] : permittedActions(r.status, "admin")).map((action) => (
                     <Button
                       key={action}
                       variant={action === "cancel" ? "outline" : "default"}
@@ -138,7 +121,7 @@ export function AssignmentList({
                       {busy === r.id ? "Procesando…" : actionLabels[action]}
                     </Button>
                   ))}
-                  {onEdit && ["draft", "changes_requested"].includes(r.status) && (
+                  {onEdit && r.status === "draft" && (
                     <Button
                       variant="outline"
                       disabled={!!busy}
@@ -151,21 +134,17 @@ export function AssignmentList({
                     r.id === a.current_revision_id &&
                     !data.revisions.some(
                       (x) =>
-                        x.assignment_id === a.id &&
-                        ["draft", "pending_teacher", "changes_requested", "agreed"].includes(
-                          x.status,
-                        ),
+                        x.assignment_id === a.id && x.status === "draft",
                     ) &&
                     a.active && (
                       <Button variant="outline" onClick={() => onEdit(toDraft(a, r, false))}>
-                        Proponer nueva revisión
+                        Crear nueva revisión
                       </Button>
                     )}
                 </div>
                 {(r.sent_at || r.responded_at || r.confirmed_at) && (
                   <p className="text-xs text-muted-foreground">
-                    Enviada: {r.sent_at || "—"} · Respondida: {r.responded_at || "—"} · Confirmada:{" "}
-                    {r.confirmed_at || "—"}
+                    Publicada: {r.confirmed_at || "—"}
                   </p>
                 )}
               </section>

@@ -34,8 +34,11 @@ export default function AssignmentsPage() {
     setError("");
     try {
       await refreshAssignments(user.role, user.code);
+      if (!db().schedulingReady) {
+        setError("El esquema de asignaciones todavía no está instalado. No se modificó ningún horario.");
+      }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudieron cargar las asignaciones.");
+      setError(e instanceof Error ? e.message : "No se pudo comprobar la conexión con el módulo de horarios.");
     } finally {
       setRefreshing(false);
     }
@@ -50,10 +53,10 @@ export default function AssignmentsPage() {
           modificado.
         </p>
         <p className="text-sm text-muted-foreground">
-          No se habilita una interfaz demo ni se escriben datos en el modelo antiguo.
+          La administración de horarios se habilitará cuando el esquema 0014 esté instalado. No se escriben datos en el modelo anterior.
         </p>
         <Button onClick={() => void refresh()} disabled={refreshing}>
-          Comprobar disponibilidad
+          Reintentar conexión
         </Button>
         {error && <p role="alert">{error}</p>}
         <ul className="text-sm">
@@ -80,7 +83,7 @@ export default function AssignmentsPage() {
         <div>
           <h2 className="text-2xl font-bold">Asignación de horarios</h2>
           <p className="text-sm text-muted-foreground">
-            Acuerda y publica horarios sin duplicar materias ni inscripciones.
+            Secretaría administra, valida y publica los horarios oficiales. Profesores y alumnos solo consultan.
           </p>
         </div>
         <div className="flex gap-2">

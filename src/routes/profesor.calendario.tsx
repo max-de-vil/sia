@@ -34,10 +34,9 @@ export default function TeacherCalendar() {
           items={db().assignments.filter(
             (a) =>
               a.teacher_id === idMaps.teacherIdByCode.get(user.code.toUpperCase()) &&
+              a.current_revision_id !== null &&
               db().revisions.some(
-                (r) =>
-                  r.assignment_id === a.id &&
-                  ["pending_teacher", "agreed", "changes_requested"].includes(r.status),
+                (r) => r.id === a.current_revision_id && r.status === "confirmed",
               ),
           )}
         />

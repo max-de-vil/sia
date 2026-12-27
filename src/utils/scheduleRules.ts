@@ -18,15 +18,8 @@ export function validateBlocks(blocks: ScheduleBlock[]): string | null {
   return null;
 }
 export function permittedActions(state: AssignmentStatus, role: "admin" | "profesor"): string[] {
-  if (role === "admin")
-    return state === "draft"
-      ? ["send", "cancel"]
-      : state === "agreed"
-        ? ["confirm", "cancel"]
-        : state === "cancelled"
-          ? []
-          : ["cancel"];
-  return state === "pending_teacher" ? ["accept", "request_changes"] : [];
+  if (role !== "admin" || state !== "draft") return [];
+  return ["confirm", "cancel"];
 }
 export function referenceFor(
   subjectId: string,

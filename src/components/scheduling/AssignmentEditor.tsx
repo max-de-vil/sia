@@ -65,7 +65,7 @@ export function AssignmentEditor({
           {initial ? "Revisar asignación" : "Nueva asignación"}
         </h3>
         <p className="text-sm text-muted-foreground">
-          Guardar no publica. El profesor debe aceptar y Administración confirmar.
+          Secretaría revisa los datos y confirma para publicar el horario oficial.
         </p>
         <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2">
           <Choice
