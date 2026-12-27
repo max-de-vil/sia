@@ -1,5 +1,5 @@
 import { Outlet, useLocation } from "react-router-dom";
-import { Calendar, GraduationCap, IdCard, LayoutDashboard, User } from "lucide-react";
+import { Calendar, GraduationCap, LayoutDashboard } from "lucide-react";
 import { AppShell, type NavItem } from "@/components/layout/AppShell";
 
 const items: NavItem[] = [
