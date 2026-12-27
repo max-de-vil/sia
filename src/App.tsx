@@ -30,7 +30,6 @@ import AdminLayout from "@/routes/admin";
 import AdminHome from "@/routes/admin.index";
 import AdminUsuarios from "@/routes/admin.usuarios";
 import AdminHorarios from "@/routes/admin.horarios";
-import AdminEstadisticas from "@/routes/admin.estadisticas";
 
 import ControlLayout from "@/routes/control";
 import ControlHome from "@/routes/control.index";
@@ -90,7 +89,6 @@ export default function App() {
             <Route index element={<AdminHome />} />
             <Route path="usuarios" element={<AdminUsuarios />} />
             <Route path="horarios" element={<AdminHorarios />} />
-            <Route path="estadisticas" element={<AdminEstadisticas />} />
           </Route>
 
 
