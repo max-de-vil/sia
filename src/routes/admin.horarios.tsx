@@ -1,147 +1,98 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { db, useDbVersion } from "@/lib/dataStore";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { AssignmentEditor } from "@/components/scheduling/AssignmentEditor";
-import { AssignmentList } from "@/components/scheduling/AssignmentList";
-import { TeacherTimetable } from "@/components/scheduling/TeacherTimetable";
-import { WeeklyScheduleEditor } from "@/components/scheduling/WeeklyScheduleEditor";
-import { CatalogSetup } from "@/components/scheduling/CatalogSetup";
-import { Choice } from "@/components/scheduling/Choice";
 import { useScheduleSync } from "@/hooks/useScheduleSync";
 import { refreshAssignments } from "@/services/assignmentService";
 import { idMaps } from "@/services/bootstrap";
-import { STATUS_LABELS } from "@/types/scheduling";
-import type { AssignmentDraft } from "@/types/scheduling";
+import { buildTimetablePdf, downloadPdf } from "@/services/schedulePdfService";
+import type { TimetableDocument } from "@/services/schedulePdfService";
+import type { AssignmentDraft, ScheduleBlock } from "@/types/scheduling";
+import { DAYS } from "@/types/scheduling";
+
+const weekdays = ["monday", "tuesday", "wednesday", "thursday", "friday"] as const;
+const hours = Array.from({ length: 14 }, (_, i) => i + 7);
+const keyOf = (day: string, hour: number) => day + "|" + String(hour).padStart(2, "0");
 export default function AssignmentsPage() {
   useDbVersion();
   useScheduleSync();
   const { user, bootstrapping } = useAuth();
   const data = db();
-  const [editor, setEditor] = useState<AssignmentDraft | null | undefined>(undefined);
-  const [filters, setFilters] = useState({
-    period: "all",
-    group: "all",
-    teacher: "all",
-    semester: "all",
-    status: "all",
-  });
-  const [error, setError] = useState("");
+  const [query, setQuery] = useState("");
+  const [teacherId, setTeacherId] = useState("");
+  const [periodId, setPeriodId] = useState("");
+  const [editor, setEditor] = useState<AssignmentDraft | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState("");
+  const teachers = useMemo(() => data.teachers.map(t => ({
+    id: idMaps.teacherIdByCode.get(t.codigo.toUpperCase()) || "",
+    code: t.codigo,
+    name: [t.nombre, t.apellido_paterno, t.apellido_materno].filter(Boolean).join(" "),
+  })).filter(t => t.id).sort((a,b) => a.name.localeCompare(b.name, "es")), [data]);
+  const filtered = teachers.filter(t => (t.code + " " + t.name).toLocaleLowerCase("es").includes(query.toLocaleLowerCase("es")));
+  const teacher = teachers.find(t => t.id === teacherId);
+  const assignments = data.assignments.filter(a => a.teacher_id === teacherId && a.active &&
+    (periodId === "all" || a.academic_period_id === periodId));
+  const rows = assignments.flatMap(a => {
+    const revision = data.revisions.find(r => r.id === a.current_revision_id && r.status === "confirmed");
+    if (!revision) return [];
+    const subject = data.catalog.find(s => s.id === a.subject_id);
+    const group = data.rawGroups.find(g => g.id === a.group_id);
+    return data.assignmentBlocks.filter(b => b.revision_id === revision.id).map(b => ({
+      assignment: a, revision, subject, group, block: b,
+    }));
+  });
+  const hasSchedule = rows.length > 0;
+  const doc: TimetableDocument = {
+    teacher: teacher?.name || "", teacherCode: teacher?.code || "",
+    rows: rows.map(x => ({
+      subject: x.subject?.name || "Materia por verificar", code: x.subject?.code || "Sin clave",
+      group: x.group?.name || "Grupo por verificar", semester: x.subject?.semester || x.group?.semester || 0,
+      day: DAYS[x.block.day_of_week], start: x.block.start_time.slice(0,5), end: x.block.end_time.slice(0,5),
+      room: x.block.classroom || "Por verificar",
+      period: data.periods.find(p => p.id === x.assignment.academic_period_id)?.name || "Periodo por verificar",
+    })),
+  };
+  const cells = new Map(rows.map(x => [keyOf(x.block.day_of_week, Number(x.block.start_time.slice(0,2))), x]));
   async function refresh() {
     if (!user || refreshing) return;
-    setRefreshing(true);
-    setError("");
-    try {
-      await refreshAssignments(user.role, user.code);
-      if (!db().schedulingReady) {
-        setError("El esquema de asignaciones todavía no está instalado. No se modificó ningún horario.");
-      }
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo comprobar la conexión con el módulo de horarios.");
-    } finally {
-      setRefreshing(false);
-    }
+    setRefreshing(true); setError("");
+    try { await refreshAssignments(user.role, user.code); }
+    catch (e) { setError(e instanceof Error ? e.message : "No se pudo actualizar la información."); }
+    finally { setRefreshing(false); }
   }
-  if (bootstrapping) return <p role="status">Cargando asignaciones…</p>;
-  if (!data.schedulingReady)
-    return (
-      <Card className="p-6 space-y-3">
-        <h2 className="text-xl font-semibold">Asignación de horarios</h2>
-        <p role="status">
-          La migración está pendiente de revisión y autorización. Tus horarios actuales no se han
-          modificado.
-        </p>
-        <p className="text-sm text-muted-foreground">
-          La administración de horarios se habilitará cuando el esquema 0014 esté instalado. No se escriben datos en el modelo anterior.
-        </p>
-        <Button onClick={() => void refresh()} disabled={refreshing}>
-          Reintentar conexión
-        </Button>
-        {error && <p role="alert">{error}</p>}
-        <ul className="text-sm">
-          {data.schedules.map((s, i) => (
-            <li key={i}>
-              {s.materia_clave} · {s.dia} {s.hora_inicio}–{s.hora_fin} · {s.aula}
-            </li>
-          ))}
-        </ul>
-      </Card>
-    );
-  const items = data.assignments.filter(
-    (a) =>
-      (filters.period === "all" || a.academic_period_id === filters.period) &&
-      (filters.group === "all" || a.group_id === filters.group) &&
-      (filters.teacher === "all" || a.teacher_id === filters.teacher) &&
-      (filters.status === "all" || a.status === filters.status) &&
-      (filters.semester === "all" ||
-        String(data.catalog.find((s) => s.id === a.subject_id)?.semester) === filters.semester),
-  );
-  return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap justify-between gap-3">
-        <div>
-          <h2 className="text-2xl font-bold">Asignación de horarios</h2>
-          <p className="text-sm text-muted-foreground">
-            Secretaría administra, valida y publica los horarios oficiales. Profesores y alumnos solo consultan.
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" disabled={refreshing} onClick={() => void refresh()}>
-            Actualizar asignaciones
-          </Button>
-          <Button onClick={() => setEditor(null)}>Nueva asignación</Button>
-        </div>
-      </div>
-      {error && <p role="alert">{error}</p>}
-      <CatalogSetup />
-      <WeeklyScheduleEditor />
-      {editor !== undefined && (
-        <AssignmentEditor initial={editor || undefined} onClose={() => setEditor(undefined)} />
-      )}
-      <Card className="p-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        {(["period", "semester", "group", "teacher", "status"] as const).map((key) => (
-          <Choice
-            key={key}
-            label={
-              {
-                period: "Filtrar periodo",
-                semester: "Filtrar semestre",
-                group: "Filtrar grupo",
-                teacher: "Filtrar profesor",
-                status: "Filtrar estado",
-              }[key]
-            }
-            value={filters[key]}
-            onChange={(v) => setFilters({ ...filters, [key]: v })}
-            options={[
-              { value: "all", label: "Todos" },
-              ...(key === "period"
-                ? data.periods.map((p) => ({ value: p.id, label: p.name }))
-                : key === "semester"
-                  ? [...new Set(data.catalog.map((s) => s.semester))]
-                      .sort((a, b) => a - b)
-                      .map((s) => ({ value: String(s), label: `${s}°` }))
-                  : key === "group"
-                    ? data.rawGroups.map((g) => ({
-                        value: g.id,
-                        label: `${g.name} · ${g.semester}°`,
-                      }))
-                    : key === "teacher"
-                      ? data.teachers
-                          .map((t) => ({
-                            value: idMaps.teacherIdByCode.get(t.codigo.toUpperCase()) || "",
-                            label: `${t.nombre} ${t.apellido_paterno}`,
-                          }))
-                          .filter((t) => t.value)
-                      : Object.entries(STATUS_LABELS).map(([value, label]) => ({ value, label }))),
-            ]}
-          />
-        ))}
-      </Card>
-      <AssignmentList items={items} onEdit={setEditor} />
-      <TeacherTimetable />
+  function newDraft(day: typeof weekdays[number], hour: number): AssignmentDraft {
+    const p = data.periods.find(x => x.id === periodId) || data.periods[0];
+    const block: ScheduleBlock = { day_of_week: day, start_time: String(hour).padStart(2,"0")+":00", end_time: String(hour+1).padStart(2,"0")+":00", classroom_id: "" };
+    const today = new Date().toISOString().slice(0,10);
+    return { expectedVersion: 0, subjectId: "", groupId: "", teacherId, periodId: p?.id || "", effectiveFrom: p?.starts_on && p.starts_on > today ? p.starts_on : today, note: "", blocks: [block] };
+  }
+  function editDraft(item: typeof rows[number]): AssignmentDraft {
+    const a=item.assignment, r=item.revision;
+    return { assignmentId:a.id, revisionId:r.id, expectedVersion:r.version, subjectId:a.subject_id, groupId:a.group_id || "", teacherId:a.teacher_id || "", periodId:a.academic_period_id || "", effectiveFrom:r.effective_from || "", note:r.note || "",
+      blocks:data.assignmentBlocks.filter(b=>b.revision_id===r.id).map(b=>({day_of_week:b.day_of_week,start_time:b.start_time.slice(0,5),end_time:b.end_time.slice(0,5),classroom_id:b.classroom_id || ""})) };
+  }
+  if (bootstrapping) return <p role="status">Cargando profesores…</p>;
+  if (!data.schedulingReady) return <Card className="p-6 space-y-3"><h2 className="text-xl font-semibold">Horarios de profesores</h2><p>El módulo de horarios todavía no está disponible. No se modificaron los horarios existentes.</p><Button onClick={()=>void refresh()} disabled={refreshing}>Reintentar conexión</Button>{error && <p role="alert">{error}</p>}</Card>;
+  if (teacher) return <div className="space-y-4">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div><Button variant="ghost" onClick={()=>{setTeacherId("");setEditor(null);}}>← Profesores</Button><h2 className="mt-2 text-2xl font-bold">{teacher.code} — {teacher.name}</h2><p className="text-sm text-muted-foreground">Horario académico del profesor</p></div>
+      <div className="flex gap-2"><Button variant="outline" onClick={async()=>{try{downloadPdf(await buildTimetablePdf(doc), "horario-"+teacher.code+".pdf");}catch(e){setError(e instanceof Error?e.message:"No se pudo generar el horario.");}}} disabled={!hasSchedule}>Descargar horario</Button><Button onClick={()=>setEditor(newDraft("monday",7))}>{hasSchedule ? "Editar horario" : "Crear horario"}</Button></div>
     </div>
-  );
+    <div className="flex flex-wrap items-center gap-3"><label className="grid gap-1 text-sm">Periodo<select className="h-10 rounded-md border border-input bg-background px-3" value={periodId} onChange={e=>setPeriodId(e.target.value)}><option value="all">Todos los periodos</option>{data.periods.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><span className="text-sm text-muted-foreground">{rows.length} bloques de clase</span></div>
+    <Card className="overflow-x-auto p-3"><table className="w-full min-w-[760px] border-separate border-spacing-1 text-center text-sm"><thead><tr><th className="w-24 p-2 text-left">Hora clase</th>{weekdays.map(day=><th key={day} className="p-2">{DAYS[day]}</th>)}</tr></thead><tbody>{hours.map(hour=><tr key={hour}><th className="whitespace-nowrap p-2 text-left">{String(hour).padStart(2,"0")}:00–{String(hour+1).padStart(2,"0")}:00</th>{weekdays.map(day=>{const item=cells.get(keyOf(day,hour));return <td key={day}><button type="button" onClick={()=>item ? setEditor(editDraft(item)) : setEditor(newDraft(day,hour))} className={"min-h-16 w-full rounded-lg border p-2 text-left text-xs "+(item?"border-cyan-500/40 bg-cyan-500/10 hover:bg-cyan-500/20":"border-dashed border-border bg-muted/30 hover:bg-accent")}><strong className="block">{item?.subject?.name || (item ? "Materia" : "+ Agregar clase")}</strong>{item && <><span className="block">Grupo {item.group?.name || "Por verificar"}</span><span className="block text-muted-foreground">{item.block.classroom || "Aula por verificar"}</span></>}</button></td>;})}</tr>)}</tbody></table></Card>
+    <p className="text-xs text-muted-foreground">Selecciona una celda para agregar una clase o editar la asignación que ya ocupa ese espacio. Los horarios oficiales se conservan mediante revisiones.</p>
+    {editor && <AssignmentEditor initial={editor} onClose={()=>{setEditor(null);void refresh();}} />}
+    {error && <p role="alert" className="text-destructive">{error}</p>}
+  </div>;
+  return <div className="space-y-4">
+    <div><h2 className="text-2xl font-bold">Horarios de profesores</h2><p className="text-sm text-muted-foreground">Busca un profesor para consultar, crear, editar o descargar su horario.</p></div>
+    <Input aria-label="Buscar profesor" placeholder="Buscar por código o nombre del profesor…" value={query} onChange={e=>setQuery(e.target.value)} />
+    <div className="space-y-2">{filtered.map(t=>{const count=data.assignments.filter(a=>a.teacher_id===t.id && a.active && data.revisions.some(r=>r.id===a.current_revision_id && r.status==="confirmed")).length;return <Card key={t.id} className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><p className="font-semibold">{t.code} — {t.name}</p><p className="text-xs text-muted-foreground">{count ? "Horario registrado" : "Sin horario registrado"}</p></div><div className="flex shrink-0 gap-2"><Button onClick={()=>{setTeacherId(t.id);setPeriodId("all");}}>Ver horario</Button><Button variant="outline" disabled={!count} onClick={async()=>{const savedTeacher=teacherId;setTeacherId(t.id);const a=data.assignments.filter(x=>x.teacher_id===t.id&&x.active);const rs=a.flatMap(x=>{const r=data.revisions.find(y=>y.id===x.current_revision_id&&y.status==="confirmed");return r?data.assignmentBlocks.filter(b=>b.revision_id===r.id).map(b=>({a,r,b})):[];});const d:TimetableDocument={teacher:t.name,teacherCode:t.code,rows:rs.map(x=>({subject:data.catalog.find(s=>s.id===x.a.subject_id)?.name||"Materia",code:data.catalog.find(s=>s.id===x.a.subject_id)?.code||"Sin clave",group:data.rawGroups.find(g=>g.id===x.a.group_id)?.name||"Por verificar",semester:data.catalog.find(s=>s.id===x.a.subject_id)?.semester||0,day:DAYS[x.b.day_of_week],start:x.b.start_time.slice(0,5),end:x.b.end_time.slice(0,5),room:x.b.classroom||"Por verificar",period:data.periods.find(p=>p.id===x.a.academic_period_id)?.name||"Periodo por verificar"}))};try{downloadPdf(await buildTimetablePdf(d),"horario-"+t.code+".pdf");}catch(e){setError(e instanceof Error?e.message:"No se pudo generar el horario.");}void savedTeacher;}}>Descargar</Button></div></Card>;})}</div>
+    {!filtered.length && <Card className="p-6 text-sm text-muted-foreground">No se encontraron profesores con ese código o nombre.</Card>}
+    {error && <p role="alert" className="text-destructive">{error}</p>}
+  </div>;
 }
