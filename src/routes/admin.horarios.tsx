@@ -56,7 +56,12 @@ export default function AssignmentsPage() {
       period: data.periods.find(p => p.id === x.assignment.academic_period_id)?.name || "Periodo por verificar",
     })),
   };
-  const cells = new Map(rows.map(x => [keyOf(x.block.day_of_week, Number(x.block.start_time.slice(0,2))), x]));
+  const cells = new Map();
+  for (const item of rows) {
+    const start = Number(item.block.start_time.slice(0, 2));
+    const end = Number(item.block.end_time.slice(0, 2));
+    for (let hour = start; hour < end; hour++) cells.set(keyOf(item.block.day_of_week, hour), item);
+  }
   async function refresh() {
     if (!user || refreshing) return;
     setRefreshing(true); setError("");
