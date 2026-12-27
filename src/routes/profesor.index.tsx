@@ -13,6 +13,10 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { pct } from "@/utils/attendanceRules";
 
+function greeting() {
+  const hour = new Date().getHours();
+  return hour < 12 ? "Buenos días" : hour < 19 ? "Buenas tardes" : "Buenas noches";
+}
 function dateLabel() {
   return new Intl.DateTimeFormat("es-MX", {
     weekday: "long",
@@ -94,7 +98,8 @@ export default function ProfesorHome() {
       >
         <div>
           <h2 className="teacher-glow-title">
-            HOLI{firstName(user.name) ? ` ${firstName(user.name)}` : ""}
+            ¡{greeting()}
+            {firstName(user.name) ? `, ${firstName(user.name)}` : ""}!
           </h2>
           <p className="teacher-subtitle">{dateLabel()}</p>
         </div>
