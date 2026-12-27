@@ -1,3 +1,4 @@
+import { displaySubjectCode } from "@/services/assignmentService";
 import { AlertTriangle, Check, Minus, X } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { historyForStudent, statsForStudent } from "@/services/studentService";
@@ -54,8 +55,14 @@ export default function MateriasPage() {
                     )}
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    {subject.clave_materia} · {subject.grupo ? `Grupo ${subject.grupo}` : "Materia inscrita"}
-                    {schedule.length ? ` · ${schedule.map((item) => item.dia).filter((day, index, days) => days.indexOf(day) === index).join(", ")}` : ""}
+                    {displaySubjectCode(subject)} ·{" "}
+                    {subject.grupo ? `Grupo ${subject.grupo}` : "Materia inscrita"}
+                    {schedule.length
+                      ? ` · ${schedule
+                          .map((item) => item.dia)
+                          .filter((day, index, days) => days.indexOf(day) === index)
+                          .join(", ")}`
+                      : ""}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -63,7 +70,11 @@ export default function MateriasPage() {
                   <Metric label="Faltas" value={faltas} tone="text-rose-300" />
                   <Metric label="Justificadas" value={justificadas} tone="text-amber-300" />
                   <Metric label="Total" value={total} tone="text-slate-100" />
-                  <Metric label="Porcentaje" value={total ? `${percent}%` : "—"} tone={atRisk ? "text-amber-300" : standing.color} />
+                  <Metric
+                    label="Porcentaje"
+                    value={total ? `${percent}%` : "—"}
+                    tone={atRisk ? "text-amber-300" : standing.color}
+                  />
                 </div>
               </div>
 
@@ -76,9 +87,14 @@ export default function MateriasPage() {
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="border-b border-border/70 bg-muted/20 text-xs uppercase tracking-wide text-muted-foreground">
-                        <th className="sticky left-0 z-10 min-w-32 bg-card px-4 py-3 text-left">Mi asistencia</th>
+                        <th className="sticky left-0 z-10 min-w-32 bg-card px-4 py-3 text-left">
+                          Mi asistencia
+                        </th>
                         {records.map((record) => (
-                          <th key={record.id} className="min-w-20 whitespace-nowrap px-3 py-3 text-center">
+                          <th
+                            key={record.id}
+                            className="min-w-20 whitespace-nowrap px-3 py-3 text-center"
+                          >
                             {formatShortDate(record.fecha)}
                           </th>
                         ))}
@@ -88,14 +104,20 @@ export default function MateriasPage() {
                     </thead>
                     <tbody>
                       <tr className="border-b border-border/50">
-                        <th className="sticky left-0 z-10 bg-card px-4 py-4 text-left font-semibold">Asistencia</th>
+                        <th className="sticky left-0 z-10 bg-card px-4 py-4 text-left font-semibold">
+                          Asistencia
+                        </th>
                         {records.map((record) => (
                           <td key={record.id} className="px-3 py-3 text-center">
                             <StatusMark status={record.estado} />
                           </td>
                         ))}
-                        <td className="px-3 py-3 text-center font-bold tabular-nums">{asistencias + justificadas}/{total}</td>
-                        <td className={`px-3 py-3 text-center font-bold tabular-nums ${atRisk ? "text-amber-300" : "text-emerald-300"}`}>
+                        <td className="px-3 py-3 text-center font-bold tabular-nums">
+                          {asistencias + justificadas}/{total}
+                        </td>
+                        <td
+                          className={`px-3 py-3 text-center font-bold tabular-nums ${atRisk ? "text-amber-300" : "text-emerald-300"}`}
+                        >
                           {percent}%
                         </td>
                       </tr>
@@ -133,7 +155,11 @@ function StatusMark({ status }: { status: AttendanceStatus }) {
   }[status];
   const Icon = config.icon;
   return (
-    <span title={config.label} aria-label={config.label} className={`mx-auto flex h-8 w-8 items-center justify-center rounded-lg ${config.className}`}>
+    <span
+      title={config.label}
+      aria-label={config.label}
+      className={`mx-auto flex h-8 w-8 items-center justify-center rounded-lg ${config.className}`}
+    >
       <Icon className="h-4 w-4" />
     </span>
   );

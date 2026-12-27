@@ -1,3 +1,11 @@
+import type {
+  AcademicPeriod,
+  Classroom,
+  TeachingAssignment,
+  AssignmentRevision,
+  AssignmentEvent,
+} from "@/types/scheduling";
+import type { SubjectRow, GroupRow, TeacherRow, ScheduleRow } from "@/types/db";
 // Tipos derivados del esquema Supabase reutilizados por la UI con shape "mock".
 // El bootstrap (src/services/bootstrap.ts) carga desde Supabase y popula este store.
 // Las páginas siguen leyendo de forma síncrona vía db().
@@ -15,6 +23,16 @@ import type {
 } from "@/types";
 
 export interface DB {
+  schedulingReady: boolean;
+  periods: AcademicPeriod[];
+  classrooms: Classroom[];
+  assignments: TeachingAssignment[];
+  revisions: AssignmentRevision[];
+  assignmentEvents: AssignmentEvent[];
+  catalog: SubjectRow[];
+  rawGroups: GroupRow[];
+  rawTeachers: TeacherRow[];
+  assignmentBlocks: ScheduleRow[];
   carreras: Carrera[];
   grupos: Grupo[];
   students: Student[];
@@ -28,6 +46,16 @@ export interface DB {
 
 function emptyDB(): DB {
   return {
+    schedulingReady: false,
+    periods: [],
+    classrooms: [],
+    assignments: [],
+    revisions: [],
+    assignmentEvents: [],
+    catalog: [],
+    rawGroups: [],
+    rawTeachers: [],
+    assignmentBlocks: [],
     carreras: [],
     grupos: [],
     students: [],

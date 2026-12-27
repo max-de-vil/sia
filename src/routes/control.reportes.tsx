@@ -1,3 +1,4 @@
+import { displaySubjectCode } from "@/services/assignmentService";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { Card } from "@/components/ui/card";
@@ -29,7 +30,8 @@ function buildRows(key: ReportKey, f: AttendanceFilters): Record<string, unknown
   if (key === "alumno") {
     return per.map((s) => ({
       codigo: s.student.codigo,
-      nombre: `${s.student.nombre} ${s.student.apellido_paterno} ${s.student.apellido_materno}`.trim(),
+      nombre:
+        `${s.student.nombre} ${s.student.apellido_paterno} ${s.student.apellido_materno}`.trim(),
       carrera: s.student.carrera,
       grupo: s.student.grupo,
       grado: s.student.grado,
@@ -44,7 +46,7 @@ function buildRows(key: ReportKey, f: AttendanceFilters): Record<string, unknown
   }
   if (key === "materia") {
     return controlMetrics.perSubject(f).map((m) => ({
-      clave: m.subject.clave_materia,
+      clave: displaySubjectCode(m.subject),
       materia: m.subject.nombre,
       profesor: m.profesor,
       grupo: m.grupo,
@@ -55,20 +57,24 @@ function buildRows(key: ReportKey, f: AttendanceFilters): Record<string, unknown
     }));
   }
   if (key === "riesgo") {
-    return per.filter((s) => s.percent < 90).map((s) => ({
-      codigo: s.student.codigo,
-      nombre: `${s.student.nombre} ${s.student.apellido_paterno}`,
-      carrera: s.student.carrera,
-      grupo: s.student.grupo,
-      porcentaje: s.percent,
-      faltas_consecutivas: s.consecutiveAbsences,
-    }));
+    return per
+      .filter((s) => s.percent < 90)
+      .map((s) => ({
+        codigo: s.student.codigo,
+        nombre: `${s.student.nombre} ${s.student.apellido_paterno}`,
+        carrera: s.student.carrera,
+        grupo: s.student.grupo,
+        porcentaje: s.percent,
+        faltas_consecutivas: s.consecutiveAbsences,
+      }));
   }
   // Agrupados (carrera/grupo/grado)
-  const groupBy: (s: typeof per[number]) => string =
-    key === "carrera" ? (s) => s.student.carrera :
-    key === "grupo" ? (s) => s.student.grupo :
-    (s) => String(s.student.grado);
+  const groupBy: (s: (typeof per)[number]) => string =
+    key === "carrera"
+      ? (s) => s.student.carrera
+      : key === "grupo"
+        ? (s) => s.student.grupo
+        : (s) => String(s.student.grado);
   const buckets = new Map<string, { total: number; asis: number; n: number }>();
   for (const s of per) {
     const k = groupBy(s) || "—";
@@ -122,7 +128,12 @@ export default function ControlReportes() {
               <h3 className="text-base font-semibold">{r.label}</h3>
               <p className="mt-1 text-xs text-muted-foreground">{r.desc}</p>
               <div className="mt-4 flex gap-2">
-                <Button size="sm" variant="outline" onClick={() => handle(r.key, "csv")} className="gap-1">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => handle(r.key, "csv")}
+                  className="gap-1"
+                >
                   <Download className="h-3 w-3" /> CSV
                 </Button>
                 <Button size="sm" onClick={() => handle(r.key, "xlsx")} className="gap-1">
@@ -133,7 +144,9 @@ export default function ControlReportes() {
           </motion.div>
         ))}
       </div>
-      <p className="text-xs text-muted-foreground">Total alumnos registrados: {db().students.length}</p>
+      <p className="text-xs text-muted-foreground">
+        Total alumnos registrados: {db().students.length}
+      </p>
     </div>
   );
 }

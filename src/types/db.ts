@@ -3,16 +3,10 @@
 // Puedes regenerarlo con:
 //   npx supabase gen types typescript --project-id <id> --schema public > src/types/db.ts
 
-export type Role = "admin" | "teacher" | "student";
+export type Role = "admin" | "teacher" | "student" | "control_escolar";
 export type AttendanceStatus = "present" | "absent" | "justified";
 export type Shift = "morning" | "evening";
-export type DayOfWeek =
-  | "monday"
-  | "tuesday"
-  | "wednesday"
-  | "thursday"
-  | "friday"
-  | "saturday";
+export type DayOfWeek = "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday";
 
 export interface ProfileRow {
   id: string;
@@ -101,6 +95,9 @@ export interface SubjectRow {
 }
 
 export interface ScheduleRow {
+  assignment_id?: string | null;
+  revision_id?: string | null;
+  classroom_id?: string | null;
   id: string;
   subject_id: string;
   day_of_week: DayOfWeek;
@@ -111,6 +108,9 @@ export interface ScheduleRow {
 }
 
 export interface EnrollmentRow {
+  assignment_id?: string | null;
+  valid_from?: string | null;
+  valid_to?: string | null;
   id: string;
   student_id: string;
   subject_id: string;
@@ -118,6 +118,7 @@ export interface EnrollmentRow {
 }
 
 export interface AttendanceRow {
+  assignment_id?: string | null;
   id: string;
   student_id: string;
   subject_id: string;
@@ -143,9 +144,21 @@ export interface Database {
       students: { Row: StudentRow; Insert: Insertable<StudentRow>; Update: Partial<StudentRow> };
       teachers: { Row: TeacherRow; Insert: Insertable<TeacherRow>; Update: Partial<TeacherRow> };
       subjects: { Row: SubjectRow; Insert: Insertable<SubjectRow>; Update: Partial<SubjectRow> };
-      schedules: { Row: ScheduleRow; Insert: Insertable<ScheduleRow>; Update: Partial<ScheduleRow> };
-      enrollments: { Row: EnrollmentRow; Insert: Insertable<EnrollmentRow>; Update: Partial<EnrollmentRow> };
-      attendances: { Row: AttendanceRow; Insert: Insertable<AttendanceRow>; Update: Partial<AttendanceRow> };
+      schedules: {
+        Row: ScheduleRow;
+        Insert: Insertable<ScheduleRow>;
+        Update: Partial<ScheduleRow>;
+      };
+      enrollments: {
+        Row: EnrollmentRow;
+        Insert: Insertable<EnrollmentRow>;
+        Update: Partial<EnrollmentRow>;
+      };
+      attendances: {
+        Row: AttendanceRow;
+        Insert: Insertable<AttendanceRow>;
+        Update: Partial<AttendanceRow>;
+      };
     };
     Enums: {
       role_enum: Role;

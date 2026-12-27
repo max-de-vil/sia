@@ -1,3 +1,5 @@
+import { revisionApplies } from "@/utils/scheduleRules";
+import { displaySubjectCode } from "@/services/assignmentService";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowRight, Calendar, GraduationCap, IdCard, TrendingUp } from "lucide-react";
@@ -9,7 +11,6 @@ import { firstName } from "@/utils/name";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 
-
 export default function AlumnoHome() {
   const { user } = useAuth();
   if (!user) return null;
@@ -18,7 +19,17 @@ export default function AlumnoHome() {
   const standing = standingFor(global);
   const today = todayDayKey();
   const todayClasses = stats.flatMap((s) =>
-    s.schedule.filter((sc) => sc.dia === today).map((sc) => ({ s, sc })),
+    s.schedule
+      .filter(
+        (sc) =>
+          sc.dia === today &&
+          revisionApplies(
+            sc.effective_from,
+            sc.effective_to,
+            new Date().toISOString().slice(0, 10),
+          ),
+      )
+      .map((sc) => ({ s, sc })),
   );
 
   return (
@@ -29,13 +40,16 @@ export default function AlumnoHome() {
         </h2>
       </motion.div>
 
-
       {/* KPIs */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard icon={TrendingUp} label="Asistencia global" value={`${global}%`} accent />
         <KpiCard icon={GraduationCap} label="Materias inscritas" value={stats.length.toString()} />
         <KpiCard icon={Calendar} label="Clases de hoy" value={todayClasses.length.toString()} />
-        <KpiCard icon={IdCard} label="Estado académico" value={standing.label.replace("Derecho a ", "")} />
+        <KpiCard
+          icon={IdCard}
+          label="Estado académico"
+          value={standing.label.replace("Derecho a ", "")}
+        />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
@@ -43,7 +57,10 @@ export default function AlumnoHome() {
         <Card className="lg:col-span-2 p-6">
           <div className="mb-4 flex items-center justify-between">
             <h3 className="text-lg font-semibold">Asistencia por materia</h3>
-            <Link to="/alumno/materias" className="text-sm text-muted-foreground hover:text-foreground inline-flex items-center gap-1">
+            <Link
+              to="/alumno/materias"
+              className="text-sm text-muted-foreground hover:text-foreground inline-flex items-center gap-1"
+            >
               Ver todas <ArrowRight className="h-3 w-3" />
             </Link>
           </div>
@@ -55,12 +72,14 @@ export default function AlumnoHome() {
                   <div className="mb-1 flex items-center justify-between text-sm">
                     <div>
                       <span className="font-medium">{subject.nombre}</span>{" "}
-                      <span className="text-muted-foreground">· {subject.clave_materia}</span>
+                      <span className="text-muted-foreground">· {displaySubjectCode(subject)}</span>
                     </div>
                     <span className={`font-semibold ${st.color}`}>{percent}%</span>
                   </div>
                   <Progress value={percent} className="h-2" />
-                  <p className="mt-1 text-xs text-muted-foreground">{asistencias} asistencias de {total} sesiones</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {asistencias} asistencias de {total} sesiones
+                  </p>
                 </li>
               );
             })}
@@ -78,10 +97,15 @@ export default function AlumnoHome() {
               {todayClasses
                 .sort((a, b) => a.sc.hora_inicio.localeCompare(b.sc.hora_inicio))
                 .map(({ s, sc }) => (
-                  <li key={s.subject.clave_materia + sc.hora_inicio} className="rounded-xl border border-border p-3">
+                  <li
+                    key={s.subject.clave_materia + sc.hora_inicio}
+                    className="rounded-xl border border-border p-3"
+                  >
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-semibold">{s.subject.nombre}</span>
-                      <span className="text-xs text-muted-foreground">{sc.hora_inicio}–{sc.hora_fin}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {sc.hora_inicio}–{sc.hora_fin}
+                      </span>
                     </div>
                     <p className="mt-1 text-xs text-muted-foreground">Aula {sc.aula}</p>
                   </li>
@@ -124,11 +148,25 @@ export default function AlumnoHome() {
   );
 }
 
-function KpiCard({ icon: Icon, label, value, accent }: { icon: any; label: string; value: string; accent?: boolean }) {
+function KpiCard({
+  icon: Icon,
+  label,
+  value,
+  accent,
+}: {
+  icon: import("lucide-react").LucideIcon;
+  label: string;
+  value: string;
+  accent?: boolean;
+}) {
   return (
-    <Card className={`p-5 ${accent ? "border-gold/40 bg-gradient-to-br from-gold/5 to-transparent" : ""}`}>
+    <Card
+      className={`p-5 ${accent ? "border-gold/40 bg-gradient-to-br from-gold/5 to-transparent" : ""}`}
+    >
       <div className="flex items-center justify-between">
-        <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</span>
+        <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          {label}
+        </span>
         <Icon className={`h-4 w-4 ${accent ? "text-gold" : "text-muted-foreground"}`} />
       </div>
       <p className="mt-3 text-3xl font-bold tracking-tight">{value}</p>
@@ -137,14 +175,29 @@ function KpiCard({ icon: Icon, label, value, accent }: { icon: any; label: strin
 }
 
 function EmptyState({ text }: { text: string }) {
-  return <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">{text}</p>;
+  return (
+    <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+      {text}
+    </p>
+  );
 }
 
-function RuleCard({ color, label, sub }: { color: "success" | "warning" | "danger"; label: string; sub: string }) {
+function RuleCard({
+  color,
+  label,
+  sub,
+}: {
+  color: "success" | "warning" | "danger";
+  label: string;
+  sub: string;
+}) {
   const map = {
-    success: "border-[color:var(--success)]/40 bg-[color:var(--success)]/10 text-[color:var(--success)]",
-    warning: "border-[color:var(--warning)]/40 bg-[color:var(--warning)]/10 text-[color:var(--warning)]",
-    danger: "border-[color:var(--danger)]/40 bg-[color:var(--danger)]/10 text-[color:var(--danger)]",
+    success:
+      "border-[color:var(--success)]/40 bg-[color:var(--success)]/10 text-[color:var(--success)]",
+    warning:
+      "border-[color:var(--warning)]/40 bg-[color:var(--warning)]/10 text-[color:var(--warning)]",
+    danger:
+      "border-[color:var(--danger)]/40 bg-[color:var(--danger)]/10 text-[color:var(--danger)]",
   };
   return (
     <div className={`rounded-xl border p-4 ${map[color]}`}>

@@ -252,7 +252,7 @@ Todas comparten `AuthVideoBackground` (video institucional) y branding Prepa Tal
 - **Estado servidor:** TanStack React Query 5.
 - **Estado local:** store ligero `src/lib/dataStore.ts` poblado en bootstrap.
 - **Formularios:** React Hook Form + Zod.
-- **Backend:** Supabase (PostgreSQL + Auth + RPC) — expuesto como **Lovable Cloud**.
+- **Backend:** Supabase externo (PostgreSQL + Auth + RPC); no aprovisionar Lovable Cloud.
 - **QR:** `qrcode.react` (generación) + `html5-qrcode` (lectura).
 - **CSV / XLSX:** `papaparse`, `xlsx`.
 - **Charts:** `recharts`.
@@ -333,3 +333,7 @@ Reutilizar `profiles`, `students`, `subjects`, `enrollments`. Mantener separaci�
 ## Licencia
 
 Uso interno — Preparatoria Regional de Tala / Universidad de Guadalajara.
+
+## Asignación de horarios — revisión pendiente
+
+La gestión real de asignaciones/propuestas, aislamiento por impartición y PDF está preparada sin aplicar SQL ni desplegar. Ver [documentación de revisión](docs/asignacion-horarios.md). No ejecutar automáticamente `supabase/0014_schedule_assignments.sql`: requiere comparar el esquema real y autorización del propietario. No usar seed ni habilitar otra base.

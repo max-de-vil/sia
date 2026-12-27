@@ -61,6 +61,12 @@ export interface Admin {
 }
 
 export interface Subject {
+  /** Stable compatibility reference: assignment UUID after migration, legacy code before. */
+  catalog_code?: string;
+  subject_id?: string;
+  assignment_id?: string;
+  period_name?: string;
+  legacy_unverified?: boolean;
   clave_materia: string;
   nombre: string;
   carrera: string;
@@ -71,6 +77,11 @@ export interface Subject {
 }
 
 export interface Schedule {
+  id?: string;
+  assignment_id?: string;
+  revision_id?: string;
+  effective_from?: string | null;
+  effective_to?: string | null;
   materia_clave: string;
   dia: "lunes" | "martes" | "miércoles" | "jueves" | "viernes" | "sábado";
   hora_inicio: string;
@@ -79,11 +90,13 @@ export interface Schedule {
 }
 
 export interface Enrollment {
+  assignment_id?: string;
   alumno_codigo: string;
   materia_clave: string;
 }
 
 export interface AttendanceRecord {
+  assignment_id?: string;
   id: string;
   alumno_codigo: string;
   materia_clave: string;

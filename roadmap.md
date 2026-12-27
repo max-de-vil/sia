@@ -7,3 +7,11 @@
 - [ ] Añadir acceso desde cada materia y retirar únicamente el enlace lateral del alumno.
 - [ ] Reutilizar historial con filtro por clave, nombre seleccionado y estado vacío.
 - [ ] Verificar aislamiento por materia, navegación, pruebas y diagnósticos; sin cambiar datos ni desplegar.
+# Asignación de horarios — revisión antes de commit
+- [x] Preparar migración aditiva/idempotente y pruebas aisladas; NO ejecutar SQL real.
+- [x] Implementar editor, acuerdo, confirmación, consultas y PDF institucional.
+- [x] Adaptar bootstrap, identidad de impartición, asistencia y calendarios sin mezclar grupos.
+- [x] Verificar pruebas, TypeScript, build, lint de archivos afectados y navegador simulado; documentar límites.
+- [ ] Comparar preflight live y verificar sesiones institucionales: espera lectura autorizada y aplicación SQL aprobada.
+- [ ] Lint global preexistente fuera del alcance: espera autorización de limpieza separada.
+- [ ] Esperar autorización antes de cualquier commit/push a main o migración/despliegue.

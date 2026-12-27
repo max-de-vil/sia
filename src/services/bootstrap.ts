@@ -7,6 +7,13 @@
 import { supabase } from "@/lib/supabase";
 import { replaceDb, resetDb } from "@/lib/dataStore";
 import type {
+  AcademicPeriod,
+  Classroom,
+  TeachingAssignment,
+  AssignmentRevision,
+  AssignmentEvent,
+} from "@/types/scheduling";
+import type {
   AttendanceRecord,
   Carrera,
   Enrollment,
@@ -23,7 +30,6 @@ import type {
   DirectoryRow,
   EnrollmentRow,
   GroupRow,
-  
   ScheduleRow,
   StudentContactRow,
   StudentRow,
@@ -70,6 +76,7 @@ export const idMaps = {
   studentIdByCode: new Map<string, string>(),
   teacherIdByCode: new Map<string, string>(),
   subjectIdByCode: new Map<string, string>(),
+  assignmentIdByReference: new Map<string, string>(),
   careerIdByCode: new Map<string, string>(),
   groupIdByName: new Map<string, string>(), // key = `${career_code}|${name}|${semester}`
 };
@@ -79,6 +86,7 @@ function resetIdMaps() {
   idMaps.studentIdByCode.clear();
   idMaps.teacherIdByCode.clear();
   idMaps.subjectIdByCode.clear();
+  idMaps.assignmentIdByReference.clear();
   idMaps.careerIdByCode.clear();
   idMaps.groupIdByName.clear();
 }
@@ -113,6 +121,23 @@ export async function bootstrapFromSupabase(role: Role, currentCode: string) {
     supabase.from("enrollments").select("*"),
     supabase.from("attendances").select("*"),
   ]);
+
+  const schedulingResults = await Promise.all([
+    supabase.from("academic_periods").select("*"),
+    supabase.from("classrooms").select("*"),
+    supabase.from("teaching_assignments").select("*"),
+    supabase.from("assignment_revisions").select("*"),
+    supabase.from("assignment_events").select("*"),
+  ]);
+  const schedulingError = schedulingResults.find((r) => r.error)?.error;
+  const notInstalled = schedulingError && ["42P01", "PGRST205"].includes(schedulingError.code);
+  if (schedulingError && !notInstalled) throw schedulingError;
+  const schedulingReady = !schedulingError;
+  const periods = (schedulingResults[0].data ?? []) as AcademicPeriod[];
+  const classrooms = (schedulingResults[1].data ?? []) as Classroom[];
+  const assignments = (schedulingResults[2].data ?? []) as TeachingAssignment[];
+  const revisions = (schedulingResults[3].data ?? []) as AssignmentRevision[];
+  const assignmentEvents = (schedulingResults[4].data ?? []) as AssignmentEvent[];
 
   const firstErr =
     careersRes.error ||
@@ -261,13 +286,15 @@ export async function bootstrapFromSupabase(role: Role, currentCode: string) {
   });
 
   const subjectCodeById = new Map<string, string>();
-  const subjects: Subject[] = subjectRows.map((s) => {
+  const legacySubjects: Subject[] = subjectRows.map((s) => {
     idMaps.subjectIdByCode.set(s.code.toUpperCase(), s.id);
     subjectCodeById.set(s.id, s.code);
     const carrera = careerById.get(s.career_id);
     const grupo = s.group_id ? groupById.get(s.group_id) : null;
     return {
       clave_materia: s.code,
+      catalog_code: s.code,
+      subject_id: s.id,
       nombre: s.name,
       carrera: carrera?.code ?? "",
       semestre: s.semester,
@@ -277,11 +304,50 @@ export async function bootstrapFromSupabase(role: Role, currentCode: string) {
     };
   });
 
+  const subjects: Subject[] = schedulingReady
+    ? assignments
+        .filter((a) => a.current_revision_id !== null)
+        .flatMap((a) => {
+          const catalog = subjectRows.find((sub) => sub.id === a.subject_id);
+          if (!catalog) return [];
+          const base = legacySubjects.find((sub) => sub.subject_id === catalog.id)!;
+          idMaps.subjectIdByCode.set(a.id.toUpperCase(), catalog.id);
+          idMaps.assignmentIdByReference.set(a.id.toUpperCase(), a.id);
+          return [
+            {
+              ...base,
+              clave_materia: a.id,
+              assignment_id: a.id,
+              grupo: (a.group_id && groupById.get(a.group_id)?.name) || "",
+              profesor_codigo: (a.teacher_id && teacherCodeById.get(a.teacher_id)) || "",
+              aula: "",
+              period_name: periods.find((p) => p.id === a.academic_period_id)?.name,
+              legacy_unverified: a.verification === "legacy_unverified",
+            },
+          ];
+        })
+    : legacySubjects;
+  // Map every visible assignment, including proposals, for authenticated mutations.
+  for (const a of assignments) {
+    idMaps.subjectIdByCode.set(a.id.toUpperCase(), a.subject_id);
+    idMaps.assignmentIdByReference.set(a.id.toUpperCase(), a.id);
+  }
+  const officialRevisionIds = new Set(
+    revisions.filter((r) => r.status === "confirmed").map((r) => r.id),
+  );
   const schedules: Schedule[] = scheduleRows
     .map((sc) => {
-      const code = subjectCodeById.get(sc.subject_id);
+      if (schedulingReady && sc.assignment_id && !officialRevisionIds.has(sc.revision_id || ""))
+        return null;
+      const code = sc.assignment_id || subjectCodeById.get(sc.subject_id);
+      const revision = revisions.find((r) => r.id === sc.revision_id);
       if (!code) return null;
       return {
+        id: sc.id,
+        assignment_id: sc.assignment_id || undefined,
+        revision_id: sc.revision_id || undefined,
+        effective_from: revision?.effective_from,
+        effective_to: revision?.effective_to,
         materia_clave: code,
         dia: DAY_DB_TO_UI[sc.day_of_week] ?? "lunes",
         hora_inicio: sc.start_time.slice(0, 5),
@@ -294,30 +360,44 @@ export async function bootstrapFromSupabase(role: Role, currentCode: string) {
   const enrollments: Enrollment[] = enrollmentRows
     .map((e) => {
       const a = studentCodeById.get(e.student_id);
-      const m = subjectCodeById.get(e.subject_id);
+      const m = e.assignment_id || subjectCodeById.get(e.subject_id);
       if (!a || !m) return null;
-      return { alumno_codigo: a, materia_clave: m } as Enrollment;
+      return {
+        alumno_codigo: a,
+        materia_clave: m,
+        assignment_id: e.assignment_id || undefined,
+      } as Enrollment;
     })
     .filter((x): x is Enrollment => !!x);
 
   const attendance: AttendanceRecord[] = attendanceRows
     .map((a) => {
       const alumno = studentCodeById.get(a.student_id);
-      const materia = subjectCodeById.get(a.subject_id);
+      const materia = a.assignment_id || subjectCodeById.get(a.subject_id);
       if (!alumno || !materia) return null;
       return {
         id: a.id,
+        assignment_id: a.assignment_id || undefined,
         alumno_codigo: alumno,
         materia_clave: materia,
         fecha: a.attendance_date,
         estado: STATUS_DB_TO_UI[a.status] ?? "asistencia",
-        registrado_por:
-          (a.registered_by && teacherCodeById.get(a.registered_by)) || "",
+        registrado_por: (a.registered_by && teacherCodeById.get(a.registered_by)) || "",
       } as AttendanceRecord;
     })
     .filter((x): x is AttendanceRecord => !!x);
 
   replaceDb({
+    schedulingReady,
+    periods,
+    classrooms,
+    assignments,
+    revisions,
+    assignmentEvents,
+    catalog: subjectRows,
+    rawGroups: groupRows,
+    rawTeachers: teacherRows,
+    assignmentBlocks: scheduleRows,
     carreras,
     grupos,
     students,

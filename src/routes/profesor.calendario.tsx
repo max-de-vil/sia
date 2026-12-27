@@ -1,3 +1,8 @@
+import { AssignmentList } from "@/components/scheduling/AssignmentList";
+import { useScheduleSync } from "@/hooks/useScheduleSync";
+import { useDbVersion } from "@/lib/dataStore";
+import { idMaps } from "@/services/bootstrap";
+import { revisionApplies } from "@/utils/scheduleRules";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { listMySubjects } from "@/services/teacherService";
@@ -7,6 +12,8 @@ import { Card } from "@/components/ui/card";
 
 export default function TeacherCalendar() {
   const { user } = useAuth();
+  useDbVersion();
+  useScheduleSync();
   if (!user) return null;
   const subjects = listMySubjects(user.code);
   const schedules = db().schedules;
@@ -21,12 +28,35 @@ export default function TeacherCalendar() {
           <p>Consulta la distribución semanal de tus clases.</p>
         </div>
       </div>
+      {db().schedulingReady && (
+        <AssignmentList
+          teacher
+          items={db().assignments.filter(
+            (a) =>
+              a.teacher_id === idMaps.teacherIdByCode.get(user.code.toUpperCase()) &&
+              db().revisions.some(
+                (r) =>
+                  r.assignment_id === a.id &&
+                  ["pending_teacher", "agreed", "changes_requested"].includes(r.status),
+              ),
+          )}
+        />
+      )}
       <div className="grid gap-3 lg:grid-cols-6 md:grid-cols-3 sm:grid-cols-2">
         {days.map((d) => {
           const list = subjects
             .flatMap((s) =>
               schedules
-                .filter((sc) => sc.materia_clave === s.clave_materia && sc.dia === d.key)
+                .filter(
+                  (sc) =>
+                    sc.materia_clave === s.clave_materia &&
+                    sc.dia === d.key &&
+                    revisionApplies(
+                      sc.effective_from,
+                      sc.effective_to,
+                      d.date.toISOString().slice(0, 10),
+                    ),
+                )
                 .map((sc) => ({ s, sc })),
             )
             .sort((a, b) => a.sc.hora_inicio.localeCompare(b.sc.hora_inicio));

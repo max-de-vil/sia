@@ -53,6 +53,7 @@
     "input-otp": "^1.4.2",
     "lucide-react": "^0.575.0",
     "papaparse": "^5.5.3",
+    "pdf-lib": "^1.17.1",
     "qrcode.react": "^4.2.0",
     "react": "^19.2.0",
     "react-barcode": "^1.6.1",
@@ -71,6 +72,7 @@
     "zod": "^3.24.2"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@eslint/js": "^9.32.0",
     "@lovable.dev/vite-plugin-dev-server-bridge": "^1.0.2",
     "@lovable.dev/vite-plugin-hmr-gate": "^1.8.3",

@@ -69,11 +69,13 @@ export async function enrollStudent(alumno_codigo: string, materia_clave: string
   const studentId = idMaps.studentIdByCode.get(alumno_codigo.toUpperCase());
   const subjectId = idMaps.subjectIdByCode.get(materia_clave.toUpperCase());
   if (!studentId || !subjectId) throw new Error("Alumno o materia no encontrados");
+  if (db().schedulingReady)
+    throw new Error("Las inscripciones se gestionan desde la asignación confirmada.");
   const { error } = await supabase
     .from("enrollments")
     .insert([{ student_id: studentId, subject_id: subjectId }]);
   // 23505 = duplicado, lo ignoramos silenciosamente
-  if (error && (error as any).code !== "23505") throw error;
+  if (error && error.code !== "23505") throw error;
   patchDb((d) => {
     if (
       !d.enrollments.find(

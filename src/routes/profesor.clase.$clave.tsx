@@ -1,3 +1,4 @@
+import { resolveSubjectReference, displaySubjectCode } from "@/services/assignmentService";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { AlertTriangle, ArrowLeft, Check, Minus, X } from "lucide-react";
@@ -7,27 +8,46 @@ import { db, useDbVersion } from "@/lib/dataStore";
 import { recordAttendance, studentsInSubject } from "@/services/teacherService";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { InteractiveAttendance } from "@/components/attendance/InteractiveAttendance";
 import type { AttendanceStatus } from "@/types";
 
 export default function ClasePage() {
-  const { clave = "" } = useParams<{ clave: string }>();
+  const { clave: requestedClave = "" } = useParams<{ clave: string }>();
   const { user, bootstrapping } = useAuth();
   const now = new Date();
-  const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
+  const today = [
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, "0"),
+    String(now.getDate()).padStart(2, "0"),
+  ].join("-");
   useDbVersion();
+  const subject = resolveSubjectReference(requestedClave);
+  const clave = subject?.clave_materia || requestedClave;
   const attendanceStartedKey = "sia:attendance-started:" + clave + ":" + today;
   const [started, setStarted] = useState(() => {
-    try { return sessionStorage.getItem(attendanceStartedKey) === "true"; }
-    catch { return false; }
+    try {
+      return sessionStorage.getItem(attendanceStartedKey) === "true";
+    } catch {
+      return false;
+    }
   });
   const [busy, setBusy] = useState(false);
   const [showAlreadyPassed, setShowAlreadyPassed] = useState(false);
   const [editRequested, setEditRequested] = useState(false);
-  const subject = db().subjects.find((item) => item.clave_materia === clave);
   const students = studentsInSubject(clave);
-  const passedToday = db().attendance.some((record) => record.materia_clave === clave && record.fecha === today);
+  const passedToday = db().attendance.some(
+    (record) => record.materia_clave === clave && record.fecha === today,
+  );
 
   // A stored "started" flag must never reopen the live roll call after any
   // attendance for this subject/date has been persisted. This also cleans up
@@ -36,14 +56,18 @@ export default function ClasePage() {
     try {
       if (passedToday) {
         sessionStorage.removeItem(attendanceStartedKey);
-        sessionStorage.removeItem("sia:attendance:" + (user?.code ?? "") + ":" + clave + ":" + today + ":index");
+        sessionStorage.removeItem(
+          "sia:attendance:" + (user?.code ?? "") + ":" + clave + ":" + today + ":index",
+        );
         setStarted(false);
       } else if (started) {
         sessionStorage.setItem(attendanceStartedKey, "true");
       } else {
         sessionStorage.removeItem(attendanceStartedKey);
       }
-    } catch { /* storage unavailable */ }
+    } catch {
+      /* storage unavailable */
+    }
   }, [passedToday, started, attendanceStartedKey, user?.code, clave, today]);
 
   function beginAttendance() {
@@ -55,16 +79,36 @@ export default function ClasePage() {
   }
 
   if (bootstrapping) return <p role="status">Cargando alumnos y asistencia…</p>;
-  if (!subject) return <p role="alert">Materia no encontrada.</p>;
+  if (!subject)
+    return (
+      <div>
+        <p role="alert">
+          Materia no encontrada o clave ambigua. Selecciona la impartición desde Mis materias.
+        </p>
+        <Link to="/profesor/clases">Volver a Mis materias</Link>
+      </div>
+    );
 
   return (
     <div className="teacher-class-page">
-      <Link to="/profesor/clases" className="teacher-back-link"><ArrowLeft /> Volver a materias</Link>
+      <Link to="/profesor/clases" className="teacher-back-link">
+        <ArrowLeft /> Volver a materias
+      </Link>
       <header className="teacher-class-heading">
         <div>
-          <p className="teacher-eyebrow">{subject.clave_materia} · {subject.semestre}° semestre · Grupo {subject.grupo}</p>
+          <p className="teacher-eyebrow">
+            {displaySubjectCode(subject)} · {subject.semestre}° semestre · Grupo {subject.grupo}
+          </p>
           <h2>{subject.nombre}</h2>
-          <p>Aula {subject.aula || "Sin asignar"} · {students.length} alumnos inscritos</p>
+          <p>
+            Aulas{" "}
+            {db()
+              .schedules.filter((s) => s.materia_clave === clave)
+              .map((s) => s.aula)
+              .filter((a, i, all) => a && all.indexOf(a) === i)
+              .join(", ") || "Sin verificar"}{" "}
+            · {students.length} alumnos inscritos
+          </p>
         </div>
         {(!started || passedToday) && (
           <Button className="teacher-primary-action" onClick={beginAttendance}>
@@ -81,7 +125,10 @@ export default function ClasePage() {
           teacherCode={user.code}
           date={today}
           onBusyChange={setBusy}
-          onFinished={() => { setStarted(false); toast.success("Pase de lista finalizado"); }}
+          onFinished={() => {
+            setStarted(false);
+            toast.success("Pase de lista finalizado");
+          }}
         />
       )}
       <HistoryTable
@@ -105,7 +152,12 @@ export default function ClasePage() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={() => { setShowAlreadyPassed(false); setEditRequested(true); }}>
+            <AlertDialogAction
+              onClick={() => {
+                setShowAlreadyPassed(false);
+                setEditRequested(true);
+              }}
+            >
               Editar asistencia
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -137,17 +189,31 @@ function HistoryTable({
 }) {
   useDbVersion();
   const draftKey = "sia:attendance-edit:" + teacherCode + ":" + clave;
-  const [editing, setEditing] = useState(() => { try { return Object.keys(JSON.parse(sessionStorage.getItem(draftKey) || "{}")).length > 0; } catch { return false; } });
+  const [editing, setEditing] = useState(() => {
+    try {
+      return Object.keys(JSON.parse(sessionStorage.getItem(draftKey) || "{}")).length > 0;
+    } catch {
+      return false;
+    }
+  });
   const [draft, setDraft] = useState<Record<string, AttendanceStatus>>(() => {
-    try { return JSON.parse(sessionStorage.getItem(draftKey) || "{}") as Record<string, AttendanceStatus>; }
-    catch { return {}; }
+    try {
+      return JSON.parse(sessionStorage.getItem(draftKey) || "{}") as Record<
+        string,
+        AttendanceStatus
+      >;
+    } catch {
+      return {};
+    }
   });
   const [saving, setSaving] = useState(false);
   useEffect(() => {
     try {
       if (Object.keys(draft).length) sessionStorage.setItem(draftKey, JSON.stringify(draft));
       else sessionStorage.removeItem(draftKey);
-    } catch { /* storage unavailable */ }
+    } catch {
+      /* storage unavailable */
+    }
   }, [draft, draftKey]);
   useEffect(() => {
     if (editRequested) {
@@ -167,11 +233,8 @@ function HistoryTable({
   function cycle(code: string, date: string) {
     const key = `${code}|${date}`;
     const current = statusFor(code, date);
-    const next: AttendanceStatus = current === "asistencia"
-      ? "falta"
-      : current === "falta"
-        ? "justificada"
-        : "asistencia";
+    const next: AttendanceStatus =
+      current === "asistencia" ? "falta" : current === "falta" ? "justificada" : "asistencia";
     setDraft((previous) => ({ ...previous, [key]: next }));
   }
   async function saveChanges() {
@@ -190,11 +253,17 @@ function HistoryTable({
         });
       }
       setDraft({});
-      try { sessionStorage.removeItem(draftKey); } catch { /* storage unavailable */ }
+      try {
+        sessionStorage.removeItem(draftKey);
+      } catch {
+        /* storage unavailable */
+      }
       setEditing(false);
       toast.success("Cambios de asistencia guardados.");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "No se pudieron guardar todos los cambios.");
+      toast.error(
+        error instanceof Error ? error.message : "No se pudieron guardar todos los cambios.",
+      );
     } finally {
       setSaving(false);
     }
@@ -210,17 +279,42 @@ function HistoryTable({
       <div className="teacher-history-heading">
         <div>
           <h3>Historial de asistencia</h3>
-          <p>{dates.length} sesiones registradas · {students.length} alumnos</p>
+          <p>
+            {dates.length} sesiones registradas · {students.length} alumnos
+          </p>
         </div>
         {editing ? (
           <div className="teacher-history-actions">
-            <Button variant="outline" className="teacher-cancel-button" disabled={saving} onClick={() => { setDraft({}); try { sessionStorage.removeItem(draftKey); } catch { /* storage unavailable */ } setEditing(false); }}>Cancelar</Button>
-            <Button className="teacher-primary-action teacher-save-button" disabled={saving || Object.keys(draft).length === 0} onClick={() => void saveChanges()}>
+            <Button
+              variant="outline"
+              className="teacher-cancel-button"
+              disabled={saving}
+              onClick={() => {
+                setDraft({});
+                try {
+                  sessionStorage.removeItem(draftKey);
+                } catch {
+                  /* storage unavailable */
+                }
+                setEditing(false);
+              }}
+            >
+              Cancelar
+            </Button>
+            <Button
+              className="teacher-primary-action teacher-save-button"
+              disabled={saving || Object.keys(draft).length === 0}
+              onClick={() => void saveChanges()}
+            >
               {saving ? "Guardando…" : "Guardar cambios"}
             </Button>
           </div>
         ) : (
-          <Button variant="outline" disabled={disabled || dates.length === 0} onClick={() => setEditing(true)}>
+          <Button
+            variant="outline"
+            disabled={disabled || dates.length === 0}
+            onClick={() => setEditing(true)}
+          >
             Editar asistencias
           </Button>
         )}
@@ -229,14 +323,21 @@ function HistoryTable({
         <p className="teacher-history-empty">Aún no hay sesiones registradas para esta materia.</p>
       ) : (
         <>
-          {editing && <p className="teacher-edit-hint">Selecciona una celda para cambiar su estado: Asistencia → Falta → Justificada. Los cambios se aplican al pulsar «Guardar cambios».</p>}
+          {editing && (
+            <p className="teacher-edit-hint">
+              Selecciona una celda para cambiar su estado: Asistencia → Falta → Justificada. Los
+              cambios se aplican al pulsar «Guardar cambios».
+            </p>
+          )}
           <div className="teacher-history-scroll">
             <table className="teacher-history-table">
               <thead>
                 <tr>
                   <th className="teacher-number-sticky">#</th>
                   <th className="teacher-student-sticky">Alumno</th>
-                  {dates.map((date) => <th key={date}>{fmt(date)}</th>)}
+                  {dates.map((date) => (
+                    <th key={date}>{fmt(date)}</th>
+                  ))}
                   <th>Total</th>
                   <th>%</th>
                 </tr>
@@ -247,12 +348,14 @@ function HistoryTable({
                     const status = statusFor(student.codigo, date);
                     return status === "asistencia" || status === "justificada";
                   }).length;
-                  const percent = dates.length ? Math.round(attended / dates.length * 100) : 0;
+                  const percent = dates.length ? Math.round((attended / dates.length) * 100) : 0;
                   return (
                     <tr key={student.codigo}>
                       <td className="teacher-number-sticky">{students.indexOf(student) + 1}</td>
                       <td className="teacher-student-sticky">
-                        <strong>{student.nombre} {student.apellido_paterno}</strong>
+                        <strong>
+                          {student.nombre} {student.apellido_paterno}
+                        </strong>
                         <small>{student.codigo}</small>
                       </td>
                       {dates.map((date) => {
@@ -260,14 +363,24 @@ function HistoryTable({
                         return (
                           <td key={date}>
                             {editing ? (
-                              <button type="button" className="teacher-history-cell-button" disabled={saving} onClick={() => cycle(student.codigo, date)} aria-label={`Cambiar asistencia de ${student.nombre} el ${date}`}>
+                              <button
+                                type="button"
+                                className="teacher-history-cell-button"
+                                disabled={saving}
+                                onClick={() => cycle(student.codigo, date)}
+                                aria-label={`Cambiar asistencia de ${student.nombre} el ${date}`}
+                              >
                                 <AttendanceCell status={status} />
                               </button>
-                            ) : <AttendanceCell status={status} />}
+                            ) : (
+                              <AttendanceCell status={status} />
+                            )}
                           </td>
                         );
                       })}
-                      <td className="teacher-total-cell">{attended}/{dates.length}</td>
+                      <td className="teacher-total-cell">
+                        {attended}/{dates.length}
+                      </td>
                       <td className="teacher-percent-cell">{percent}%</td>
                     </tr>
                   );
@@ -275,7 +388,19 @@ function HistoryTable({
               </tbody>
             </table>
           </div>
-          {editing && <div className="teacher-status-legend"><span><Check /> Asistencia</span><span><X /> Falta</span><span><AlertTriangle /> Justificada</span></div>}
+          {editing && (
+            <div className="teacher-status-legend">
+              <span>
+                <Check /> Asistencia
+              </span>
+              <span>
+                <X /> Falta
+              </span>
+              <span>
+                <AlertTriangle /> Justificada
+              </span>
+            </div>
+          )}
         </>
       )}
     </Card>
@@ -283,8 +408,10 @@ function HistoryTable({
 }
 
 function AttendanceCell({ status }: { status?: AttendanceStatus }) {
-  if (status === "asistencia") return <Check className="teacher-status-present" aria-label="Asistencia" />;
+  if (status === "asistencia")
+    return <Check className="teacher-status-present" aria-label="Asistencia" />;
   if (status === "falta") return <X className="teacher-status-absent" aria-label="Falta" />;
-  if (status === "justificada") return <AlertTriangle className="teacher-status-justified" aria-label="Justificada" />;
+  if (status === "justificada")
+    return <AlertTriangle className="teacher-status-justified" aria-label="Justificada" />;
   return <Minus className="teacher-status-empty" aria-label="Sin registro" />;
 }

@@ -23,10 +23,7 @@ export function studentsInSubject(materia_clave: string) {
   return data.students.filter((s) => codes.includes(s.codigo));
 }
 
-export function attendanceForSubject(
-  materia_clave: string,
-  fecha?: string,
-): AttendanceRecord[] {
+export function attendanceForSubject(materia_clave: string, fecha?: string): AttendanceRecord[] {
   const data = db();
   return data.attendance.filter(
     (a) => a.materia_clave === materia_clave && (!fecha || a.fecha === fecha),
@@ -52,23 +49,32 @@ export async function recordAttendance(params: {
   mode?: "new" | "edit";
 }): Promise<{ created: boolean; record: AttendanceRecord }> {
   const today = new Date();
-  const todayKey = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, "0"), String(today.getDate()).padStart(2, "0")].join("-");
+  const todayKey = [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, "0"),
+    String(today.getDate()).padStart(2, "0"),
+  ].join("-");
   if (params.mode !== "edit" && params.fecha !== todayKey) {
     throw new Error("El pase de lista solo se puede registrar para la fecha de hoy.");
   }
 
   const studentId = idMaps.studentIdByCode.get(params.alumno_codigo.toUpperCase());
   const subjectId = idMaps.subjectIdByCode.get(params.materia_clave.toUpperCase());
+  const assignmentId = idMaps.assignmentIdByReference.get(params.materia_clave.toUpperCase());
+  if (db().schedulingReady && !assignmentId)
+    throw new Error("Selecciona una impartición concreta.");
   const teacherId = idMaps.teacherIdByCode.get(params.registrado_por.toUpperCase()) ?? null;
   if (!studentId || !subjectId) throw new Error("Alumno o materia no encontrados");
 
-  const { data: existing, error: existingErr } = await supabase
+  let existingQuery = supabase
     .from("attendances")
     .select("id")
     .eq("student_id", studentId)
-    .eq("subject_id", subjectId)
-    .eq("attendance_date", params.fecha)
-    .maybeSingle();
+    .eq("attendance_date", params.fecha);
+  existingQuery = assignmentId
+    ? existingQuery.eq("assignment_id", assignmentId)
+    : existingQuery.eq("subject_id", subjectId);
+  const { data: existing, error: existingErr } = await existingQuery.maybeSingle();
   if (existingErr) throw existingErr;
 
   const dbStatus = STATUS_UI_TO_DB[params.estado];
@@ -76,7 +82,9 @@ export async function recordAttendance(params: {
   let created: boolean;
 
   if (existing && params.mode !== "edit") {
-    throw new Error("La asistencia de hoy ya fue registrada. Si necesitas corregirla, utiliza Editar asistencias en el historial.");
+    throw new Error(
+      "La asistencia de hoy ya fue registrada. Si necesitas corregirla, utiliza Editar asistencias en el historial.",
+    );
   }
   if (params.mode === "edit" && !existing) {
     throw new Error("No existe un registro de asistencia para editar en esa fecha.");
@@ -89,7 +97,7 @@ export async function recordAttendance(params: {
     const { data: updated, error } = await supabase
       .from("attendances")
       .update({
-        status: dbStatus as any,
+        status: dbStatus,
         registered_by: teacherId,
         check_in_time: new Date().toISOString(),
       })
@@ -102,15 +110,15 @@ export async function recordAttendance(params: {
     recordId = existing.id;
     created = false;
   } else {
-
     const { data, error } = await supabase
       .from("attendances")
       .insert([
         {
           student_id: studentId,
           subject_id: subjectId,
+          ...(assignmentId ? { assignment_id: assignmentId } : {}),
           attendance_date: params.fecha,
-          status: dbStatus as any,
+          status: dbStatus,
           registered_by: teacherId,
           check_in_time: new Date().toISOString(),
         },
@@ -122,7 +130,7 @@ export async function recordAttendance(params: {
     created = true;
   }
 
-  const newRec: AttendanceRecord = { id: recordId, ...params };
+  const newRec: AttendanceRecord = { id: recordId, ...params, assignment_id: assignmentId };
   patchDb((d) => {
     const idx = d.attendance.findIndex(
       (a) =>

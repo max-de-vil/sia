@@ -1,5 +1,14 @@
-import { Outlet , useLocation} from "react-router-dom";
-import { BarChart3, Building2, FileSpreadsheet, GraduationCap, LayoutDashboard, ListChecks, Upload, Users } from "lucide-react";
+import { Outlet, useLocation } from "react-router-dom";
+import {
+  BarChart3,
+  Building2,
+  FileSpreadsheet,
+  GraduationCap,
+  LayoutDashboard,
+  ListChecks,
+  Upload,
+  Users,
+} from "lucide-react";
 import { AppShell, type NavItem } from "@/components/layout/AppShell";
 
 const items: NavItem[] = [
@@ -8,7 +17,7 @@ const items: NavItem[] = [
   { to: "/admin/carreras", label: "Carreras", icon: Building2 },
   { to: "/admin/grupos", label: "Grupos", icon: GraduationCap },
   { to: "/admin/materias", label: "Materias", icon: ListChecks },
-  { to: "/admin/horarios", label: "Horarios", icon: FileSpreadsheet },
+  { to: "/admin/horarios", label: "Asignación de horarios", icon: FileSpreadsheet },
   { to: "/admin/importar", label: "Importar CSV", icon: Upload },
   { to: "/admin/estadisticas", label: "Estadísticas", icon: BarChart3 },
 ];
@@ -21,7 +30,7 @@ export default function AdminLayout() {
     "/admin/carreras": "Carreras",
     "/admin/grupos": "Grupos",
     "/admin/materias": "Materias",
-    "/admin/horarios": "Horarios",
+    "/admin/horarios": "Asignación de horarios",
     "/admin/importar": "Importación CSV",
     "/admin/estadisticas": "Estadísticas institucionales",
   };

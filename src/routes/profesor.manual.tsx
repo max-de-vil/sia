@@ -34,9 +34,7 @@ export default function ManualEdit() {
   const filtered = studs.filter(
     (s) =>
       !filter ||
-      `${s.codigo} ${s.nombre} ${s.apellido_paterno}`
-        .toLowerCase()
-        .includes(filter.toLowerCase()),
+      `${s.codigo} ${s.nombre} ${s.apellido_paterno}`.toLowerCase().includes(filter.toLowerCase()),
   );
 
   // Collect dates from existing attendance for the subject + always include the
@@ -89,8 +87,8 @@ export default function ManualEdit() {
       });
       playConfirm();
       bump((n) => n + 1);
-    } catch (err: any) {
-      toast.error(err?.message || "Error al guardar");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Error al guardar");
     }
   }
 
@@ -106,7 +104,7 @@ export default function ManualEdit() {
             <SelectContent>
               {subjects.map((s) => (
                 <SelectItem key={s.clave_materia} value={s.clave_materia}>
-                  {s.nombre}
+                  {s.nombre} · Grupo {s.grupo} · {s.period_name || "Legado"}
                 </SelectItem>
               ))}
             </SelectContent>

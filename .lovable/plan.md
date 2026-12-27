@@ -100,3 +100,7 @@ Detalle UUID; clave legado solo única autorizada o selección, nunca primera. H
 Tests unitarios e integración SQL por rol/RLS/grants/concurrencia. Dos grupos/profesores de una materia aislados en calendarios/matrícula/asistencia/historial. Consultas directas no revelan propuestas a alumnos/profesores ajenos. Aceptar no publica; confirmar refresca otras sesiones; fallo/reintento sin publicación ni duplicados.
 
 Probar cruces/contigüidad/vigencias/revisiones/cancelación y grupo sin mover historial. Conciliar IDs/conteos/status y regresión QR/lista/edición/CSV con BD real. PDF descargado legible/completo, impresión/móvil. TypeScript oj/tsgo, lint/build/diff al implementar. Migración y despliegue requieren autorización y resolver el bloqueo.
+
+## Actualización tras implementación autorizada
+
+Código y migración 0014 preparados en main sin commit/push ni aplicación. El propietario identificó Supabase ovausgmfnoalkwwhrevt; no se consultó live. Periodos/aulas permanecen pendientes. Se eligió polling visible de 30 s sin cambios Realtime y no crear group_memberships sin historia verificable. Pruebas, archivos y limitaciones en docs/asignacion-horarios.md. Revisión/commit y aplicación SQL requieren autorizaciones separadas; no desplegar aún.

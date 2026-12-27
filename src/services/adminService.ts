@@ -2,7 +2,7 @@
 
 import { db, patchDb } from "@/lib/dataStore";
 import { supabase } from "@/lib/supabase";
-import { DAY_UI_TO_DB, idMaps } from "@/services/bootstrap";
+import { DAY_UI_TO_DB, idMaps, bootstrapFromSupabase } from "@/services/bootstrap";
 import type { Carrera, Grupo, Schedule, Student, Subject, Teacher } from "@/types";
 
 function shiftToDb(s: "matutino" | "vespertino") {
@@ -13,7 +13,21 @@ export const adminService = {
   // ===== Listings (sync, desde el store) =====
   listStudents: () => db().students,
   listTeachers: () => db().teachers,
-  listSubjects: () => db().subjects,
+  listSubjects: () =>
+    db().schedulingReady
+      ? db().catalog.map((s) => ({
+          clave_materia: s.code,
+          nombre: s.name,
+          carrera:
+            db().carreras.find(
+              (c) => idMaps.careerIdByCode.get(c.clave.toUpperCase()) === s.career_id,
+            )?.clave || "",
+          semestre: s.semester,
+          grupo: "",
+          profesor_codigo: "",
+          aula: "",
+        }))
+      : db().subjects,
   listSchedules: () => db().schedules,
   listGrupos: () => db().grupos,
   listCarreras: () => db().carreras,
@@ -59,7 +73,7 @@ export const adminService = {
           name: g.grupo,
           career_id: careerId,
           semester: g.semestre,
-          shift: shiftToDb(g.turno) as any,
+          shift: shiftToDb(g.turno),
         },
       ])
       .select()
@@ -71,6 +85,23 @@ export const adminService = {
   },
 
   async addSubject(s: Subject) {
+    if (db().schedulingReady) {
+      if (s.grupo || s.profesor_codigo || s.aula)
+        throw new Error(
+          "Importa solo el catálogo; grupo, profesor y aula se acuerdan en Asignación de horarios.",
+        );
+      const career = idMaps.careerIdByCode.get(s.carrera.toUpperCase());
+      if (!career) throw new Error("Carrera no encontrada");
+      const { error } = await supabase.rpc("save_catalog_subject", {
+        p_code: s.clave_materia,
+        p_name: s.nombre,
+        p_career: career,
+        p_semester: s.semestre,
+      });
+      if (error) throw error;
+      await bootstrapFromSupabase("admin", "");
+      return;
+    }
     const { data: subjectId, error } = await supabase.rpc("upsert_subject", {
       p_code: s.clave_materia,
       p_name: s.nombre,
@@ -90,20 +121,20 @@ export const adminService = {
   },
 
   async addSchedule(h: Schedule) {
+    if (db().schedulingReady)
+      throw new Error("Los horarios requieren una propuesta acordada; usa Asignación de horarios.");
     const subjectId = idMaps.subjectIdByCode.get(h.materia_clave.toUpperCase());
     if (!subjectId) throw new Error(`Materia no encontrada: ${h.materia_clave}`);
     const dbDay = DAY_UI_TO_DB[h.dia];
-    const { error } = await supabase
-      .from("schedules")
-      .insert([
-        {
-          subject_id: subjectId,
-          day_of_week: dbDay as any,
-          start_time: h.hora_inicio,
-          end_time: h.hora_fin,
-          classroom: h.aula || null,
-        },
-      ]);
+    const { error } = await supabase.from("schedules").insert([
+      {
+        subject_id: subjectId,
+        day_of_week: dbDay,
+        start_time: h.hora_inicio,
+        end_time: h.hora_fin,
+        classroom: h.aula || null,
+      },
+    ]);
     if (error) throw error;
     patchDb((d) => d.schedules.push(h));
   },
@@ -122,7 +153,7 @@ export const adminService = {
       p_career_code: s.carrera,
       p_group_name: s.grupo,
       p_semester: s.grado,
-      p_shift: shiftToDb(s.turno) as any,
+      p_shift: shiftToDb(s.turno),
       p_status: s.estatus,
       p_tutor_nombre: s.tutor_nombre ?? null,
       p_tutor_parentesco: s.tutor_parentesco ?? null,
@@ -138,7 +169,12 @@ export const adminService = {
     });
   },
 
-  async updateStudentTutor(codigo: string, tutor_nombre: string | null, tutor_parentesco: string | null, tutor_telefono: string | null) {
+  async updateStudentTutor(
+    codigo: string,
+    tutor_nombre: string | null,
+    tutor_parentesco: string | null,
+    tutor_telefono: string | null,
+  ) {
     const { error } = await supabase.rpc("update_student_tutor", {
       p_code: codigo,
       p_tutor_nombre: tutor_nombre ?? "",
