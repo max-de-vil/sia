@@ -1870,3 +1870,17 @@
 @media (prefers-reduced-motion: reduce) {
   .sia-profesor-shell .teacher-dashboard * { scroll-behavior: auto !important; }
 }
+
+
+/* Bottom navigation: solid, opaque and fixed above the device safe area. */
+@media (max-width: 767px) {
+  .sia-mobile-tabs > .sia-bottom-nav {
+    background: #101d3d !important;
+    background-image: none !important;
+    opacity: 1 !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border-top: 1px solid rgba(145, 174, 255, .28) !important;
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, .42) !important;
+  }
+}
