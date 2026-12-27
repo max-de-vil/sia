@@ -1959,3 +1959,71 @@
   .sia-bottom-nav-icon { width: 2.5rem !important; height: 1.65rem !important; }
   .sia-mobile-tabs > main { padding-bottom: calc(5rem + env(safe-area-inset-bottom)) !important; }
 }
+
+
+/* Final mobile navigation geometry: compact, evenly distributed and centered for every role. */
+@media (max-width: 767px) {
+  .sia-mobile-tabs > nav.sia-bottom-nav {
+    box-sizing: border-box !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    height: calc(4rem + env(safe-area-inset-bottom)) !important;
+    min-height: calc(4rem + env(safe-area-inset-bottom)) !important;
+    padding: 0 0 env(safe-area-inset-bottom) !important;
+    background: #0c1630 !important;
+    background-color: #0c1630 !important;
+    background-image: none !important;
+    opacity: 1 !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .sia-mobile-tabs > nav.sia-bottom-nav > ul {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-evenly !important;
+    width: 100% !important;
+    height: 4rem !important;
+    margin: 0 !important;
+    padding: 0 .35rem !important;
+    gap: 0 !important;
+  }
+  .sia-mobile-tabs > nav.sia-bottom-nav > ul > li {
+    display: flex !important;
+    flex: 1 1 0 !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-width: 0 !important;
+    height: 100% !important;
+  }
+  .sia-mobile-tabs > nav.sia-bottom-nav .sia-bottom-nav-item {
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    height: 3.55rem !important;
+    min-height: 3.55rem !important;
+    gap: .12rem !important;
+    padding: .12rem .05rem !important;
+    margin: 0 !important;
+    text-align: center !important;
+    line-height: 1.1 !important;
+  }
+  .sia-mobile-tabs > nav.sia-bottom-nav .sia-bottom-nav-icon {
+    display: grid !important;
+    flex: 0 0 1.65rem !important;
+    width: 2.45rem !important;
+    height: 1.65rem !important;
+    place-items: center !important;
+    margin: 0 auto !important;
+  }
+  .sia-mobile-tabs > nav.sia-bottom-nav .sia-bottom-nav-icon svg {
+    width: 1.3rem !important;
+    height: 1.3rem !important;
+  }
+  .sia-mobile-tabs > main {
+    padding-bottom: calc(4.75rem + env(safe-area-inset-bottom)) !important;
+  }
+}
