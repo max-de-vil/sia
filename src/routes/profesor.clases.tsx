@@ -5,7 +5,7 @@ import { useDbVersion, db } from "@/lib/dataStore";
 import { listMySubjects, studentsInSubject } from "@/services/teacherService";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, AlertTriangle, Clock3, MapPin, Users } from "lucide-react";
+import { AlertTriangle, Clock3, Eye, MapPin, Users } from "lucide-react";
 
 const dayOrder = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
 const dayShort: Record<string, string> = {
@@ -115,7 +115,7 @@ export default function Clases() {
                   className="teacher-subject-view"
                 >
                   <Button className="teacher-primary-action">
-                    Ver <ArrowRight />
+                    <Eye /> Ver
                   </Button>
                 </Link>
               </Card>
