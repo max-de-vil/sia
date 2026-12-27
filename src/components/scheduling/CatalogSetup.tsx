@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { createPeriod, createRoom, refreshAssignments } from "@/services/assignmentService";
+import { createPeriod, createRoom, refreshAssignments, setGroupClassroom } from "@/services/assignmentService";
+import { db } from "@/lib/dataStore";
+import { Choice } from "./Choice";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -8,6 +10,10 @@ export function CatalogSetup() {
   const { user } = useAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [groupId, setGroupId] = useState("");
+  const [periodId, setPeriodId] = useState("");
+  const [classroomId, setClassroomId] = useState("");
+  const data = db();
   async function submit(e: React.FormEvent<HTMLFormElement>, period: boolean) {
     e.preventDefault();
     if (!user || busy) return;
@@ -31,6 +37,13 @@ export function CatalogSetup() {
     } finally {
       setBusy(false);
     }
+  }
+  async function saveGroupRoom() {
+    if (!user || !groupId || !periodId || !classroomId || busy) return;
+    setBusy(true); setError("");
+    try { await setGroupClassroom(groupId, periodId, classroomId); await refreshAssignments(user.role, user.code); }
+    catch (e) { setError(e instanceof Error ? e.message : "No se pudo asignar el aula al grupo."); }
+    finally { setBusy(false); }
   }
   return (
     <Card className="p-5">
@@ -72,6 +85,16 @@ export function CatalogSetup() {
             </label>
             <Button disabled={busy}>Crear aula</Button>
           </form>
+        </div>
+        <div className="mt-5 border-t border-border pt-4 space-y-3">
+          <h3 className="font-medium">Aula fija del grupo durante el periodo</h3>
+          <p className="text-sm text-muted-foreground">Todas las materias ordinarias del grupo utilizarán esta aula automáticamente.</p>
+          <div className="grid gap-3 md:grid-cols-3">
+            <Choice label="Grupo" value={groupId} onChange={setGroupId} options={data.rawGroups.map(g => ({ value: g.id, label: g.name + " · " + g.semester + "°" }))}/>
+            <Choice label="Periodo" value={periodId} onChange={setPeriodId} options={data.periods.map(p => ({ value: p.id, label: p.name }))}/>
+            <Choice label="Aula" value={classroomId} onChange={setClassroomId} options={data.classrooms.map(r => ({ value: r.id, label: r.code + " · " + r.name }))}/>
+          </div>
+          <Button type="button" disabled={busy || !groupId || !periodId || !classroomId} onClick={() => void saveGroupRoom()}>Guardar aula del grupo</Button>
         </div>
       </details>
       {error && <p role="alert">{error}</p>}
