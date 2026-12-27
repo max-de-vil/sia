@@ -2,9 +2,9 @@
 
 ## 1. Alcance y requisito previo
 
-Gestión real: materia → grupo → profesor → bloques → acuerdo → confirmación → calendarios/PDF. No crear demo ni habilitar Lovable Cloud. Ahora solo se prepara el plan: no modificar aplicación, BD ni despliegue.
+Gestión real de asignación/acuerdo/publicación/calendarios/PDF. Solo plan; sin demo, cambios de app/BD, Cloud ni despliegue.
 
-**No puedo confirmar el esquema desplegado.** src/lib/supabase.ts usa variables; .env.example está vacío. Sin referencia Supabase, conexión PG ni conexiones externas disponibles; .lovable/project.json identifica una plantilla. Los SQL no prueban su aplicación.
+**Esquema desplegado no confirmado:** src/lib/supabase.ts usa variables, .env.example vacío. Sin referencia Supabase/conexión PG/conector; .lovable/project.json es plantilla. SQL no prueba aplicación.
 
 **Dato mínimo:** URL pública Supabase o project ref. Después: acceso autorizado de solo lectura o resultados del propietario en SQL Editor. Identificación no garantiza acceso; no pedir secretos por chat.
 
@@ -51,7 +51,7 @@ teaching_assignments + students → enrollments → attendances
 
 Profesor acepta; admin confirma/publica, no unilateralmente pendiente. Editar invalida acuerdo; versión esperada/lock evita aprobación obsoleta. Sustituta mantiene oficial hasta confirmarse, sin cambiar días impartidos. Cancelar no borra matrícula/asistencia.
 
-Secretaria usa admin del perfil Administrativo. Control Escolar conserva lectura oficial, sin escritura/borradores. No crear rol ni cambiar Auth.
+Secretaria usa admin; Control Escolar solo lectura oficial. Sin nuevos roles ni cambios Auth.
 
 ## 5. Transacciones, RLS y matrícula
 
@@ -65,7 +65,7 @@ Policies de matrícula/asistencia y join profiles pasan a asignación/inscripci�
 
 ## 6. Conflictos y actualización automática
 
-Intervalos `[inicio,fin)`: contiguos válidos; fin <= inicio inválido. Detectar bloques internos repetidos/cruzados y cruces de profesor/grupo/aula con oficiales. Comparar día y ocurrencias reales dentro de vigencias, incluso periodos superpuestos; excluir versión sustituida solo desde vigencia nueva.
+Intervalos `[inicio,fin)`: contiguos válidos; fin <= inicio inválido. Detectar cruces internos y de profesor/grupo/aula oficiales por día y ocurrencias reales de vigencias/periodos superpuestos. Excluir sustituida desde vigencia nueva.
 
 Borrador advierte; propuestas no reservan. Confirmación revalida con locks por profesor/grupo/aula en orden determinista; CSV usa las mismas reglas. No validar solo en navegador. Error identifica recurso/materia/grupo/día/horas.
 
@@ -83,17 +83,17 @@ Calendarios leen versión oficial, sin copias; refrescar store tras mutación. R
 
 ## 8. Pantallas, PDF y archivos afectados
 
-Reutilizar `/admin/horarios`: «Asignación de horarios», filtros periodo/semestre/grupo/profesor/estado, editor multibloque, conflictos/acuerdo/confirmación y horario completo por profesor. Propuestas diferenciadas; profesor responde en calendario; alumno ve solo oficiales.
+Reutilizar /admin/horarios: Asignación de horarios; filtros periodo/semestre/grupo/profesor/estado, editor, conflictos/acuerdo/publicación y horario completo por profesor. Profesor responde en calendario; alumno solo oficiales.
 
 PDF con pdf-lib bajo demanda: vectorial/A4 horizontal, encabezados/tabla multipágina. Institución verificada (README: Preparatoria Regional de Tala), profesor/código/periodo/semestre, materias/grupos/aulas/días/horas, emisión/páginas. Logo local; sin firmas inventadas, capturas DOM ni dependencia remota.
 
 Imprimir con estilos locales/window.print, separado de descargar. Preparar Blob antes del clic final, MIME PDF y URL revocada con demora; abrir/compartir como fallback móvil. No subir horarios a terceros.
 
-**Nuevos:** SQL aditivo/backfill/corte `supabase/0014`–`0016` (números tras auditar); `src/services/{assignmentService,schedulePdfService}.ts`; `src/components/scheduling/{AssignmentEditor,AssignmentList,TeacherTimetable,AgreementPanel}.tsx`; `src/utils/scheduleRules.ts` y tests; `src/hooks/useScheduleSync.ts`.
+**Nuevos:** supabase/0014–0016 aditiva/backfill/corte (numeración tras auditar); src/services/{assignmentService,schedulePdfService}.ts; src/components/scheduling/{AssignmentEditor,AssignmentList,TeacherTimetable,AgreementPanel}.tsx; src/utils/scheduleRules.ts y tests; src/hooks/useScheduleSync.ts.
 
 **Modificar:** `src/types/{db,index}.ts`, `src/lib/dataStore.ts`, servicios bootstrap/admin/teacher/student/control/csv, csvTemplates; rutas admin/horarios/materias; profesor inicio/clases/calendario/grupos/manual/detalle; alumno inicio/calendario/materias/historial/filtro y tests; attendance InteractiveAttendance/cardSession y tests solo identidad; filtros/reportes Control Escolar; `src/App.tsx`; package.json vía gestor para PDF; README/AGENTS/roadmap al implementar.
 
-Detalle por UUID; enlace legado por clave resuelve solo coincidencia única autorizada o exige elegir, nunca la primera. Reutilizar historial por asignación con compatibilidad materia legado. CSV separa catálogo/asignación/bloques y rechaza ambigüedades sin sobrescribir profesores. No cambiar fórmulas/umbrales, cámara/audio ni estilos globales.
+Detalle UUID; clave legado solo única autorizada o selección, nunca primera. Historial existente por asignación y materia legado. CSV separa catálogo/asignación/bloques y rechaza ambigüedades. Sin cambios de fórmulas/umbrales, cámara/audio/estilos globales.
 
 ## 9. Verificación
 
