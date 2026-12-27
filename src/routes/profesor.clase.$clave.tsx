@@ -69,6 +69,7 @@ export default function ClasePage() {
           teacherCode={user.code}
           date={today}
           onBusyChange={setBusy}
+          onFinished={() => { setStarted(false); toast.success("Pase de lista finalizado"); }}
         />
       )}
       <HistoryTable
