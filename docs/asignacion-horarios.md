@@ -2,9 +2,9 @@
 
 ## Estado
 
-Código preparado en main, sin commit/push, SQL ni despliegue manual. No se creó proyecto, rama o base Supabase ni se habilitó Lovable Cloud. El PostgreSQL de prueba fue local y desechable, con datos ficticios, y está detenido.
+Cambios de este módulo preparados en la rama `fix/admin-managed-scheduling`; `main`, Supabase y producción permanecen intactos. No se ha aplicado SQL ni se ha desplegado.
 
-El propietario identificó Supabase `ovausgmfnoalkwwhrevt` (SIA - PREPA TALA, PostgreSQL 17.12), Vercel `sia-prepatala-udg`, repo `max-de-vil/sia`, main. Reportó careers=1/BGUDG, groups=1/B/6, subjects=2, schedules=2, students=22, teachers=72, enrollments=44, attendances=364. **No se consultó la BD real en este trabajo**: no hay conexión autorizada de lectura disponible aquí. Los 8 registros de migración live de 20261112–20261116 no se consideran equivalentes a los SQL del repo 0002–0013, todos revisados.
+Se verificó lectura en Supabase `ovausgmfnoalkwwhrevt` (SIA - PREPA TALA, PostgreSQL 17.12). La carrera BGUDG existe. Se observaron 50 materias de catálogo y dos bloques de horario históricos, correspondientes a Análisis de Fourier y Matemáticas. Los 8 registros de migración live de 20261112–20261116 no se consideran equivalentes a los SQL del repo 0002–0013.
 
 ## Antes de aplicar
 
