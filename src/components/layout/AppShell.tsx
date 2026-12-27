@@ -190,23 +190,35 @@ export function AppShell({ role, items, children, title }: Props) {
           <h1 className="truncate text-lg font-extrabold tracking-[.08em] text-white sm:text-xl">{role === "profesor" ? "PANEL DEL PROFESOR" : title.toUpperCase()}</h1>
         </div>
         <div className="relative" ref={profileRef}>
-          <button
-            type="button"
-            onClick={() => setProfileOpen((open) => !open)}
-            aria-expanded={profileOpen}
-            aria-label="Mostrar datos de la cuenta"
-            className="professor-user flex shrink-0 items-center gap-2 rounded-full border border-border bg-card px-2.5 py-1.5 text-xs"
-          >
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[color:var(--sia-blue)] font-semibold text-white">
-              {firstName(user.name).charAt(0) || user.name.charAt(0)}
-            </span>
-            <span className="hidden leading-tight text-left sm:block">
-              <span className="block font-semibold">{firstName(user.name) || user.name}</span>
-              <span className="block text-cyan-200">{user.code}</span>
-            </span>
-            <ChevronDown className="hidden h-4 w-4 sm:block" />
-          </button>
-          {profileOpen && (
+          {role === "alumno" ? (
+            <Link to="/alumno/perfil" aria-label="Abrir mi perfil" className="professor-user flex shrink-0 items-center gap-2 rounded-full border border-border bg-card px-2.5 py-1.5 text-xs">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[color:var(--sia-blue)] font-semibold text-white">
+                {firstName(user.name).charAt(0) || user.name.charAt(0)}
+              </span>
+              <span className="hidden leading-tight text-left sm:block">
+                <span className="block font-semibold">{firstName(user.name) || user.name}</span>
+                <span className="block text-cyan-200">{user.code}</span>
+              </span>
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setProfileOpen((open) => !open)}
+              aria-expanded={profileOpen}
+              aria-label="Mostrar datos de la cuenta"
+              className="professor-user flex shrink-0 items-center gap-2 rounded-full border border-border bg-card px-2.5 py-1.5 text-xs"
+            >
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[color:var(--sia-blue)] font-semibold text-white">
+                {firstName(user.name).charAt(0) || user.name.charAt(0)}
+              </span>
+              <span className="hidden leading-tight text-left sm:block">
+                <span className="block font-semibold">{firstName(user.name) || user.name}</span>
+                <span className="block text-cyan-200">{user.code}</span>
+              </span>
+              <ChevronDown className="hidden h-4 w-4 sm:block" />
+            </button>
+          )}
+          {role !== "alumno" && profileOpen && (
             <>
               <div className="sia-profile-card absolute right-0 top-full z-50 mt-3 w-96 max-w-[calc(100vw-2rem)] rounded-xl border p-4 text-slate-100 shadow-2xl">
                 {ProfileDetails}
@@ -266,16 +278,23 @@ export function AppShell({ role, items, children, title }: Props) {
               );
             })}
             <li>
-              <button
-                type="button"
-                onClick={() => setProfileOpen((open) => !open)}
-                aria-expanded={profileOpen}
-                data-active={profileOpen ? "true" : "false"}
-                className="sia-bottom-nav-item"
-              >
-                <span className="sia-bottom-nav-icon"><UserRound /></span>
-                <span>Perfil</span>
-              </button>
+              {role === "alumno" ? (
+                <Link to="/alumno/perfil" data-active={path === "/alumno/perfil" ? "true" : "false"} aria-current={path === "/alumno/perfil" ? "page" : undefined} className="sia-bottom-nav-item">
+                  <span className="sia-bottom-nav-icon"><UserRound /></span>
+                  <span>Perfil</span>
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setProfileOpen((open) => !open)}
+                  aria-expanded={profileOpen}
+                  data-active={profileOpen ? "true" : "false"}
+                  className="sia-bottom-nav-item"
+                >
+                  <span className="sia-bottom-nav-icon"><UserRound /></span>
+                  <span>Perfil</span>
+                </button>
+              )}
             </li>
           </ul>
         </nav>
