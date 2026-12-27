@@ -12,6 +12,8 @@ export interface NavItem {
   to: string;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
+  /** Otras rutas que también marcan este apartado como activo. */
+  match?: string[];
 }
 
 interface Props {
@@ -70,9 +72,17 @@ export function AppShell({ role, items, children, title }: Props) {
     nav("/login");
   }
 
+  const matchLength = (it: NavItem) =>
+    Math.max(
+      -1,
+      ...[it.to, ...(it.match ?? [])].map((prefix) =>
+        path === prefix || path.startsWith(prefix + "/") ? prefix.length : -1,
+      ),
+    );
   const activeTo = items
-    .filter((it) => path === it.to || path.startsWith(it.to + "/"))
-    .sort((a, b) => b.to.length - a.to.length)[0]?.to;
+    .map((it) => ({ to: it.to, score: matchLength(it) }))
+    .filter((it) => it.score >= 0)
+    .sort((a, b) => b.score - a.score)[0]?.to;
 
   const ProfileDetails = (
     <>
