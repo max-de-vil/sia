@@ -7,7 +7,6 @@ const items: NavItem[] = [
   { to: "/alumno/credencial", label: "Credencial", icon: IdCard },
   { to: "/alumno/calendario", label: "Calendario", icon: Calendar },
   { to: "/alumno/materias", label: "Materias", icon: GraduationCap },
-  { to: "/alumno/perfil", label: "Perfil", icon: User },
 ];
 
 export default function AlumnoLayout() {
