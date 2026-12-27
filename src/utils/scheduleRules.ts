@@ -31,9 +31,9 @@ export function permittedActions(state: AssignmentStatus, role: "admin" | "profe
 export function referenceFor(
   subjectId: string,
   assignmentId: string | null | undefined,
-  legacyCode: string,
+  legacyCode: string | null,
 ) {
-  return assignmentId || legacyCode;
+  return assignmentId || legacyCode || subjectId;
 }
 export function revisionApplies(
   from: string | null | undefined,

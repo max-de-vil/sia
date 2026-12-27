@@ -24,9 +24,19 @@ export const CSV_TEMPLATES: Record<TemplateKey, { headers: string[]; sample: str
       "tutor_telefono",
     ],
     sample: [
-      "A1010", "Lucía", "Ramírez", "Soto", "lucia@uni.edu",
-      "ISC", "3", "A", "matutino", "activo",
-      "María Soto", "Madre", "3331234567",
+      "A1010",
+      "Lucía",
+      "Ramírez",
+      "Soto",
+      "lucia@uni.edu",
+      "ISC",
+      "3",
+      "A",
+      "matutino",
+      "activo",
+      "María Soto",
+      "Madre",
+      "3331234567",
     ],
   },
   profesores: {
@@ -43,7 +53,7 @@ export const CSV_TEMPLATES: Record<TemplateKey, { headers: string[]; sample: str
   },
   materias: {
     headers: ["clave_materia", "nombre", "carrera", "semestre", "grupo", "profesor_codigo", "aula"],
-    sample: ["MAT-101", "Cálculo I", "ISC", "1", "A", "P201", "B-204"],
+    sample: ["", "CONOCIMIENTO MATEMÁTICO I", "BGUDG", "1", "", "", ""],
   },
   horarios: {
     headers: ["materia_clave", "dia", "hora_inicio", "hora_fin", "aula"],

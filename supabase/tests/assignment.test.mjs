@@ -305,3 +305,78 @@ test("backfill repetido no crea asignaciones legacy para nuevo catálogo", async
   expect(await scalar("select count(*)::int from teaching_assignments")).toBe(before);
   expect(await scalar("select count(*)::int from careers")).toBe(1);
 });
+
+test("catálogo oficial BGUDG: 53 sin CRN, TAEV por semestre, preservación e idempotencia", async () => {
+  await owner();
+  const baseline = {};
+  for (const table of [
+    "subjects",
+    "careers",
+    "groups",
+    "teachers",
+    "students",
+    "schedules",
+    "enrollments",
+    "attendances",
+    "academic_periods",
+    "classrooms",
+    "teaching_assignments",
+    "assignment_revisions",
+  ])
+    baseline[table] = (await pg.query(`select * from ${table} order by id`)).rows;
+  const catalogSql = await readFile(
+    new URL("../0015_bgudg_official_catalog.sql", import.meta.url),
+    "utf8",
+  );
+  await pg.exec(catalogSql);
+  await pg.exec(catalogSql);
+  const official = (
+    await pg.query(
+      "select s.* from subjects s join bgudg_official_catalog() c on s.name=c.name and s.semester=c.semester where s.code is null order by s.semester,s.name",
+    )
+  ).rows;
+  expect(official.length).toBe(53);
+  expect([1, 2, 3, 4, 5, 6].map((n) => official.filter((s) => s.semester === n).length)).toEqual([
+    8, 9, 9, 9, 9, 9,
+  ]);
+  expect(official.filter((s) => s.name.endsWith("(TAEV)")).map((s) => s.semester)).toEqual([
+    3, 4, 5, 6,
+  ]);
+  const expected = JSON.parse(
+    await readFile(new URL("../../docs/bgudg-catalogo-oficial.json", import.meta.url), "utf8"),
+  );
+  expect(
+    official
+      .map((s) => ({ semester: s.semester, name: s.name, code: s.code }))
+      .sort((a, b) => a.semester - b.semester || a.name.localeCompare(b.name)),
+  ).toEqual(expected.sort((a, b) => a.semester - b.semester || a.name.localeCompare(b.name)));
+  for (const table of Object.keys(baseline)) {
+    const after = (await pg.query(`select * from ${table} order by id`)).rows;
+    expect(
+      table === "subjects"
+        ? after.filter((s) => baseline.subjects.some((old) => old.id === s.id))
+        : after,
+    ).toEqual(baseline[table]);
+  }
+  await actor(uuid(3));
+  await expect(scalar("select import_bgudg_official_catalog()")).rejects.toThrow("Sin permiso");
+  await actor(uuid(2));
+  await expect(scalar("select import_bgudg_official_catalog()")).rejects.toThrow("Sin permiso");
+  await actor(uuid(1));
+  expect(await scalar("select import_bgudg_official_catalog()")).toBe(0);
+  const first = official.find((s) => s.semester === 1 && s.name === "CONOCIMIENTO MATEMÁTICO I");
+  expect(
+    await scalar("select save_catalog_subject(null,$1,$2,1)", [
+      "  conocimiento   matemático I  ",
+      uuid(10),
+    ]),
+  ).toBe(first.id);
+  await owner();
+  await expect(
+    pg.query("insert into subjects(code,name,career_id,semester) values(null,$1,$2,1)", [
+      "conocimiento matemático i",
+      uuid(10),
+    ]),
+  ).rejects.toThrow();
+  expect(await scalar("select count(*)::int from subjects where code is null")).toBe(53);
+}, 60000);

@@ -31,7 +31,7 @@ export function TeacherTimetable() {
           .filter((b) => b.revision_id === r.id)
           .map((b) => ({
             subject: s?.name || "",
-            code: s?.code || "",
+            code: s?.code || "Sin CRN",
             group: data.rawGroups.find((g) => g.id === a.group_id)?.name || "Por verificar",
             semester: s?.semester || 0,
             day: DAYS[b.day_of_week],

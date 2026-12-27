@@ -50,6 +50,14 @@ alter table public.enrollments add column if not exists valid_from date;
 alter table public.enrollments add column if not exists valid_to date;
 alter table public.attendances add column if not exists assignment_id uuid references public.teaching_assignments(id) on delete restrict;
 -- This catalog constraint replacement is required; no catalog rows are removed.
+-- code is the optional CRN, never a generated identifier. Stable identity is subjects.id.
+alter table public.subjects alter column code drop not null;
+create or replace function public.normalize_subject_name(p_name text) returns text
+language sql immutable strict parallel safe set search_path=public as $$
+ select upper(trim(regexp_replace(p_name,'[[:space:]]+',' ','g')))
+$$;
+create unique index if not exists subjects_without_crn_identity
+ on public.subjects(career_id,semester,public.normalize_subject_name(name)) where code is null;
 create unique index if not exists subjects_catalog_identity on public.subjects(upper(trim(code)),semester,career_id);
 alter table public.subjects drop constraint if exists subjects_code_key;
 -- Replace only the documented uniqueness, keeping legacy-null write protection.
@@ -237,14 +245,23 @@ begin
  insert into public.classrooms(code,name) values(trim(p_code),trim(p_name)) returning id into v;
  return v;
 end $$;
-create or replace function public.save_catalog_subject(p_code text,p_name text,p_career uuid,p_semester integer) returns uuid
+create or replace function public.save_catalog_subject(p_code text default null,p_name text default null,p_career uuid default null,p_semester integer default null) returns uuid
 language plpgsql security definer set search_path=public as $$
-declare v uuid;
+declare v uuid; crn text:=nullif(trim(p_code),''); normalized text:=public.normalize_subject_name(p_name);
 begin
  if not public.is_admin() then raise exception 'Sin permiso' using errcode='42501'; end if;
- if nullif(trim(p_code),'') is null or nullif(trim(p_name),'') is null then raise exception 'Código y nombre obligatorios'; end if;
- insert into public.subjects(code,name,career_id,semester) values(trim(p_code),trim(p_name),p_career,p_semester)
- on conflict(upper(trim(code)),semester,career_id) do update set name=excluded.name returning id into v;
+ if nullif(normalized,'') is null or p_career is null or p_semester is null or p_semester not between 1 and 12
+ then raise exception 'Nombre, carrera y semestre válidos obligatorios'; end if;
+ if crn is null then
+  if exists(select 1 from public.subjects where career_id=p_career and semester=p_semester and public.normalize_subject_name(name)=normalized and code is not null)
+  then raise exception 'Materia existente con CRN: revisar sin sobrescribir'; end if;
+  insert into public.subjects(code,name,career_id,semester) values(null,normalized,p_career,p_semester)
+   on conflict(career_id,semester,public.normalize_subject_name(name)) where code is null do nothing returning id into v;
+  if v is null then select id into v from public.subjects where code is null and career_id=p_career and semester=p_semester and public.normalize_subject_name(name)=normalized; end if;
+ else
+  insert into public.subjects(code,name,career_id,semester) values(crn,trim(p_name),p_career,p_semester)
+   on conflict(upper(trim(code)),semester,career_id) do update set name=excluded.name returning id into v;
+ end if;
  return v;
 end $$;
 -- This is the only path for saving proposal blocks. Identity is immutable after creation.

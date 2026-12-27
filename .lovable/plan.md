@@ -104,3 +104,7 @@ Probar cruces/contigüidad/vigencias/revisiones/cancelación y grupo sin mover h
 ## Actualización tras implementación autorizada
 
 Código y migración 0014 preparados en main sin commit/push ni aplicación. El propietario identificó Supabase ovausgmfnoalkwwhrevt; no se consultó live. Periodos/aulas permanecen pendientes. Se eligió polling visible de 30 s sin cambios Realtime y no crear group_memberships sin historia verificable. Pruebas, archivos y limitaciones en docs/asignacion-horarios.md. Revisión/commit y aplicación SQL requieren autorizaciones separadas; no desplegar aún.
+
+## Incorporación del catálogo BGUDG sin CRN
+Preparar 0014 con subjects.code nullable, identidad por UUID y unicidad de nombre normalizado/carrera/semestre para CRN NULL. 0015 importa únicamente los 53 registros transcritos por el propietario; TAEV queda en semestres 3–6. No crea carreras ni imparticiones. Importador fijo idempotente, solo admin, sin upsert_subject ni actualizaciones de filas existentes. Aborta ante coincidencias ambiguas con códigos o impartición.
+Antes de aplicación: comparar catálogo/constraints/funciones live con preflight de solo lectura, revisar diff y respaldo, completar pruebas y obtener autorización separada. Nunca revertir con DELETE ni volver al lector antiguo incompatible con NULL. Fuente PDF no disponible: validar transcripción antes de aplicar. Estado y recuperación en docs/catalogo-bgudg.md.

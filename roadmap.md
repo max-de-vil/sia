@@ -15,3 +15,11 @@
 - [ ] Comparar preflight live y verificar sesiones institucionales: espera lectura autorizada y aplicación SQL aprobada.
 - [ ] Lint global preexistente fuera del alcance: espera autorización de limpieza separada.
 - [ ] Esperar autorización antes de cualquier commit/push a main o migración/despliegue.
+
+# Catálogo oficial BGUDG sin CRN — revisión pendiente
+- [x] Preparar 0014 nullable/índice/RPC y 0015 con los 53 nombres exactos, sin códigos ficticios.
+- [x] Adaptar tipos, lector, presentación e importador CSV sin usar upsert_subject para materias sin CRN.
+- [x] Preparar preflight de solo lectura y recuperación no destructiva.
+- [ ] Completar verificación local, navegador y revisión independiente; requiere créditos disponibles.
+- [ ] Comparar esquema real y fuente adjunta; no hay PDF curricular disponible aquí.
+- [ ] Esperar autorización de aplicación; NO SQL real, commit, push ni deploy.

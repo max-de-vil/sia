@@ -19,6 +19,7 @@ const MAX_LONG_TEXT_LEN = 500;
 // Columnas opcionales por plantilla (no se reportan como faltantes).
 const OPTIONAL_HEADERS: Partial<Record<TemplateKey, string[]>> = {
   alumnos: ["tutor_nombre", "tutor_parentesco", "tutor_telefono"],
+  materias: ["clave_materia", "grupo", "profesor_codigo", "aula"],
 };
 
 export type ImportMode = "create" | "update" | "upsert";
@@ -95,7 +96,11 @@ export function parseCsvFile(
 ): Promise<{ headers: string[]; rows: Record<string, string>[] }> {
   return new Promise((resolve, reject) => {
     if (file.size > CSV_MAX_FILE_BYTES) {
-      reject(new Error(`Archivo demasiado grande (máx ${Math.round(CSV_MAX_FILE_BYTES / 1024 / 1024)} MB)`));
+      reject(
+        new Error(
+          `Archivo demasiado grande (máx ${Math.round(CSV_MAX_FILE_BYTES / 1024 / 1024)} MB)`,
+        ),
+      );
       return;
     }
     Papa.parse<Record<string, string>>(file, {
@@ -146,7 +151,10 @@ export async function importRows(
         case "alumnos": {
           const codigo = validCode(requireField("codigo", norm(r.codigo)));
           const nombre = ensureLen("nombre", requireField("nombre", norm(r.nombre)))!;
-          const ap = ensureLen("apellido_paterno", requireField("apellido_paterno", norm(r.apellido_paterno)))!;
+          const ap = ensureLen(
+            "apellido_paterno",
+            requireField("apellido_paterno", norm(r.apellido_paterno)),
+          )!;
           const am = ensureLen("apellido_materno", norm(r.apellido_materno));
           const correo = validEmail(requireField("correo", norm(r.correo))!);
           const carrera = ensureLen("carrera", requireField("carrera", norm(r.carrera)))!;
@@ -156,11 +164,19 @@ export async function importRows(
           const estatus = validStatus(norm(r.estatus));
           const tutorNombre = ensureLen("tutor_nombre", norm(r.tutor_nombre), MAX_LONG_TEXT_LEN);
           const tutorParentesco = ensureLen("tutor_parentesco", norm(r.tutor_parentesco), 64);
-          const tutorTelefono = validPhoneOptional(ensureLen("tutor_telefono", norm(r.tutor_telefono), 32));
+          const tutorTelefono = validPhoneOptional(
+            ensureLen("tutor_telefono", norm(r.tutor_telefono), 32),
+          );
 
           const exists = studentExists(codigo);
-          if (exists && mode === "create") { summary.skipped++; continue; }
-          if (!exists && mode === "update") { summary.skipped++; continue; }
+          if (exists && mode === "create") {
+            summary.skipped++;
+            continue;
+          }
+          if (!exists && mode === "update") {
+            summary.skipped++;
+            continue;
+          }
 
           await adminService.addStudent({
             codigo,
@@ -177,19 +193,24 @@ export async function importRows(
             tutor_parentesco: tutorParentesco,
             tutor_telefono: tutorTelefono,
           });
-          if (exists) summary.updated++; else summary.inserted++;
+          if (exists) summary.updated++;
+          else summary.inserted++;
           break;
         }
         case "profesores": {
           const codigo = validCode(requireField("codigo", norm(r.codigo)));
           const nombre = ensureLen("nombre", requireField("nombre", norm(r.nombre)))!;
-          const ap = ensureLen("apellido_paterno", requireField("apellido_paterno", norm(r.apellido_paterno)))!;
+          const ap = ensureLen(
+            "apellido_paterno",
+            requireField("apellido_paterno", norm(r.apellido_paterno)),
+          )!;
           const am = ensureLen("apellido_materno", norm(r.apellido_materno));
           const correo = validEmail(requireField("correo", norm(r.correo))!);
           const departamento = ensureLen("departamento", norm(r.departamento));
           const estatus = validStatus(norm(r.estatus));
           await adminService.addTeacher({
-            codigo, nombre,
+            codigo,
+            nombre,
             apellido_paterno: ap,
             apellido_materno: am ?? "",
             correo,
@@ -200,12 +221,14 @@ export async function importRows(
           break;
         }
         case "materias": {
-          const clave = validCode(requireField("clave_materia", norm(r.clave_materia)));
+          const rawCode = norm(r.clave_materia);
+          const clave = rawCode ? validCode(rawCode) : null;
           const nombre = ensureLen("nombre", requireField("nombre", norm(r.nombre)))!;
           const carrera = ensureLen("carrera", requireField("carrera", norm(r.carrera)))!;
           const semestre = validGrado(norm(r.semestre));
           await adminService.addSubject({
-            clave_materia: clave,
+            clave_materia: clave || "",
+            catalog_code: clave,
             nombre,
             carrera,
             semestre,
@@ -220,7 +243,11 @@ export async function importRows(
           await adminService.addSchedule({
             materia_clave: validCode(requireField("materia_clave", norm(r.materia_clave))),
             dia: (norm(r.dia) as any) || "lunes",
-            hora_inicio: ensureLen("hora_inicio", requireField("hora_inicio", norm(r.hora_inicio)), 8)!,
+            hora_inicio: ensureLen(
+              "hora_inicio",
+              requireField("hora_inicio", norm(r.hora_inicio)),
+              8,
+            )!,
             hora_fin: ensureLen("hora_fin", requireField("hora_fin", norm(r.hora_fin)), 8)!,
             aula: ensureLen("aula", norm(r.aula), 32) ?? "",
           });

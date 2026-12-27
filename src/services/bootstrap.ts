@@ -287,12 +287,13 @@ export async function bootstrapFromSupabase(role: Role, currentCode: string) {
 
   const subjectCodeById = new Map<string, string>();
   const legacySubjects: Subject[] = subjectRows.map((s) => {
-    idMaps.subjectIdByCode.set(s.code.toUpperCase(), s.id);
-    subjectCodeById.set(s.id, s.code);
+    if (s.code) idMaps.subjectIdByCode.set(s.code.toUpperCase(), s.id);
+    idMaps.subjectIdByCode.set(s.id.toUpperCase(), s.id);
+    subjectCodeById.set(s.id, s.code || s.id);
     const carrera = careerById.get(s.career_id);
     const grupo = s.group_id ? groupById.get(s.group_id) : null;
     return {
-      clave_materia: s.code,
+      clave_materia: s.code || s.id,
       catalog_code: s.code,
       subject_id: s.id,
       nombre: s.name,

@@ -1,0 +1,267 @@
+[
+  {
+    "semester": 1,
+    "name": "CONOCIMIENTO MATEMÁTICO I",
+    "code": null
+  },
+  {
+    "semester": 1,
+    "name": "LENGUA Y COMUNICACIÓN",
+    "code": null
+  },
+  {
+    "semester": 1,
+    "name": "INGLÉS NIVEL 1",
+    "code": null
+  },
+  {
+    "semester": 1,
+    "name": "COMUNICACIÓN DIGITAL",
+    "code": null
+  },
+  {
+    "semester": 1,
+    "name": "HISTORIA E IDENTIDAD UNIVERSITARIA",
+    "code": null
+  },
+  {
+    "semester": 1,
+    "name": "SEXUALIDAD Y GÉNERO",
+    "code": null
+  },
+  {
+    "semester": 1,
+    "name": "ESTILOS DE VIDA SALUDABLE",
+    "code": null
+  },
+  {
+    "semester": 1,
+    "name": "TUTORÍA DE INGRESO I",
+    "code": null
+  },
+  {
+    "semester": 2,
+    "name": "CONOCIMIENTO MATEMÁTICO II",
+    "code": null
+  },
+  {
+    "semester": 2,
+    "name": "COMPRENSIÓN LECTORA I",
+    "code": null
+  },
+  {
+    "semester": 2,
+    "name": "INGLÉS NIVEL 2",
+    "code": null
+  },
+  {
+    "semester": 2,
+    "name": "CONSUMO Y PRODUCCIÓN DIGITAL",
+    "code": null
+  },
+  {
+    "semester": 2,
+    "name": "QUÍMICA DE MI ENTORNO",
+    "code": null
+  },
+  {
+    "semester": 2,
+    "name": "CONOCIMIENTO Y CIENCIA",
+    "code": null
+  },
+  {
+    "semester": 2,
+    "name": "EDUCACIÓN SOCIOEMOCIONAL Y CULTURA DE LA PAZ",
+    "code": null
+  },
+  {
+    "semester": 2,
+    "name": "DESARROLLO PERSONAL Y ACTIVIDAD FÍSICA",
+    "code": null
+  },
+  {
+    "semester": 2,
+    "name": "TUTORÍA DE INGRESO II",
+    "code": null
+  },
+  {
+    "semester": 3,
+    "name": "PENSAMIENTO MATEMÁTICO I",
+    "code": null
+  },
+  {
+    "semester": 3,
+    "name": "COMPRENSIÓN LECTORA II",
+    "code": null
+  },
+  {
+    "semester": 3,
+    "name": "INGLÉS NIVEL 3",
+    "code": null
+  },
+  {
+    "semester": 3,
+    "name": "INNOVACIÓN TECNOLÓGICA Y PENSAMIENTO COMPUTACIONAL",
+    "code": null
+  },
+  {
+    "semester": 3,
+    "name": "QUÍMICA DEL CARBONO",
+    "code": null
+  },
+  {
+    "semester": 3,
+    "name": "EL MUNDO A TRAVÉS DEL ARTE",
+    "code": null
+  },
+  {
+    "semester": 3,
+    "name": "DEPORTE Y RECREACIÓN",
+    "code": null
+  },
+  {
+    "semester": 3,
+    "name": "TUTORÍA DE TRAYECTORIA I",
+    "code": null
+  },
+  {
+    "semester": 3,
+    "name": "TRAYECTORIAS DE APRENDIZAJE ESPECIALIZANTES Y VINCULACIÓN (TAEV)",
+    "code": null
+  },
+  {
+    "semester": 4,
+    "name": "PENSAMIENTO MATEMÁTICO II",
+    "code": null
+  },
+  {
+    "semester": 4,
+    "name": "ANÁLISIS LITERARIO I",
+    "code": null
+  },
+  {
+    "semester": 4,
+    "name": "INGLÉS NIVEL 4",
+    "code": null
+  },
+  {
+    "semester": 4,
+    "name": "ESTUDIO DEL MOVIMIENTO",
+    "code": null
+  },
+  {
+    "semester": 4,
+    "name": "FISIOLOGÍA CELULAR",
+    "code": null
+  },
+  {
+    "semester": 4,
+    "name": "HISTORIA Y ARTE REGIONAL",
+    "code": null
+  },
+  {
+    "semester": 4,
+    "name": "ANÁLISIS FILOSÓFICO",
+    "code": null
+  },
+  {
+    "semester": 4,
+    "name": "TUTORÍA DE TRAYECTORIA II",
+    "code": null
+  },
+  {
+    "semester": 4,
+    "name": "TRAYECTORIAS DE APRENDIZAJE ESPECIALIZANTES Y VINCULACIÓN (TAEV)",
+    "code": null
+  },
+  {
+    "semester": 5,
+    "name": "ANÁLISIS MATEMÁTICO I",
+    "code": null
+  },
+  {
+    "semester": 5,
+    "name": "ANÁLISIS LITERARIO II",
+    "code": null
+  },
+  {
+    "semester": 5,
+    "name": "INGLÉS NIVEL 5",
+    "code": null
+  },
+  {
+    "semester": 5,
+    "name": "FENÓMENOS TÉRMICOS Y ELECTROMAGNÉTICOS",
+    "code": null
+  },
+  {
+    "semester": 5,
+    "name": "EVOLUCIÓN Y BIODIVERSIDAD",
+    "code": null
+  },
+  {
+    "semester": 5,
+    "name": "HISTORIA SOCIOCULTURAL DE MÉXICO Y EL MUNDO",
+    "code": null
+  },
+  {
+    "semester": 5,
+    "name": "PROBLEMAS ÉTICOS CONTEMPORÁNEOS",
+    "code": null
+  },
+  {
+    "semester": 5,
+    "name": "TUTORÍA DE EGRESO I",
+    "code": null
+  },
+  {
+    "semester": 5,
+    "name": "TRAYECTORIAS DE APRENDIZAJE ESPECIALIZANTES Y VINCULACIÓN (TAEV)",
+    "code": null
+  },
+  {
+    "semester": 6,
+    "name": "ANÁLISIS MATEMÁTICO II",
+    "code": null
+  },
+  {
+    "semester": 6,
+    "name": "RAZONAMIENTO VERBAL Y REDACCIÓN",
+    "code": null
+  },
+  {
+    "semester": 6,
+    "name": "INGLÉS NIVEL 6",
+    "code": null
+  },
+  {
+    "semester": 6,
+    "name": "GEOGRAFÍA HUMANA",
+    "code": null
+  },
+  {
+    "semester": 6,
+    "name": "CIUDADANÍA GLOBAL",
+    "code": null
+  },
+  {
+    "semester": 6,
+    "name": "EDUCACIÓN FINANCIERA",
+    "code": null
+  },
+  {
+    "semester": 6,
+    "name": "IDENTIDAD Y PLAN DE VIDA",
+    "code": null
+  },
+  {
+    "semester": 6,
+    "name": "TUTORÍA DE EGRESO II",
+    "code": null
+  },
+  {
+    "semester": 6,
+    "name": "TRAYECTORIAS DE APRENDIZAJE ESPECIALIZANTES Y VINCULACIÓN (TAEV)",
+    "code": null
+  }
+]

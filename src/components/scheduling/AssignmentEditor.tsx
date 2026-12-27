@@ -78,7 +78,7 @@ export function AssignmentEditor({
             disabled={!!draft.assignmentId}
             options={data.catalog.map((s) => ({
               value: s.id,
-              label: `${s.code} · ${s.name} · ${s.semester}°`,
+              label: `${s.code || "Sin CRN"} · ${s.name} · ${s.semester}°`,
             }))}
           />
           <Choice

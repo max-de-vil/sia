@@ -4,6 +4,7 @@ import { db, patchDb } from "@/lib/dataStore";
 import { supabase } from "@/lib/supabase";
 import { DAY_UI_TO_DB, idMaps, bootstrapFromSupabase } from "@/services/bootstrap";
 import type { Carrera, Grupo, Schedule, Student, Subject, Teacher } from "@/types";
+import { catalogCodeForWrite } from "@/utils/catalogIdentity";
 
 function shiftToDb(s: "matutino" | "vespertino") {
   return s === "matutino" ? "morning" : "evening";
@@ -13,10 +14,12 @@ export const adminService = {
   // ===== Listings (sync, desde el store) =====
   listStudents: () => db().students,
   listTeachers: () => db().teachers,
-  listSubjects: () =>
+  listSubjects: (): Subject[] =>
     db().schedulingReady
       ? db().catalog.map((s) => ({
-          clave_materia: s.code,
+          clave_materia: s.id,
+          subject_id: s.id,
+          catalog_code: s.code,
           nombre: s.name,
           carrera:
             db().carreras.find(
@@ -85,6 +88,7 @@ export const adminService = {
   },
 
   async addSubject(s: Subject) {
+    const code = catalogCodeForWrite(s);
     if (db().schedulingReady) {
       if (s.grupo || s.profesor_codigo || s.aula)
         throw new Error(
@@ -93,7 +97,7 @@ export const adminService = {
       const career = idMaps.careerIdByCode.get(s.carrera.toUpperCase());
       if (!career) throw new Error("Carrera no encontrada");
       const { error } = await supabase.rpc("save_catalog_subject", {
-        p_code: s.clave_materia,
+        p_code: code,
         p_name: s.nombre,
         p_career: career,
         p_semester: s.semestre,
@@ -102,8 +106,12 @@ export const adminService = {
       await bootstrapFromSupabase("admin", "");
       return;
     }
+    if (!code)
+      throw new Error(
+        "Las materias sin CRN requieren la migración revisada del catálogo; no se usarán códigos ficticios ni el importador antiguo.",
+      );
     const { data: subjectId, error } = await supabase.rpc("upsert_subject", {
-      p_code: s.clave_materia,
+      p_code: code,
       p_name: s.nombre,
       p_career_code: s.carrera,
       p_semester: s.semestre,

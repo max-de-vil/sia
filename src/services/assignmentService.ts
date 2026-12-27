@@ -4,6 +4,7 @@ import { bootstrapFromSupabase } from "@/services/bootstrap";
 import type { Role } from "@/types";
 import type { AssignmentDraft } from "@/types/scheduling";
 import { validateBlocks } from "@/utils/scheduleRules";
+export { displaySubjectCode } from "@/utils/catalogIdentity";
 export async function refreshAssignments(role: Role, code: string) {
   await bootstrapFromSupabase(role, code);
 }
@@ -52,12 +53,9 @@ export async function createRoom(code: string, name: string) {
   const { error } = await supabase.rpc("create_classroom", { p_code: code, p_name: name });
   if (error) throw error;
 }
-export function displaySubjectCode(s: { catalog_code?: string; clave_materia: string }) {
-  return s.catalog_code || s.clave_materia;
-}
 export function resolveSubjectReference(ref: string) {
   const exact = db().subjects.filter((s) => s.clave_materia === ref);
   if (exact.length === 1) return exact[0];
-  const legacy = db().subjects.filter((s) => displaySubjectCode(s) === ref);
+  const legacy = db().subjects.filter((s) => s.catalog_code && s.catalog_code === ref);
   return legacy.length === 1 ? legacy[0] : null;
 }

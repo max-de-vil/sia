@@ -84,7 +84,7 @@ export interface TeacherRow {
 
 export interface SubjectRow {
   id: string;
-  code: string;
+  code: string | null;
   name: string;
   career_id: string;
   semester: number;

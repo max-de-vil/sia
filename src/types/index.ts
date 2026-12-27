@@ -62,7 +62,7 @@ export interface Admin {
 
 export interface Subject {
   /** Stable compatibility reference: assignment UUID after migration, legacy code before. */
-  catalog_code?: string;
+  catalog_code?: string | null;
   subject_id?: string;
   assignment_id?: string;
   period_name?: string;
