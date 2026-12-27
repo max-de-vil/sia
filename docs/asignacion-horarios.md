@@ -2,9 +2,14 @@
 
 ## Estado
 
-Cambios de este módulo preparados en la rama `fix/admin-managed-scheduling`; `main`, Supabase y producción permanecen intactos. No se ha aplicado SQL ni se ha desplegado.
+Migración `0014_schedule_assignments` aplicada en Supabase `ovausgmfnoalkwwhrevt` después de un ensayo transaccional con `ROLLBACK`. Pull Request #6 integrado en `main`; despliegue de producción en curso al actualizar esta documentación.
 
-Se verificó lectura en Supabase `ovausgmfnoalkwwhrevt` (SIA - PREPA TALA, PostgreSQL 17.12). La carrera BGUDG existe. Se observaron 50 materias de catálogo y dos bloques de horario históricos, correspondientes a Análisis de Fourier y Matemáticas. Los 8 registros de migración live de 20261112–20261116 no se consideran equivalentes a los SQL del repo 0002–0013.
+Verificación posterior a la migración: 1 carrera BGUDG, 1 grupo, 51 materias, 2 horarios, 22 alumnos, 72 profesores, 44 inscripciones y 364 asistencias. El backfill creó 2 asignaciones y 2 revisiones, y vinculó los 44 registros de inscripción y 364 asistencias existentes sin insertar ni eliminar filas históricas.
+
+Las dos imparticiones legacy son 223961 (lunes 10:00–12:00, B-08) y 228977 (viernes 08:00–10:00, B-9). Se conserva la diferencia entre `subjects.classroom = D-10` y `schedules.classroom = B-9` para 228977. Las asignaciones legacy están marcadas `legacy_unverified`; no se les inventaron periodos ni aulas.
+
+**Pendiente de configuración operativa:** Secretaría debe registrar el periodo académico real (clave, nombre, fecha inicial y final) y las aulas autorizadas desde el panel antes de crear nuevas imparticiones. No se inventaron fechas ni un catálogo de aulas.
+
 
 ## Antes de aplicar
 
