@@ -138,14 +138,13 @@ export function AssignmentList({
                     ) &&
                     a.active && (
                       <Button variant="outline" onClick={() => onEdit(toDraft(a, r, false))}>
-                        Proponer nueva revisión
+                        Crear nueva revisión
                       </Button>
                     )}
                 </div>
                 {(r.sent_at || r.responded_at || r.confirmed_at) && (
                   <p className="text-xs text-muted-foreground">
-                    Enviada: {r.sent_at || "—"} · Respondida: {r.responded_at || "—"} · Confirmada:{" "}
-                    {r.confirmed_at || "—"}
+                    Publicada: {r.confirmed_at || "—"}
                   </p>
                 )}
               </section>
