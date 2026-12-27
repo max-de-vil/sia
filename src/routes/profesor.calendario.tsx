@@ -2,12 +2,10 @@ import { AssignmentList } from "@/components/scheduling/AssignmentList";
 import { useScheduleSync } from "@/hooks/useScheduleSync";
 import { useDbVersion } from "@/lib/dataStore";
 import { idMaps } from "@/services/bootstrap";
-import { revisionApplies } from "@/utils/scheduleRules";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { listMySubjects } from "@/services/teacherService";
 import { db } from "@/lib/dataStore";
-import { weekDates } from "@/utils/dateFmt";
 import { Card } from "@/components/ui/card";
 
 export default function TeacherCalendar() {
@@ -17,7 +15,6 @@ export default function TeacherCalendar() {
   if (!user) return null;
   const subjects = listMySubjects(user.code);
   const schedules = db().schedules;
-  const days = weekDates();
 
   return (
     <div className="teacher-calendar-page">
