@@ -169,7 +169,7 @@ export function AppShell({ role, items, children, title }: Props) {
   );
 
   return (
-    <div className={cn("flex min-h-screen w-full flex-col bg-background text-foreground", "sia-global-shell", ["profesor", "alumno", "admin"].includes(role) && "sia-profesor-shell", mobileTabs && "sia-mobile-tabs")}>
+    <div className={cn("flex min-h-screen w-full flex-col bg-background text-foreground", "sia-global-shell", ["profesor", "alumno", "admin", "control"].includes(role) && "sia-profesor-shell", mobileTabs && "sia-mobile-tabs")}>
       {/* Barra institucional independiente: el logo ya no ensancha el sidebar. */}
       <header className="professor-topbar sticky top-0 z-40 flex h-24 shrink-0 items-center gap-4 border-b border-border bg-background/95 px-4 backdrop-blur lg:px-6">
         <div className="flex h-full w-40 shrink-0 items-center justify-start sm:w-52">
