@@ -1647,3 +1647,85 @@
   place-items: center !important;
   margin-inline: auto !important;
 }
+
+/* Móvil (panel del profesor): logo centrado arriba y navegación inferior fija. */
+.sia-bottom-nav { display: none; }
+@media (max-width: 767px) {
+  .sia-mobile-tabs .professor-topbar {
+    justify-content: center !important;
+    height: 4.75rem !important;
+    min-height: 4.75rem !important;
+    flex-basis: 4.75rem !important;
+  }
+  .sia-mobile-tabs .professor-topbar > :not(:first-child) { display: none !important; }
+  .sia-mobile-tabs .professor-topbar > div:first-child {
+    width: auto !important;
+    justify-content: center !important;
+  }
+  .sia-mobile-tabs .professor-topbar > div:first-child img { height: 3.9rem !important; }
+  .sia-mobile-tabs > .professor-menu-overlay { display: none !important; }
+  .sia-mobile-tabs > main { padding-bottom: calc(6.5rem + env(safe-area-inset-bottom)) !important; }
+
+  .sia-mobile-tabs > .sia-bottom-nav {
+    display: block;
+    position: fixed !important;
+    inset: auto 0 0 0;
+    z-index: 60 !important;
+    padding: .45rem .6rem calc(.45rem + env(safe-area-inset-bottom));
+    background: rgba(12, 22, 48, .82);
+    border-top: 1px solid rgba(148, 169, 235, .18);
+    box-shadow: 0 -10px 30px rgba(3, 8, 28, .35);
+    backdrop-filter: blur(14px) saturate(145%);
+    -webkit-backdrop-filter: blur(14px) saturate(145%);
+  }
+  .sia-bottom-nav ul {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .25rem;
+  }
+  .sia-global-shell .sia-bottom-nav .sia-bottom-nav-item {
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    align-items: center;
+    gap: .2rem;
+    padding: .3rem .2rem;
+    border: 0 !important;
+    border-radius: .9rem;
+    color: #aebcdd !important;
+    font-size: .72rem;
+    font-weight: 600;
+    line-height: 1.1;
+    background: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    filter: none !important;
+    transform: none !important;
+    transition: color .28s ease !important;
+  }
+  .sia-bottom-nav-icon {
+    display: grid;
+    width: 3rem;
+    height: 2rem;
+    place-items: center;
+    border-radius: 999px;
+    transition: background .28s ease, box-shadow .28s ease;
+  }
+  .sia-bottom-nav-icon svg { width: 1.3rem; height: 1.3rem; }
+  .sia-global-shell .sia-bottom-nav .sia-bottom-nav-item[data-active="true"] {
+    color: #fff !important;
+    font-weight: 750;
+  }
+  .sia-bottom-nav-item[data-active="true"] .sia-bottom-nav-icon {
+    color: #fff;
+    background: linear-gradient(105deg, #596cff, #258eae);
+    box-shadow: 0 6px 18px rgba(57, 93, 220, .3);
+  }
+  .sia-bottom-nav-item[data-active="false"]:active .sia-bottom-nav-icon { background: rgba(125, 153, 255, .13); }
+  .sia-bottom-profile {
+    position: absolute;
+    left: .75rem;
+    right: .75rem;
+    bottom: calc(100% + .6rem);
+  }
+}
