@@ -94,7 +94,7 @@ export default function ProfesorHome() {
       >
         <div>
           <h2 className="teacher-glow-title">
-            HOLI{firstName(user.name) ? ` ${firstName(user.name)}` : ""}
+            popo{firstName(user.name) ? ` ${firstName(user.name)}` : ""}
           </h2>
           <p className="teacher-subtitle">{dateLabel()}</p>
         </div>
