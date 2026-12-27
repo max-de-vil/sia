@@ -11,6 +11,7 @@ export interface Classroom {
   code: string;
   name: string;
 }
+export interface GroupClassroom { id: string; group_id: string; academic_period_id: string; classroom_id: string; }
 export interface TeachingAssignment {
   id: string;
   subject_id: string;
