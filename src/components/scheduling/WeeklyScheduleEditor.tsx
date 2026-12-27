@@ -61,8 +61,11 @@ export function WeeklyScheduleEditor() {
       return blockFor(day as typeof weekdays[number], Number(time.slice(0, 2)));
     }).sort((a,b) => weekdays.indexOf(a.day_of_week as typeof weekdays[number]) - weekdays.indexOf(b.day_of_week as typeof weekdays[number]) || a.start_time.localeCompare(b.start_time));
     const p = data.periods.find(x => x.id === period);
+    const now = new Date();
+    const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
+    const effectiveFrom = p?.starts_on && p.starts_on > today ? p.starts_on : today;
     setDraft({ expectedVersion: 0, subjectId: "", groupId: "", teacherId: teacher, periodId: period,
-      effectiveFrom: p?.starts_on || "", note: "", blocks });
+      effectiveFrom, note: "", blocks });
   }
   return <Card className="p-4 space-y-4">
     <div>
