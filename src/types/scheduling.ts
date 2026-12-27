@@ -1,4 +1,4 @@
-export type AssignmentStatus = "draft" | "confirmed" | "cancelled";
+export type AssignmentStatus = "draft" | "pending_teacher" | "changes_requested" | "agreed" | "confirmed" | "cancelled";
 export interface AcademicPeriod {
   id: string;
   code: string;
@@ -66,6 +66,9 @@ export interface AssignmentDraft {
 }
 export const STATUS_LABELS: Record<AssignmentStatus, string> = {
   draft: "Borrador",
+  pending_teacher: "Flujo anterior (no disponible)",
+  changes_requested: "Flujo anterior (no disponible)",
+  agreed: "Flujo anterior (no disponible)",
   confirmed: "Confirmada",
   cancelled: "Cancelada",
 };
