@@ -21,14 +21,13 @@ export function AssignmentList({
   const { user } = useAuth();
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
-  const [responses, setResponses] = useState<Record<string, string>>({});
   async function act(r: AssignmentRevision, action: string) {
     if (!user || busy) return;
     if (
       (action === "confirm" || action === "cancel") &&
       !window.confirm(
         action === "confirm"
-          ? "¿Publicar el horario acordado? Se comprobarán conflictos y alumnos del grupo."
+          ? "¿Confirmar y publicar este horario? Se comprobarán conflictos de profesor, grupo y aula."
           : "¿Cancelar esta revisión? No se eliminará el historial.",
       )
     )
@@ -36,7 +35,7 @@ export function AssignmentList({
     setBusy(r.id);
     setError("");
     try {
-      await transitionAssignment(r.id, r.version, action, responses[r.id] || "");
+      await transitionAssignment(r.id, r.version, action, "");
       await refreshAssignments(user.role, user.code);
     } catch (e) {
       setError(e instanceof Error ? e.message : String((e as { message?: string })?.message || e));
