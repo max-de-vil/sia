@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { AssignmentEditor } from "@/components/scheduling/AssignmentEditor";
 import { AssignmentList } from "@/components/scheduling/AssignmentList";
 import { TeacherTimetable } from "@/components/scheduling/TeacherTimetable";
+import { WeeklyScheduleEditor } from "@/components/scheduling/WeeklyScheduleEditor";
 import { CatalogSetup } from "@/components/scheduling/CatalogSetup";
 import { Choice } from "@/components/scheduling/Choice";
 import { useScheduleSync } from "@/hooks/useScheduleSync";
@@ -95,6 +96,7 @@ export default function AssignmentsPage() {
       </div>
       {error && <p role="alert">{error}</p>}
       <CatalogSetup />
+      <WeeklyScheduleEditor />
       {editor !== undefined && (
         <AssignmentEditor initial={editor || undefined} onClose={() => setEditor(undefined)} />
       )}
