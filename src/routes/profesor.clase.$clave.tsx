@@ -17,22 +17,34 @@ export default function ClasePage() {
   const now = new Date();
   const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
   useDbVersion();
+  const attendanceStartedKey = "sia:attendance-started:" + clave + ":" + today;
   const [started, setStarted] = useState(() => {
-    try { return sessionStorage.getItem("sia:attendance-started:" + clave + ":" + today) === "true"; }
+    try { return sessionStorage.getItem(attendanceStartedKey) === "true"; }
     catch { return false; }
   });
-  useEffect(() => {
-    try {
-      if (started) sessionStorage.setItem("sia:attendance-started:" + clave + ":" + today, "true");
-      else sessionStorage.removeItem("sia:attendance-started:" + clave + ":" + today);
-    } catch { /* storage unavailable */ }
-  }, [started, clave, today]);
   const [busy, setBusy] = useState(false);
   const [showAlreadyPassed, setShowAlreadyPassed] = useState(false);
   const [editRequested, setEditRequested] = useState(false);
   const subject = db().subjects.find((item) => item.clave_materia === clave);
   const students = studentsInSubject(clave);
   const passedToday = db().attendance.some((record) => record.materia_clave === clave && record.fecha === today);
+
+  // A stored "started" flag must never reopen the live roll call after any
+  // attendance for this subject/date has been persisted. This also cleans up
+  // stale tabs and applies uniformly to every subject.
+  useEffect(() => {
+    try {
+      if (passedToday) {
+        sessionStorage.removeItem(attendanceStartedKey);
+        sessionStorage.removeItem("sia:attendance:" + (user?.code ?? "") + ":" + clave + ":" + today + ":index");
+        setStarted(false);
+      } else if (started) {
+        sessionStorage.setItem(attendanceStartedKey, "true");
+      } else {
+        sessionStorage.removeItem(attendanceStartedKey);
+      }
+    } catch { /* storage unavailable */ }
+  }, [passedToday, started, attendanceStartedKey, user?.code, clave, today]);
 
   function beginAttendance() {
     if (passedToday) {
@@ -54,14 +66,14 @@ export default function ClasePage() {
           <h2>{subject.nombre}</h2>
           <p>Aula {subject.aula || "Sin asignar"} · {students.length} alumnos inscritos</p>
         </div>
-        {!started && (
+        {(!started || passedToday) && (
           <Button className="teacher-primary-action" onClick={beginAttendance}>
             Pase de lista
           </Button>
         )}
       </header>
 
-      {started && user && (
+      {started && !passedToday && user && (
         <InteractiveAttendance
           key={`${clave}|${today}`}
           students={students}
