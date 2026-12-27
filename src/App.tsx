@@ -30,7 +30,6 @@ import AdminLayout from "@/routes/admin";
 import AdminHome from "@/routes/admin.index";
 import AdminUsuarios from "@/routes/admin.usuarios";
 import AdminHorarios from "@/routes/admin.horarios";
-import AdminImportar from "@/routes/admin.importar";
 import AdminEstadisticas from "@/routes/admin.estadisticas";
 
 import ControlLayout from "@/routes/control";
