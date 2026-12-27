@@ -1,27 +1,27 @@
-# Asignación de horarios — plan técnico
+# Asignación de horarios
 
-## 1. Alcance y bloqueo previo
+## 1. Alcance y requisito previo
 
-Gestión real en Administrativo: materia → grupo → profesor → bloques → acuerdo → confirmación → calendarios/PDF. No crear demo ni habilitar Lovable Cloud. Ahora solo se prepara el plan: no se modifica aplicación, BD ni despliegue.
+Gestión real: materia → grupo → profesor → bloques → acuerdo → confirmación → calendarios/PDF. No crear demo ni habilitar Lovable Cloud. Ahora solo se prepara el plan: no modificar aplicación, BD ni despliegue.
 
-**No puedo confirmar el esquema desplegado.** `src/lib/supabase.ts` toma URL/key de variables; solo encontré `.env.example` vacío. No hay referencia Supabase en configuración, conexión PG ni conexiones externas disponibles. `.lovable/project.json` identifica una plantilla, no la BD. Los SQL del repo no prueban su aplicación.
+**No puedo confirmar el esquema desplegado.** `src/lib/supabase.ts` usa variables; solo encontré `.env.example` vacío. No hay referencia Supabase en configuración, conexión PG ni conexiones externas disponibles. `.lovable/project.json` identifica una plantilla, no la BD. Los SQL no prueban su aplicación.
 
-**Dato mínimo necesario:** URL pública del Supabase externo o project ref, sin secretos. Después será necesario acceso autorizado de solo lectura o resultados de consultas del propietario en SQL Editor. Identificación no equivale a acceso; no pedir service role ni contraseña por chat.
+**Dato mínimo requerido:** URL pública del Supabase externo o project ref, sin secretos. Después será necesario acceso autorizado de solo lectura o resultados del propietario en SQL Editor; identificarlo no garantiza acceso. No pedir service role ni contraseña por chat.
 
-Primero comparar esquema real con `schema.sql` y `0002`–`0013`: tablas/columnas/enums, constraints/FKs/índices, grants, RLS efectiva (`pg_class`, `pg_policies`), funciones/EXECUTE, vistas y publicación Realtime; historial de migraciones si existe. Consultar catálogos PostgreSQL y datos reales, no solo documentación.
+Auditar primero esquema efectivo contra `schema.sql` y `0002`–`0013`: columnas/enums, constraints/FKs/índices, grants, RLS habilitada y `pg_policies`, funciones/EXECUTE, vistas, publicación Realtime e historial de migraciones si existe. Consultar catálogos PostgreSQL y filas reales.
 
-Auditar conteos y anomalías sin PII: materias duplicadas/incompletas; horarios inválidos/repetidos/cruzados; matrículas fuera de grupo; asistencias sin matrícula; fechas históricas y aulas con alias. Verificar `careers`: la regla es BGUDG única, sin IELC. Si hay otras filas, detener y acordar conversión, sin borrarlas ni ejecutar seed. Entregar matriz «repo/desplegado/diferencia/acción» y mapa de backfill. La migración abajo queda condicionada a esa evidencia.
+Auditar conteos y anomalías sin PII: materias duplicadas/incompletas, horarios inválidos/repetidos/cruzados, matrículas fuera de grupo, asistencias sin matrícula, fechas históricas y alias de aulas. Verificar `careers`: BGUDG única, sin IELC. Si hay otras filas, detener y acordar conversión sin borrarlas ni ejecutar seed. Entregar matriz «repo/desplegado/diferencia/acción» y mapa de backfill. La migración propuesta queda condicionada a esa evidencia.
 
-## 2. Hallazgos verificados en el repo
+## 2. Hallazgos confirmados en el repo
 
-- `subjects.code` es único global; contiene profesor/grupo/aula. `schedules.subject_id` depende de ese modelo.
-- `enrollments` único `(student_id,subject_id)`; `attendances` único `(student_id,subject_id,attendance_date)`. Existe `end_time > start_time`, no restricciones de solapamiento en el schema revisado.
+- `subjects.code` único global y profesor/grupo/aula acoplados; `schedules.subject_id` depende del catálogo.
+- Unicidades actuales: matrícula `(student_id,subject_id)` y asistencia `(student_id,subject_id,attendance_date)`. Existe fin > inicio, no constraints de solapamiento en el schema revisado.
 - `admin.horarios.tsx` es lectura. `addSubject` llama a `upsert_subject`, que sobrescribe impartición por código; `addSchedule` inserta por materia.
-- Bootstrap reduce UUID a código; `subjectIdByCode` y los tipos/store no distinguen imparticiones. Profesor, alumno, Control Escolar y CSV comparten filtros por clave: adaptar solo horarios dejaría mezclas.
-- `recordAttendance` comprueba escritura antes de actualizar store: mantenerlo como único punto de escritura de asistencia.
-- SQL documentado: `0008` permite leer schedules a cualquier autenticado; enrollments/attendances dependen de `subjects.teacher_id`; `0010` usa ese join para perfiles de alumnos y protege email/tutor; `0013` autoriza edición al titular. No bastan para propuestas privadas ni imparticiones paralelas.
-- `0002` resuelve identidad vía `profiles.auth_user_id`; `0008` agrega `control_escolar`, ausente en `src/types/db.ts` Role. Revisar SQL efectivo: comentarios/README están parcialmente desactualizados.
-- No hay periodo académico en el modelo revisado. Exportador actual es CSV/XLSX, sin generador PDF instalado. Seed contiene carreras demo distintas de BGUDG; no ejecutarlo.
+- Bootstrap reduce UUID a código; `subjectIdByCode`, tipos/store, profesor, alumno, Control Escolar y CSV no distinguen imparticiones.
+- Mantener `recordAttendance` como única escritura de asistencia y su comprobación de filas antes de actualizar store.
+- RLS documentada: `0008` permite schedules a cualquier autenticado; matrículas/asistencias dependen de `subjects.teacher_id`; `0010` usa ese join para perfiles de alumnos y protege email/tutor; `0013` autoriza edición al titular. No bastan para propuestas privadas ni imparticiones paralelas.
+- `0002` resuelve identidad vía `profiles.auth_user_id`; `0008` agrega control_escolar, ausente en el tipo DB Role. Verificar SQL efectivo: README/comentarios están parcialmente desactualizados.
+- Sin periodo académico en el modelo revisado; exportación CSV/XLSX sin generador PDF instalado. Seed contiene carreras demo distintas de BGUDG; no ejecutarlo.
 
 ## 3. Modelo objetivo
 
@@ -33,79 +33,75 @@ groups + students + academic_periods → group_memberships
 teaching_assignments + students → enrollments → attendances
 ```
 
-- **subjects:** conservar UUID/código/nombre/carrera/semestre; unicidad normalizada `(code,semester,career_id)`. Sustituir unicidad global al cortar consumidores ambiguos. Profesor/grupo/aula antiguos permanecen deprecados, no son fuente nueva.
-- **academic_periods:** UUID, código/nombre, fechas y zona institucional. Periodo escolar no es semestre curricular; no inventar periodo histórico.
-- **teaching_assignments:** UUID estable, subject/group/teacher/period y revisión oficial. Evitar duplicado activo exacto de esa combinación, nunca unicidad por materia. Permite muchos grupos/profesores. Cambiar profesor crea otra impartición con vigencia, no reescribe historial.
-- **assignment_revisions:** asignación, versión, estado, vigencia efectiva y actor/fecha de creación, acuerdo y confirmación. Propuesta separada de versión oficial.
-- **schedules:** conservar IDs; agregar assignment_id y revision_id, validar que coincidan. Bloques pertenecen a revisión de impartición. Conservar día/horas/texto legado; classroom_id obligatorio para confirmar.
-- **classrooms:** identidad y código normalizado único; revisar alias existentes para no omitir conflictos por diferencias de escritura.
-- **group_memberships:** alumno/grupo/periodo/vigencia; evita que cambiar `students.group_id` reescriba pertenencia histórica. Inicializar solo relaciones verificables.
-- **enrollments:** añadir assignment_id, origen/vigencia; único `(student_id,assignment_id)`. Conservar ID/fecha/subject_id legado. Sigue siendo la única matrícula concreta, sin tabla paralela de inscripciones.
-- **attendances:** añadir assignment_id; único `(student_id,assignment_id,attendance_date)` y validar matrícula correspondiente. Preservar IDs/fechas/status/registered_by/check_in_time. Una asistencia diaria por impartición, no por bloque; sin recalcular registros.
+- **subjects:** conservar UUID/código/nombre/carrera/semestre; unicidad normalizada `(code,semester,career_id)`. Cambiar unicidad global al cortar consumidores ambiguos. Campos profesor/grupo/aula antiguos permanecen deprecados, no son fuente nueva.
+- **academic_periods:** UUID, código/nombre, fechas y zona institucional. Periodo no es semestre curricular; no inventar periodo histórico.
+- **teaching_assignments:** UUID estable, materia/grupo/profesor/periodo y revisión oficial. Evitar duplicado activo exacto de esa combinación, nunca por materia. Permitir muchos grupos/profesores; cambiar profesor crea impartición con vigencia, no reescribe historial.
+- **assignment_revisions:** asignación, versión, estado, vigencia y actor/fecha de creación/acuerdo/confirmación. Propuesta separada de versión publicada.
+- **schedules:** conservar IDs; añadir assignment_id/revision_id y validar consistencia. Bloques pertenecen a revisión de impartición; conservar texto de aula legado y exigir classroom_id al confirmar.
+- **classrooms:** UUID/código normalizado único; revisar alias para detectar el mismo recurso.
+- **group_memberships:** alumno/grupo/periodo/vigencia; conserva pertenencia histórica al cambiar `students.group_id`. Inicializar solo relaciones verificables.
+- **enrollments:** añadir assignment_id, origen/vigencia; único alumno/asignación. Conservar IDs/fechas/subject_id legado; sigue siendo matrícula única, sin tabla paralela.
+- **attendances:** añadir assignment_id; único alumno/asignación/fecha y validar inscripción correspondiente. Preservar IDs/fechas/status/autor/horas; una asistencia diaria por impartición, no por bloque.
 
 ## 4. Estados y permisos propuestos
 
 | Revisión | Administrativo (admin) | Profesor asignado | Alumno |
 |---|---|---|---|
 | Borrador | Crear/editar/enviar | No visible | No |
-| Pendiente | Retirar/cancelar | Ver, aceptar o rechazar con observación | No |
-| Acordada | Confirmar o retirar para corregir | Consultar acuerdo | No |
-| Confirmada | Proponer sustituta/cancelar con vigencia | Horario oficial | Solo el propio |
+| Pendiente | Retirar/cancelar | Ver y aceptar/rechazar con observación | No |
+| Acordada | Confirmar o retirar para corregir | Ver acuerdo | No |
+| Confirmada | Proponer sustituta/cancelar con vigencia | Horario oficial | Solo propio |
 | Rechazada | Crear borrador corregido | Ver respuesta | No |
-| Cancelada | Consultar auditoría | Consultar si corresponde | No como horario futuro |
+| Cancelada | Auditoría | Consultar si corresponde | No horario futuro |
 
-Recomendación: profesor acepta y Administrativo confirma/publica; no confirmar unilateralmente pendiente. Cambiar bloques invalida aceptación. Versión esperada + lock de fila evita aceptar datos desactualizados. Nueva propuesta no oculta versión confirmada anterior; sustitución efectiva no altera días impartidos. Cancelar no borra matrículas/asistencias.
+Recomendación: profesor acepta, admin confirma/publica; no confirmar pendiente unilateralmente. Cambiar bloques invalida aceptación. Versión esperada y lock de fila evita aprobar datos distintos. Sustituta no oculta versión oficial hasta confirmarse; vigencia nueva no altera días impartidos. Cancelar no borra matrícula/asistencia.
 
-Secretaria usa el rol admin del perfil Administrativo. Control Escolar conserva lectura oficial, no gana escritura ni borradores. No crear roles ni modificar Auth; verificar permisos reales de helpers actuales.
+Secretaria usa admin del perfil Administrativo. Control Escolar conserva lectura oficial, sin escritura/borradores. No crear rol ni cambiar Auth.
 
-## 5. Confirmación, RLS y matrícula automática
+## 5. Transacciones, RLS y matrícula
 
-RPCs transaccionales: guardar borrador/bloques, enviar, responder, confirmar y cancelar; idempotentes, con auditoría de transiciones. Validar actor con sesión y helpers reales, no con rol/profesor enviados por UI. SECURITY DEFINER con search_path fijo, nombres cualificados, EXECUTE restringido y autorización interna.
+RPCs idempotentes para guardar borrador/bloques, enviar, responder, confirmar y cancelar, con auditoría de transiciones. Autorizar con sesión/helpers reales, no rol o profesor de UI. SECURITY DEFINER con search_path fijo, nombres cualificados y EXECUTE restringido con autorización interna.
 
-Confirmar valida acuerdo/versión, grupo/carrera/semestre, profesor activo, periodo/vigencia, bloques y cruces; sincroniza matrículas del grupo y publica revisión **en una transacción**. Fallo implica rollback completo y ningún éxito optimista. Insertar matrículas con conflicto seguro; reintentar no duplica. Altas/cambios de pertenencia usan el mismo sincronizador, cierran vigencias anteriores sin borrar y añaden nuevas. Backfill no inscribe retroactivamente a alumnos que no estaban inscritos.
+Confirmar valida acuerdo/versión, grupo/carrera/semestre, profesor activo, periodo/vigencia, bloques y conflictos; sincroniza matrículas del grupo y publica revisión **en una transacción**. Fallo revierte todo. Reintentar no duplica matrícula. Altas/cambios de pertenencia usan el mismo sincronizador: cerrar vigencias anteriores sin borrar y añadir nuevas. Backfill no inscribe retroactivamente a quien no estaba inscrito.
 
-RLS/grants mínimos explícitos e índices en FKs/filtros para todas las tablas nuevas. Admin lee propuestas; profesor solo las propias enviadas; alumno solo versión confirmada autorizada por su pertenencia/matrícula. Aplicar también a schedules: ocultar padre no oculta bloques. Retirar policies permisivas antiguas que se sumarían por OR. Vistas invoker; ninguna vista/RPC/PDF puede filtrar propuestas al alumno.
+Grants mínimos, RLS e índices FKs/filtros en cada tabla nueva. Admin lee propuestas; profesor solo propias enviadas; alumno solo versión oficial autorizada por matrícula/pertenencia. Aplicar también a bloques: ocultar padre no oculta schedules. Retirar policies permisivas antiguas que se suman por OR; vistas invoker y RPC/PDF sin fugas.
 
-Reescribir policies de enrollments/attendances y join profesor-alumno de profiles por asignación/matrícula. Profesor escribe únicamente su impartición y alumnos inscritos; no usar registered_by como bypass global. Mantener lectura propia del historial tras terminar/cancelar; no ampliar escritura histórica por cancelación. Preservar protección email/tutor, identidad Auth y Edge Functions actuales.
+Policies de matrículas/asistencias y join profesor-alumno de profiles pasan a asignación/inscripción. Profesor escribe solo su impartición y alumnos inscritos; registered_by no es bypass global. Mantener historial propio tras terminar/cancelar, sin ampliar escritura histórica. Preservar protección email/tutor, helpers Auth y Edge Functions actuales.
 
-## 6. Solapamientos y calendarios
+## 6. Conflictos y actualización automática
 
-Intervalos `[inicio,fin)`: bloques contiguos válidos; fin <= inicio inválido. Detectar bloques internos duplicados/cruzados y cruces de profesor, grupo o aula con horarios oficiales. Comparar día y ocurrencias reales dentro de vigencias, incluso periodos superpuestos. Excluir versión sustituida solo desde la vigencia nueva.
+Intervalos `[inicio,fin)`: contiguos válidos; fin <= inicio inválido. Detectar bloques internos repetidos/cruzados y cruces de profesor/grupo/aula con oficiales. Comparar día y ocurrencias reales dentro de vigencias, incluso periodos superpuestos; excluir versión sustituida solo desde vigencia nueva.
 
-Borrador muestra advertencias; pendiente/acordada no reserva recursos. Confirmación revalida y bloquea conflicto. Locks transaccionales por profesor/grupo/aula, en orden determinista, serializan confirmaciones concurrentes; todos los caminos, incluido CSV, usan estas reglas. No basta consultar antes de insertar en navegador. Devolver recurso/materia/grupo/día/horas del conflicto.
+Borrador advierte; pendiente/acordada no reserva recursos. Confirmación revalida y bloquea conflictos. Locks transaccionales por profesor/grupo/aula en orden determinista evitan dos confirmaciones concurrentes; CSV usa las mismas reglas. No basta consultar antes de insertar desde navegador. Informar recurso/materia/grupo/día/horas en conflicto.
 
-Calendarios leen la misma versión oficial, sin copiar horarios. Refrescar store tras mutación confirmada. Realtime autenticado acotado a cambios autorizados de asignaciones/matrículas dispara refetch; limpiar suscripciones y refrescar al reconectar. Si no está disponible, polling moderado en pestaña visible y al recuperar foco, con intervalo explícito. Verificar publicación/RLS antes de habilitar; sin canales públicos ni suscripción global indiscriminada.
+Calendarios leen la misma versión oficial, sin copias. Refrescar store tras mutación. Realtime autenticado/acotado dispara refetch; limpiar suscripciones y refrescar al reconectar. Si no está disponible: polling moderado visible y al recuperar foco, con intervalo explícito. Auditar publicación/RLS antes; sin canales públicos ni suscripciones globales.
 
-## 7. Migración no destructiva
+## 7. Migración segura
 
-1. Auditoría real; respaldo/restauración del propietario y ensayo en entorno separado autorizado. No repetir schema ni seed.
-2. Migración aditiva: tablas/columnas nullable, grants/RLS/índices; FKs NOT VALID donde proceda. Mantener constraints originales hasta cortar clientes viejos.
-3. Backfill idempotente con mapa legado→asignación/revisión/periodo. Conservar UUID de subjects; resolver catálogo duplicado sin borrar originales. Añadir referencias a schedules/enrollments/attendances sin cambiar registros originales.
-4. Ambigüedades quedan intactas en lector legado y reporte administrativo. No deducir grupo histórico del grupo actual ni profesor solo de registered_by. No inventar periodo para cumplir NOT NULL. Horarios antiguos siguen oficiales mediante revisión confirmada de origen legado solo con equivalencia validada; documentar conflictos preexistentes sin borrarlos.
-5. Frontend compatible en prueba: UUID de catálogo/asignación y lectura legado. Bloquear creación paralela mientras haya consumidores por código. Conciliar conteos, IDs y sumas por estado antes/después.
-6. Corte coordinado autorizado: reemplazar unicidades antiguas, RPCs y policies; validar FKs, exigir assignment_id en escrituras nuevas, cerrar API vieja ambigua. NOT NULL global solo sin legado pendiente. Conservar columnas deprecadas.
-7. Reversión: antes del corte puede volver cliente anterior. Tras imparticiones paralelas ya no es compatible; desactivar nuevas escrituras y restaurar versión compatible/corrección hacia adelante. Nunca borrar datos para simular rollback.
+1. Auditoría real; respaldo/restauración del propietario y ensayo separado autorizado. No repetir schema/seed.
+2. Fase aditiva: tablas/columnas nullable, grants/RLS/índices y FKs NOT VALID donde proceda; conservar constraints originales.
+3. Backfill idempotente con mapa legado→asignación/revisión/periodo; conservar UUID de subjects y todos los registros. Resolver duplicados sin borrar originales; añadir referencias a horarios/matrículas/asistencias.
+4. Ambigüedades intactas en lector legado/reporte. No inferir grupo histórico del actual, profesor solo de registered_by ni periodo ficticio. Horarios antiguos siguen oficiales mediante revisión de origen legado solo con equivalencia validada; documentar conflictos sin eliminarlos.
+5. Cliente compatible en prueba: UUID y lector legado; bloquear creación paralela mientras existan consumidores por código. Conciliar conteos/IDs/sumas por estado antes/después.
+6. Corte coordinado autorizado: reemplazar unicidades/RPCs/policies, validar FKs, exigir assignment_id nuevo y cerrar API vieja ambigua. NOT NULL global solo sin legado pendiente; columnas deprecadas permanecen.
+7. Reversión: antes del corte puede volver cliente anterior; después de imparticiones paralelas no es compatible. Desactivar nuevas escrituras y usar versión compatible/corrección hacia adelante, nunca borrar para simular rollback.
 
-## 8. Interfaz, PDF y archivos
+## 8. Pantallas, PDF y archivos afectados
 
-Reutilizar `/admin/horarios` como **Asignación de horarios**: filtros periodo/semestre/grupo/profesor/estado, listado, editor multibloque, conflictos, acuerdo y confirmación. Horario completo por profesor con propuestas diferenciadas. Profesor recibe acuerdos en calendario; alumno solo horario oficial.
+Reutilizar `/admin/horarios`: «Asignación de horarios», filtros periodo/semestre/grupo/profesor/estado, editor multibloque, conflictos/acuerdo/confirmación y horario completo por profesor. Propuestas diferenciadas; profesor responde en calendario; alumno ve solo oficiales.
 
-PDF: `pdf-lib` bajo demanda, texto vectorial, A4 horizontal, encabezados repetidos y tabla completa multipágina. Institución verificada (README dice Preparatoria Regional de Tala), profesor/código, periodo, semestre por materia, código/nombre, grupo, aula, día/horas, emisión y páginas. No inventar firma/sello. Logo local verificado; no depender de captura DOM/colores CSS/imagen remota.
+PDF con `pdf-lib` bajo demanda: texto vectorial, A4 horizontal, encabezados repetidos y tabla multipágina; institución verificada (README dice Preparatoria Regional de Tala), profesor/código, periodo, semestre, materias/códigos, grupos, aulas/días/horas, emisión/páginas. Sin firma/sello inventado; logo local verificado, no capturas DOM ni dependencia remota.
 
-Impresión local con `window.print()`, sin menú/recortes; separada de descargar PDF. Preparar Blob antes del clic final, MIME PDF, URL revocada con demora; abrir/compartir como fallback móvil. No subir horarios a terceros.
+Imprimir con estilos locales/window.print, separado de descargar. Preparar Blob antes del clic final, MIME PDF y URL revocada con demora; abrir/compartir como fallback móvil. No subir horarios a terceros.
 
-**Nuevos:** SQL aditivo/backfill/corte en `supabase/0014`–`0016` (números según auditoría); `src/services/{assignmentService,schedulePdfService}.ts`; `src/components/scheduling/{AssignmentEditor,AssignmentList,TeacherTimetable,AgreementPanel}.tsx`; `src/utils/scheduleRules.ts` y tests; `src/hooks/useScheduleSync.ts`.
+**Nuevos:** SQL aditivo/backfill/corte `supabase/0014`–`0016` (números tras auditar); `src/services/{assignmentService,schedulePdfService}.ts`; `src/components/scheduling/{AssignmentEditor,AssignmentList,TeacherTimetable,AgreementPanel}.tsx`; `src/utils/scheduleRules.ts` y tests; `src/hooks/useScheduleSync.ts`.
 
-**Modificar:** tipos DB/UI, dataStore, bootstrap; servicios admin/teacher/student/control/csv; csvTemplates; rutas admin/horarios/materias; profesor inicio/clases/calendario/grupos/manual/detalle; alumno inicio/calendario/materias/historial y filtro/tests; componentes attendance InteractiveAttendance/cardSession y tests solo para identidad; filtros/reportes Control Escolar; `src/App.tsx`; package.json vía gestor para PDF; README/AGENTS/roadmap al implementar.
+**Modificar:** `src/types/{db,index}.ts`, `src/lib/dataStore.ts`, servicios bootstrap/admin/teacher/student/control/csv, csvTemplates; rutas admin/horarios/materias; profesor inicio/clases/calendario/grupos/manual/detalle; alumno inicio/calendario/materias/historial/filtro y tests; attendance InteractiveAttendance/cardSession y tests solo identidad; filtros/reportes Control Escolar; `src/App.tsx`; package.json vía gestor para PDF; README/AGENTS/roadmap al implementar.
 
-Detalle por UUID de asignación; enlace antiguo por clave resuelve solo coincidencia única autorizada o pide elegir, nunca la primera. Reutilizar historial con filtro por asignación y compatibilidad materia legado. CSV separa catálogo/asignación/bloques y rechaza ambigüedades sin sobrescribir profesor. No cambiar fórmulas/umbrales, cámara/audio ni estilos globales.
+Detalle por UUID; enlace legado por clave resuelve solo coincidencia única autorizada o exige elegir, nunca la primera. Reutilizar historial por asignación con compatibilidad materia legado. CSV separa catálogo/asignación/bloques y rechaza ambigüedades sin sobrescribir profesores. No cambiar fórmulas/umbrales, cámara/audio ni estilos globales.
 
-## 9. Verificación y entrega
+## 9. Verificación
 
-- Pruebas unitarias de horarios/identidad; integración SQL por rol, grants/RLS y dos confirmaciones concurrentes.
-- Misma materia en dos grupos/profesores: calendario, alumnos, escritura e historial aislados; ninguna propuesta visible por consultas directas del alumno/profesor ajeno.
-- Aceptar no publica; confirmar actualiza sesiones abiertas; fallo no publica/duplica; reintento idempotente.
-- Contiguidad/cruces/vigencias/revisiones/cancelaciones y cambio de grupo sin mover asistencia histórica.
-- Conciliación íntegra de datos y regresión QR/lista/edición/CSV; mocks no sustituyen pruebas reales.
-- Descarga PDF ejercitada en navegador, archivo no vacío, todas las filas/páginas legibles; impresión y fallback móvil.
-- TypeScript con oj/tsgo, lint y build al implementar; revisión de diff. Sin ejecutar migración ni desplegar hasta autorización y resolución del bloqueo.
+Tests unitarios de horarios/identidad e integración SQL por rol/grants/RLS/concurrencia. Probar misma materia en dos grupos/profesores: calendarios, alumnos, escritura e historial aislados; ninguna propuesta visible por consultas directas de alumno/profesor ajeno. Aceptar no publica; confirmar actualiza sesiones abiertas; fallo/reintento no publica ni duplica.
+
+Probar contigüidad/cruces/vigencias/revisiones/cancelación y cambios de grupo sin mover asistencia antigua. Conciliar datos y regresión QR/lista/edición/CSV: mocks no sustituyen BD real. Descargar PDF en navegador y verificar archivo legible con todas las páginas; impresión/fallback móvil. TypeScript con oj/tsgo, lint, build y diff al implementar. Sin ejecutar migración ni desplegar hasta autorización y resolución del bloqueo.
