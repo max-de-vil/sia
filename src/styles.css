@@ -1844,3 +1844,29 @@
     animation: sia-page-enter .34s cubic-bezier(.22, 1, .36, 1) backwards;
   }
 }
+
+
+/* Shared responsive dashboard system: professor visual language across every role. */
+.sia-profesor-shell main h2,
+.sia-profesor-shell main h3 {
+  text-shadow: 0 0 16px rgba(126, 103, 255, .18), 0 0 28px rgba(49, 212, 220, .08);
+}
+.sia-profesor-shell main .teacher-glow-title {
+  color: #f5f7ff;
+  text-shadow: 0 0 10px rgba(139, 120, 255, .24), 0 0 24px rgba(49, 212, 220, .12);
+}
+.sia-profesor-shell .teacher-dashboard {
+  width: 100%;
+  max-width: 1600px;
+  margin-inline: auto;
+}
+@media (max-width: 640px) {
+  .sia-profesor-shell .teacher-dashboard { gap: 1.15rem; }
+  .sia-profesor-shell .teacher-hero { align-items: flex-start; }
+  .sia-profesor-shell .teacher-hero h2 { font-size: clamp(1.85rem, 7vw, 2.2rem); line-height: 1.15; }
+  .sia-profesor-shell main .grid { min-width: 0; }
+  .sia-profesor-shell main .grid > * { min-width: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sia-profesor-shell .teacher-dashboard * { scroll-behavior: auto !important; }
+}
