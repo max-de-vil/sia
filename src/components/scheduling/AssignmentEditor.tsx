@@ -8,6 +8,11 @@ import { Choice } from "./Choice";
 import { saveAssignment, refreshAssignments, transitionAssignment } from "@/services/assignmentService";
 import { DAYS } from "@/types/scheduling";
 import type { AssignmentDraft, ScheduleBlock } from "@/types/scheduling";
+const SHIFT_PERIODS = {
+  morning: [["07:00","07:45"],["07:45","08:30"],["08:30","09:15"],["10:15","11:00"],["11:00","11:45"],["11:45","12:30"]],
+  afternoon: [["14:00","14:40"],["14:40","15:20"],["15:20","16:00"],["17:00","17:40"],["17:40","18:20"],["18:20","19:00"]],
+} as const;
+type Shift = keyof typeof SHIFT_PERIODS;
 const emptyBlock = (): ScheduleBlock => ({
   day_of_week: "monday",
   start_time: "",
@@ -39,12 +44,16 @@ export function AssignmentEditor({
   const [error, setError] = useState("");
   const [subjectQuery, setSubjectQuery] = useState("");
   const [groupQuery, setGroupQuery] = useState("");
+  const [shift, setShift] = useState<Shift>(initial && data.rawGroups.find(g=>g.id===initial.groupId)?.shift==="afternoon" ? "afternoon" : "morning");
   const change = (key: keyof AssignmentDraft, value: string) =>
     setDraft((d) => ({ ...d, [key]: value }));
   const selected = data.catalog.find((s) => s.id === draft.subjectId);
   const groups = data.rawGroups.filter(
-    (g) => !selected || (g.career_id === selected.career_id && g.semester === selected.semester),
+    (g) => g.shift === shift && (!selected || (g.career_id === selected.career_id && g.semester === selected.semester)),
   );
+  const selectedGroup = data.rawGroups.find(g => g.id === draft.groupId);
+  const selectedShift: Shift = selectedGroup?.shift === "afternoon" ? "afternoon" : "morning";
+  const periodsForShift = SHIFT_PERIODS[selectedShift];
   const groupRoom = data.groupClassrooms.find(x => x.group_id === draft.groupId && x.academic_period_id === draft.periodId);
   const groupRoomName = data.classrooms.find(x => x.id === groupRoom?.classroom_id);
   async function submit(e: React.FormEvent) {
@@ -82,10 +91,15 @@ export function AssignmentEditor({
             {selected && <p className="text-xs text-muted-foreground">Materia seleccionada: {selected.name}</p>}
           </div>
           <div className="grid gap-1 text-sm">
-            <label htmlFor="group-search" className="font-medium">Buscar grupo y turno</label>
-            <Input id="group-search" placeholder="Ej. 6° B · Matutino" value={groupQuery} disabled={!!draft.assignmentId} onChange={e=>setGroupQuery(e.target.value)}/>
+            <label className="font-medium">Turno</label>
+            <div className="flex gap-2">
+              <Button type="button" size="sm" variant={shift === "morning" ? "default" : "outline"} onClick={() => {setShift("morning");setGroupQuery("");setDraft(d=>({...d,groupId:""}));}}>Matutino</Button>
+              <Button type="button" size="sm" variant={shift === "afternoon" ? "default" : "outline"} onClick={() => {setShift("afternoon");setGroupQuery("");setDraft(d=>({...d,groupId:""}));}}>Vespertino</Button>
+            </div>
+            <label htmlFor="group-search" className="font-medium">Buscar grupo</label>
+            <Input id="group-search" placeholder="Buscar grupo…" value={groupQuery} disabled={!!draft.assignmentId} onChange={e=>setGroupQuery(e.target.value)}/>
             <div className="max-h-40 overflow-y-auto rounded-md border border-border">
-              {groups.filter(g=>(g.name+" "+g.semester+" "+(g.shift==="morning"?"Matutino":"Vespertino")).toLocaleLowerCase("es").includes(groupQuery.toLocaleLowerCase("es"))).map(g=><button type="button" key={g.id} disabled={!!draft.assignmentId} onClick={()=>{const room=data.groupClassrooms.find(x=>x.group_id===g.id&&x.academic_period_id===draft.periodId);setDraft(d=>({...d,groupId:g.id,blocks:d.blocks.map(b=>({...b,classroom_id:room?.classroom_id||""}))}));}} className={"block w-full border-b border-border px-3 py-2 text-left text-sm hover:bg-accent "+(draft.groupId===g.id?"bg-accent font-semibold":"")}>{g.name} · {g.semester}° · {g.shift==="morning"?"Matutino":"Vespertino"}</button>)}
+              {groups.filter(g=>(g.name+" "+g.semester).toLocaleLowerCase("es").includes(groupQuery.toLocaleLowerCase("es"))).map(g=><button type="button" key={g.id} disabled={!!draft.assignmentId} onClick={()=>{const room=data.groupClassrooms.find(x=>x.group_id===g.id&&x.academic_period_id===draft.periodId);setDraft(d=>({...d,groupId:g.id,blocks:d.blocks.map(b=>({...b,classroom_id:room?.classroom_id||""}))}));}} className={"block w-full border-b border-border px-3 py-2 text-left text-sm hover:bg-accent "+(draft.groupId===g.id?"bg-accent font-semibold":"")}>{g.name} · {g.semester}° · {g.shift==="morning"?"Matutino":"Vespertino"}</button>)}
             </div>
           </div>
           {initial?.teacherId ? (
@@ -153,25 +167,19 @@ export function AssignmentEditor({
                   }
                   options={Object.entries(DAYS).map(([value, label]) => ({ value, label }))}
                 />
-                {(["start_time", "end_time"] as const).map((key) => (
-                  <label key={key} className="grid gap-1 text-sm">
-                    {key === "start_time" ? "Inicio" : "Fin"}
-                    <Input
-                      aria-label={`${key === "start_time" ? "Inicio" : "Fin"} bloque ${i + 1}`}
-                      type="time"
-                      required
-                      value={b[key]}
-                      onChange={(e) =>
-                        setDraft((d) => ({
-                          ...d,
-                          blocks: d.blocks.map((x, j) =>
-                            j === i ? { ...x, [key]: e.target.value } : x,
-                          ),
-                        }))
-                      }
-                    />
-                  </label>
-                ))}
+                <label className="grid gap-1 text-sm sm:col-span-2">
+                  Periodo de clase (horario fijo)
+                  <select className="h-10 rounded-md border border-input bg-background px-3"
+                    value={String(Math.max(0, periodsForShift.findIndex(([start,end]) => start === b.start_time && end === b.end_time)))}
+                    onChange={(e) => {
+                      const [start,end] = periodsForShift[Number(e.target.value)];
+                      setDraft(d => ({...d,blocks:d.blocks.map((x,j)=>j===i?{...x,start_time:start,end_time:end}:x)}));
+                    }}>
+                    {periodsForShift.map(([start,end],index)=><option key={start} value={index}>{index+1}.ª clase · {start}–{end}</option>)}
+                    {!periodsForShift.some(([start,end])=>start===b.start_time&&end===b.end_time) && <option value="legacy" disabled>{b.start_time}–{b.end_time} · horario anterior (conservado)</option>}
+                  </select>
+                  <span className="text-xs text-muted-foreground">{selectedShift === "morning" ? "Receso: 09:15–10:15" : "Receso: 16:00–17:00"}</span>
+                </label>
                 <div className="rounded-md border border-border p-3 text-sm">
                   <span className="text-muted-foreground">Aula automática</span>
                   <p className="font-medium">{groupRoomName ? groupRoomName.code + " · " + groupRoomName.name : "Configura el aula del grupo"}</p>
