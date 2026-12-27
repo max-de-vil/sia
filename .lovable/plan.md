@@ -6,7 +6,7 @@ Gestión real de asignación/acuerdo/publicación/calendarios/PDF. Solo plan; si
 
 **Esquema desplegado no confirmado:** src/lib/supabase.ts usa variables, .env.example vacío. Sin referencia Supabase/conexión PG/conector; .lovable/project.json es plantilla. SQL no prueba aplicación.
 
-**Dato mínimo:** URL pública Supabase o project ref. Después: acceso autorizado de solo lectura o resultados del propietario en SQL Editor. Identificación no garantiza acceso; no pedir secretos por chat.
+**Dato necesario:** URL Supabase/project ref; luego acceso de lectura o resultados del SQL Editor del propietario. No secretos por chat.
 
 Comparar BD con schema.sql y 0002–0013: columnas/enums, constraints/FKs/índices, grants, RLS/pg_policies, funciones/EXECUTE, vistas, Realtime e historial de migraciones. Consultar catálogos PostgreSQL y filas reales.
 
@@ -16,7 +16,7 @@ Auditar sin PII: conteos, materias incompletas/duplicadas, horarios inválidos/c
 
 `subjects.code` es único global y acopla profesor/grupo/aula. Schedules, matrícula y asistencia referencian subject_id; sus unicidades no distinguen impartición. Ya existe fin > inicio, no constraints de cruces en el schema revisado. Admin horarios es lectura; upsert_subject sobrescribe por código. Bootstrap/subjectIdByCode y todos los roles/CSV reducen UUID a clave.
 
-RLS documentada: 0008 permite schedules a cualquier autenticado; matrícula/asistencia dependen de subjects.teacher_id; 0010 usa ese join en profiles y protege email/tutor; 0013 autoriza edición al titular. No bastan para propuestas privadas. 0002 usa profiles.auth_user_id; control_escolar falta en el tipo DB Role. Sin periodo académico ni generador PDF instalado. README/seed están parcialmente desactualizados; no ejecutarlos. Mantener recordAttendance como única escritura, con comprobación de filas antes del store.
+RLS documentada: 0008 permite schedules a cualquier autenticado; matrícula/asistencia dependen de subjects.teacher_id; 0010 usa ese join en profiles y protege email/tutor; 0013 autoriza edición al titular. No bastan para propuestas privadas. 0002 usa profiles.auth_user_id; control_escolar falta en el tipo DB Role. Sin periodo ni PDF instalado; README/seed desactualizados, no ejecutar seed. Mantener recordAttendance como única escritura, con comprobación de filas antes del store.
 
 ## 3. Modelo objetivo
 
@@ -59,7 +59,7 @@ RPCs idempotentes: guardar, enviar, responder, confirmar/cancelar, con auditorí
 
 Confirmar valida acuerdo/versión, grupo/carrera/semestre, profesor activo, periodo, bloques y cruces; matrícula del grupo y publicación en una transacción. Fallo revierte todo; reintento no duplica. Altas/cambios de grupo usan el sincronizador: cerrar vigencias sin borrar y añadir nuevas. Backfill no inscribe retroactivamente.
 
-Tablas nuevas con grants mínimos/RLS/índices. Admin ve propuestas; profesor propias enviadas; alumno oficiales de su matrícula/grupo. Proteger bloques también y retirar policies permisivas que se suman por OR; vistas invoker y RPC/PDF sin fugas.
+Tablas: grants mínimos/RLS/índices. Admin ve propuestas; profesor propias enviadas; alumno oficiales de su matrícula/grupo. Proteger bloques también y retirar policies permisivas que se suman por OR; vistas invoker y RPC/PDF sin fugas.
 
 Policies de matrícula/asistencia y join profiles pasan a asignación/inscripción. Profesor escribe solo su impartición/alumnos inscritos; registered_by no es bypass. Historial propio persiste tras cancelación, sin ampliar escritura. Preservar email/tutor, Auth y Edge Functions.
 
@@ -87,7 +87,7 @@ Reutilizar /admin/horarios: Asignación de horarios; filtros periodo/semestre/gr
 
 PDF con pdf-lib bajo demanda: vectorial/A4 horizontal, encabezados/tabla multipágina. Institución verificada (README: Preparatoria Regional de Tala), profesor/código/periodo/semestre, materias/grupos/aulas/días/horas, emisión/páginas. Logo local; sin firmas inventadas, capturas DOM ni dependencia remota.
 
-Imprimir con estilos locales/window.print, separado de descargar. Preparar Blob antes del clic final, MIME PDF y URL revocada con demora; abrir/compartir como fallback móvil. No subir horarios a terceros.
+Imprimir separado con window.print/estilos locales. Blob listo antes del clic, MIME PDF/URL revocada con demora; abrir/compartir móvil. Sin subir datos.
 
 **Nuevos:** supabase/0014–0016 aditiva/backfill/corte (numeración tras auditar); src/services/{assignmentService,schedulePdfService}.ts; src/components/scheduling/{AssignmentEditor,AssignmentList,TeacherTimetable,AgreementPanel}.tsx; src/utils/scheduleRules.ts y tests; src/hooks/useScheduleSync.ts.
 
