@@ -41,48 +41,23 @@ export default function TeacherCalendar() {
           )}
         />
       )}
-      <div className="grid gap-3 lg:grid-cols-6 md:grid-cols-3 sm:grid-cols-2">
-        {days.map((d) => {
-          const list = subjects
-            .flatMap((s) =>
-              schedules
-                .filter(
-                  (sc) =>
-                    sc.materia_clave === s.clave_materia &&
-                    sc.dia === d.key &&
-                    revisionApplies(
-                      sc.effective_from,
-                      sc.effective_to,
-                      d.date.toISOString().slice(0, 10),
-                    ),
-                )
-                .map((sc) => ({ s, sc })),
-            )
-            .sort((a, b) => a.sc.hora_inicio.localeCompare(b.sc.hora_inicio));
-
-          return (
-            <Card key={d.key} className="p-4">
-              <p className="text-xs uppercase tracking-wider text-muted-foreground">{d.label}</p>
-              <div className="mt-3 space-y-2">
-                {list.length === 0 && <p className="text-xs text-muted-foreground">Libre</p>}
-                {list.map(({ s, sc }) => (
-                  <Link
-                    key={s.clave_materia + sc.hora_inicio}
-                    to={`/profesor/clase/${s.clave_materia}`}
-                    className="block rounded-lg border border-border bg-card p-2 hover:border-gold"
-                  >
-                    <p className="text-xs font-semibold leading-tight">{s.nombre}</p>
-                    <p className="mt-1 text-[11px] text-muted-foreground">
-                      {sc.hora_inicio}–{sc.hora_fin} · {sc.aula}
-                    </p>
-                    <p className="text-[11px] text-muted-foreground">Grupo {s.grupo}</p>
-                  </Link>
-                ))}
-              </div>
-            </Card>
-          );
-        })}
-      </div>
+      <Card className="overflow-x-auto p-4">
+        <h3 className="mb-3 text-lg font-semibold">Horario semanal</h3>
+        <table className="w-full min-w-[720px] border-separate border-spacing-1 text-center text-sm">
+          <thead><tr><th className="w-24 p-2 text-left">Horas</th>{["lunes","martes","miércoles","jueves","viernes"].map(day=><th key={day} className="p-2 capitalize">{day}</th>)}</tr></thead>
+          <tbody>{Array.from({length:14},(_,i)=>i+7).map(hour=><tr key={hour}>
+            <th className="whitespace-nowrap p-2 text-left">{String(hour).padStart(2,"0")}:00–{String(hour+1).padStart(2,"0")}:00</th>
+            {["lunes","martes","miércoles","jueves","viernes"].map(day=>{
+              const item=subjects.flatMap(s=>schedules.filter(sc=>sc.materia_clave===s.clave_materia&&sc.dia===day&&Number(sc.hora_inicio.slice(0,2))<=hour&&Number(sc.hora_fin.slice(0,2))>hour).map(sc=>({s,sc})))[0];
+              return <td key={day} className="min-w-28">
+                {item ? <Link to={`/profesor/clase/${item.s.clave_materia}`} className="block min-h-16 rounded-xl border border-cyan-400/30 bg-cyan-500/10 p-2 text-left hover:bg-cyan-500/20">
+                  <strong className="block text-xs">{item.s.nombre}</strong><span className="block text-[11px]">Grupo {item.s.grupo}</span><span className="block text-[11px] text-muted-foreground">{item.sc.aula}</span>
+                </Link> : <div className="min-h-16 rounded-xl bg-muted/30"/>}
+              </td>;
+            })}
+          </tr>)}</tbody>
+        </table>
+      </Card>
     </div>
   );
 }
