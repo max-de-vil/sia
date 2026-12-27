@@ -43,6 +43,8 @@ export function AssignmentEditor({
   const groups = data.rawGroups.filter(
     (g) => !selected || (g.career_id === selected.career_id && g.semester === selected.semester),
   );
+  const groupRoom = data.groupClassrooms.find(x => x.group_id === draft.groupId && x.academic_period_id === draft.periodId);
+  const groupRoomName = data.classrooms.find(x => x.id === groupRoom?.classroom_id);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!user || busy) return;
@@ -84,19 +86,22 @@ export function AssignmentEditor({
           <Choice
             label="Grupo"
             value={draft.groupId}
-            onChange={(v) => change("groupId", v)}
+            onChange={(v) => { const room = data.groupClassrooms.find(x => x.group_id === v && x.academic_period_id === draft.periodId); setDraft(d => ({ ...d, groupId: v, blocks: d.blocks.map(b => ({ ...b, classroom_id: room?.classroom_id || "" })) })); }}
             disabled={!!draft.assignmentId}
             options={groups.map((g) => ({ value: g.id, label: `${g.name} · ${g.semester}°` }))}
           />
-          <TeacherChoice
-            value={draft.teacherId}
-            disabled={!!draft.assignmentId}
-            onChange={(v) => change("teacherId", v)}
-          />
+          {initial?.teacherId ? (
+            <div className="rounded-md border border-border p-3 text-sm">
+              <span className="text-muted-foreground">Profesor del horario</span>
+              <p className="font-medium">{data.teachers.find(t => idMaps.teacherIdByCode.get(t.codigo.toUpperCase()) === draft.teacherId)?.nombre || "Profesor seleccionado"}</p>
+            </div>
+          ) : (
+            <TeacherChoice value={draft.teacherId} disabled={!!draft.assignmentId} onChange={(v) => change("teacherId", v)} />
+          )}
           <Choice
             label="Periodo académico"
             value={draft.periodId}
-            onChange={(v) => change("periodId", v)}
+            onChange={(v) => { const room = data.groupClassrooms.find(x => x.group_id === draft.groupId && x.academic_period_id === v); setDraft(d => ({ ...d, periodId: v, blocks: d.blocks.map(b => ({ ...b, classroom_id: room?.classroom_id || "" })) })); }}
             disabled={
               !!draft.assignmentId &&
               !!data.assignments.find((a) => a.id === draft.assignmentId)?.academic_period_id
@@ -127,9 +132,9 @@ export function AssignmentEditor({
         {!data.periods.length && (
           <p role="status">Crea un periodo con fechas reales antes de guardar.</p>
         )}
-        {!data.classrooms.length && (
-          <p role="status">
-            Registra las aulas reales. No se convertirán automáticamente las aulas históricas.
+        {draft.groupId && draft.periodId && (
+          <p role="status" className={groupRoom ? "text-sm text-emerald-600" : "text-sm text-amber-600"}>
+            {groupRoom ? "Aula automática del grupo: " + (groupRoomName?.code || groupRoomName?.name || "Configurada") : "Este grupo aún no tiene aula configurada para el periodo. Configúrala en la sección de aulas por grupo."}
           </p>
         )}
         <div className="space-y-3">
@@ -169,20 +174,10 @@ export function AssignmentEditor({
                     />
                   </label>
                 ))}
-                <Choice
-                  label={`Aula bloque ${i + 1}`}
-                  value={b.classroom_id}
-                  onChange={(v) =>
-                    setDraft((d) => ({
-                      ...d,
-                      blocks: d.blocks.map((x, j) => (j === i ? { ...x, classroom_id: v } : x)),
-                    }))
-                  }
-                  options={data.classrooms.map((c) => ({
-                    value: c.id,
-                    label: `${c.code} · ${c.name}`,
-                  }))}
-                />
+                <div className="rounded-md border border-border p-3 text-sm">
+                  <span className="text-muted-foreground">Aula automática</span>
+                  <p className="font-medium">{groupRoomName ? groupRoomName.code + " · " + groupRoomName.name : "Configura el aula del grupo"}</p>
+                </div>
               </div>
               <Button
                 type="button"
@@ -213,7 +208,7 @@ export function AssignmentEditor({
         <div className="flex flex-wrap gap-2">
           <Button
             disabled={
-              busy || !draft.subjectId || !draft.groupId || !draft.teacherId || !draft.periodId
+              busy || !draft.subjectId || !draft.groupId || !draft.teacherId || !draft.periodId || !groupRoom || draft.blocks.some(b => !b.classroom_id)
             }
             type="submit"
           >
