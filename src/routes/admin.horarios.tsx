@@ -14,14 +14,19 @@ import type { AssignmentDraft, ScheduleBlock } from "@/types/scheduling";
 import { DAYS } from "@/types/scheduling";
 
 const weekdays = ["monday", "tuesday", "wednesday", "thursday", "friday"] as const;
-const hours = Array.from({ length: 14 }, (_, i) => i + 7);
-const keyOf = (day: string, hour: number) => day + "|" + String(hour).padStart(2, "0");
+const SHIFT_PERIODS = {
+  morning: [["07:00","07:45"],["07:45","08:30"],["08:30","09:15"],["10:15","11:00"],["11:00","11:45"],["11:45","12:30"]],
+  afternoon: [["14:00","14:40"],["14:40","15:20"],["15:20","16:00"],["17:00","17:40"],["17:40","18:20"],["18:20","19:00"]],
+} as const;
+type Shift = keyof typeof SHIFT_PERIODS;
+const keyOf = (day: string, start: string) => day + "|" + start;
 export default function AssignmentsPage() {
   useDbVersion();
   useScheduleSync();
   const { user, bootstrapping } = useAuth();
   const data = db();
   const [query, setQuery] = useState("");
+  const [shift, setShift] = useState<Shift>("morning");
   const [teacherId, setTeacherId] = useState("");
   const [periodId, setPeriodId] = useState("");
   const [editor, setEditor] = useState<AssignmentDraft | null>(null);
@@ -69,9 +74,9 @@ export default function AssignmentsPage() {
     catch (e) { setError(e instanceof Error ? e.message : "No se pudo actualizar la información."); }
     finally { setRefreshing(false); }
   }
-  function newDraft(day: typeof weekdays[number], hour: number): AssignmentDraft {
+  function newDraft(day: typeof weekdays[number], period: readonly [string,string]): AssignmentDraft {
     const p = data.periods.find(x => x.id === periodId) || data.periods[0];
-    const block: ScheduleBlock = { day_of_week: day, start_time: String(hour).padStart(2,"0")+":00", end_time: String(hour+1).padStart(2,"0")+":00", classroom_id: "" };
+    const block: ScheduleBlock = { day_of_week: day, start_time: period[0], end_time: period[1], classroom_id: "" };
     const today = new Date().toISOString().slice(0,10);
     return { expectedVersion: 0, subjectId: "", groupId: "", teacherId, periodId: p?.id || "", effectiveFrom: p?.starts_on && p.starts_on > today ? p.starts_on : today, note: "", blocks: [block] };
   }
@@ -85,10 +90,14 @@ export default function AssignmentsPage() {
   if (teacher) return <div className="space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><Button variant="ghost" onClick={()=>{setTeacherId("");setEditor(null);}}>← Profesores</Button><h2 className="mt-2 text-2xl font-bold">{teacher.code} — {teacher.name}</h2><p className="text-sm text-muted-foreground">Horario académico del profesor</p></div>
-      <div className="flex gap-2"><Button variant="secondary" onClick={async()=>{try{downloadPdf(await buildTimetablePdf(doc), "horario-"+teacher.code+".pdf");}catch(e){setError(e instanceof Error?e.message:"No se pudo generar el horario.");}}} disabled={!hasSchedule}>Descargar horario</Button><Button onClick={()=>setEditor(newDraft("monday",7))}>{hasSchedule ? "Editar horario" : "Crear horario"}</Button></div>
+      <div className="flex gap-2"><Button variant="secondary" onClick={async()=>{try{downloadPdf(await buildTimetablePdf(doc), "horario-"+teacher.code+".pdf");}catch(e){setError(e instanceof Error?e.message:"No se pudo generar el horario.");}}} disabled={!hasSchedule}>Descargar horario</Button><Button onClick={()=>setEditor(newDraft("monday",SHIFT_PERIODS[shift][0]))}>{hasSchedule ? "Editar horario" : "Crear horario"}</Button></div>
+    </div>
+    <div className="flex flex-wrap gap-2">
+      <Button variant={shift === "morning" ? "default" : "outline"} onClick={()=>setShift("morning")}>Turno Matutino</Button>
+      <Button variant={shift === "afternoon" ? "default" : "outline"} onClick={()=>setShift("afternoon")}>Turno Vespertino</Button>
     </div>
     <div className="flex flex-wrap items-center gap-3"><label className="grid gap-1 text-sm">Periodo<select className="h-10 rounded-md border border-input bg-background px-3" value={periodId} onChange={e=>setPeriodId(e.target.value)}><option value="all">Todos los periodos</option>{data.periods.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><span className="text-sm text-muted-foreground">{rows.length} bloques de clase</span></div>
-    <Card className="overflow-x-auto p-4"><h3 className="mb-3 text-lg font-semibold">Horario semanal</h3><table className="w-full min-w-[720px] border-separate border-spacing-1 text-center text-sm"><thead><tr><th className="w-24 p-2 text-left">Horas</th>{weekdays.map(day=><th key={day} className="p-2 capitalize">{DAYS[day]}</th>)}</tr></thead><tbody>{hours.map(hour=><tr key={hour}><th className="whitespace-nowrap p-2 text-left">{String(hour).padStart(2,"0")}:00–{String(hour+1).padStart(2,"0")}:00</th>{weekdays.map(day=>{const item=cells.get(keyOf(day,hour));return <td key={day} className="min-w-28"><button type="button" onClick={()=>item ? setEditor(editDraft(item)) : setEditor(newDraft(day,hour))} className={"block min-h-16 w-full rounded-xl border p-2 text-left "+(item?"border-cyan-400/30 bg-cyan-500/10 hover:bg-cyan-500/20":"border-transparent bg-muted/30 hover:bg-muted/50")}><strong className="block text-xs">{item?.subject?.name || (item ? "Materia" : "+ Agregar clase")}</strong>{item && <><span className="block text-[11px]">Grupo {item.group?.name || "Por verificar"}</span><span className="block text-[11px] text-muted-foreground">{item.block.classroom || "Aula por verificar"}</span></>}</button></td>;})}</tr>)}</tbody></table></Card>
+    <Card className="overflow-x-auto p-4"><h3 className="mb-1 text-lg font-semibold">Horario semanal · {shift === "morning" ? "Matutino" : "Vespertino"}</h3><p className="mb-3 text-xs text-muted-foreground">{shift === "morning" ? "Receso 09:15–10:15 · Entrada 07:00" : "Receso 16:00–17:00 · Entrada 14:00"}</p><table className="w-full min-w-[720px] border-separate border-spacing-1 text-center text-sm"><thead><tr><th className="w-24 p-2 text-left">Horas</th>{weekdays.map(day=><th key={day} className="p-2 capitalize">{DAYS[day]}</th>)}</tr></thead><tbody>{SHIFT_PERIODS[shift].map((period,index)=><tr key={period[0]}><th className="whitespace-nowrap p-2 text-left">{period[0]}–{period[1]}</th>{weekdays.map(day=>{const item=cells.get(keyOf(day,period[0]));return <td key={day} className="min-w-28"><button type="button" onClick={()=>item ? setEditor(editDraft(item)) : setEditor(newDraft(day,period))} className={"block min-h-16 w-full rounded-xl border p-2 text-left "+(item?"border-cyan-400/30 bg-cyan-500/10 hover:bg-cyan-500/20":"border-transparent bg-muted/30 hover:bg-muted/50")}><strong className="block text-xs">{item?.subject?.name || (item ? "Materia" : "+ Agregar clase")}</strong>{item && <><span className="block text-[11px]">Grupo {item.group?.name || "Por verificar"}</span><span className="block text-[11px] text-muted-foreground">{item.block.classroom || "Aula por verificar"}</span></>}</button></td>;})}</tr>)}</tbody></table></Card>
     <p className="text-xs text-muted-foreground">Selecciona una celda para agregar una clase o editar la asignación que ya ocupa ese espacio. Los horarios oficiales se conservan mediante revisiones.</p>
     {editor && <AssignmentEditor initial={editor} onClose={()=>{setEditor(null);void refresh();}} />}
     {error && <p role="alert" className="text-destructive">{error}</p>}
