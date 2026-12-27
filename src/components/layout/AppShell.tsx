@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
 import { LogOut, Menu, X, ChevronDown, Mail, Hash, UserRound } from "lucide-react";
@@ -33,6 +33,8 @@ export function AppShell({ role, items, children, title }: Props) {
   const menuRef = useRef<HTMLElement>(null);
   const menuToggleRef = useRef<HTMLButtonElement>(null);
   const bottomNavRef = useRef<HTMLElement>(null);
+  // Dirección de la animación entre apartados: 1 = hacia la derecha del menú, -1 = hacia la izquierda.
+  const pageMotion = useRef({ key: "", index: -1, dir: 0 });
   // En móvil, el panel del profesor usa logo arriba y navegación inferior.
   const mobileTabs = role === "profesor";
 
@@ -83,6 +85,19 @@ export function AppShell({ role, items, children, title }: Props) {
     .map((it) => ({ to: it.to, score: matchLength(it) }))
     .filter((it) => it.score >= 0)
     .sort((a, b) => b.score - a.score)[0]?.to;
+
+  // Se calcula una sola vez por ruta, así StrictMode no pierde la dirección al renderizar dos veces.
+  const activeIndex = items.findIndex((it) => it.to === activeTo);
+  if (pageMotion.current.key !== path) {
+    const previous = pageMotion.current.index;
+    const dir =
+      previous < 0 || activeIndex < 0 || activeIndex === previous ? 0 : activeIndex > previous ? 1 : -1;
+    pageMotion.current = { key: path, index: activeIndex, dir };
+  }
+  const pageStyle = {
+    "--sia-page-dx": `${pageMotion.current.dir * 28}px`,
+    "--sia-page-dy": pageMotion.current.dir === 0 ? "10px" : "0px",
+  } as CSSProperties;
 
   const ProfileDetails = (
     <>
@@ -221,7 +236,7 @@ export function AppShell({ role, items, children, title }: Props) {
         </div>
       )}
 
-      <main className={cn("min-w-0 w-full flex-1 overflow-x-hidden px-4 py-6 sm:px-6 lg:px-8 lg:py-8 transition-[margin,width] duration-300 ease-out", mobileOpen && "lg:ml-[16rem] lg:w-[calc(100%-16rem)]")}>
+      <main key={path} style={pageStyle} className={cn("sia-page-enter min-w-0 w-full flex-1 overflow-x-hidden px-4 py-6 sm:px-6 lg:px-8 lg:py-8 transition-[margin,width] duration-300 ease-out", mobileOpen && "lg:ml-[16rem] lg:w-[calc(100%-16rem)]")}>
         {children}
       </main>
 
