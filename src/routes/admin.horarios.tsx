@@ -77,7 +77,7 @@ export default function AssignmentsPage() {
   }
   function editDraft(item: typeof rows[number]): AssignmentDraft {
     const a=item.assignment, r=item.revision;
-    return { assignmentId:a.id, revisionId:r.id, expectedVersion:r.version, subjectId:a.subject_id, groupId:a.group_id || "", teacherId:a.teacher_id || "", periodId:a.academic_period_id || "", effectiveFrom:r.effective_from || "", note:r.note || "",
+    return { assignmentId:a.id, expectedVersion:Math.max(...data.revisions.filter(x=>x.assignment_id===a.id).map(x=>x.version)), subjectId:a.subject_id, groupId:a.group_id || "", teacherId:a.teacher_id || "", periodId:a.academic_period_id || "", effectiveFrom:r.effective_from || "", note:r.note || "",
       blocks:data.assignmentBlocks.filter(b=>b.revision_id===r.id).map(b=>({day_of_week:b.day_of_week,start_time:b.start_time.slice(0,5),end_time:b.end_time.slice(0,5),classroom_id:b.classroom_id || ""})) };
   }
   if (bootstrapping) return <p role="status">Cargando profesores…</p>;
