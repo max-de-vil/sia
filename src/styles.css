@@ -1919,3 +1919,43 @@
   border-color: rgba(143, 168, 255, .22) !important;
   box-shadow: 0 22px 60px rgba(0, 0, 0, .24), inset 0 1px 0 rgba(255,255,255,.05);
 }
+
+
+/* Compact, centered bottom tabs shared by all mobile dashboards. */
+@media (max-width: 767px) {
+  .sia-mobile-tabs > nav.sia-bottom-nav {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-height: calc(3.9rem + env(safe-area-inset-bottom)) !important;
+    height: calc(3.9rem + env(safe-area-inset-bottom)) !important;
+    padding: .25rem .5rem calc(.25rem + env(safe-area-inset-bottom)) !important;
+    background: #0c1630 !important;
+    background-color: #0c1630 !important;
+    background-image: none !important;
+    opacity: 1 !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .sia-mobile-tabs > nav.sia-bottom-nav > ul {
+    display: grid !important;
+    width: 100% !important;
+    height: 100% !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    align-items: center !important;
+    justify-items: stretch !important;
+    gap: .2rem !important;
+  }
+  .sia-bottom-nav > ul > li { display: flex; align-items: center; justify-content: center; min-width: 0; }
+  .sia-global-shell .sia-bottom-nav .sia-bottom-nav-item {
+    min-height: 3.35rem !important;
+    height: 3.35rem !important;
+    justify-content: center !important;
+    align-items: center !important;
+    gap: .12rem !important;
+    padding: .2rem .1rem !important;
+    text-align: center !important;
+  }
+  .sia-bottom-nav-icon { width: 2.5rem !important; height: 1.65rem !important; }
+  .sia-mobile-tabs > main { padding-bottom: calc(5rem + env(safe-area-inset-bottom)) !important; }
+}
