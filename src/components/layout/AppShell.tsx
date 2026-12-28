@@ -108,8 +108,8 @@ export function AppShell({ role, items, children, title }: Props) {
             <span className="block text-cyan-200">{user.code}</span>
           </span>
         </Link>      {mobileTabs && (
-        <nav ref={bottomNavRef} className="sia-bottom-nav" aria-label="Navegación principal">
-          <ul>
+        <nav ref={bottomNavRef} className="sia-bottom-nav" aria-label="Navegación principal" style={{ position: "fixed", left: 0, right: 0, width: "100vw", maxWidth: "100vw", boxSizing: "border-box" }}>
+          <ul style={{ width: "100%", maxWidth: "100%", margin: 0, padding: 0, boxSizing: "border-box" }}>
             {items.map((it) => {
               const active = it.to === activeTo;
               return (
