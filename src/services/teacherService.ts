@@ -86,9 +86,8 @@ export async function recordAttendance(params: {
       "La asistencia de hoy ya fue registrada. Si necesitas corregirla, utiliza Editar asistencias en el historial.",
     );
   }
-  if (params.mode === "edit" && !existing) {
-    throw new Error("No existe un registro de asistencia para editar en esa fecha.");
-  }
+  // En modo edit se actualiza si existe y se crea si falta. Esto permite
+  // repetir una sesión incompleta sin duplicar registros ya guardados.
 
   if (existing) {
     // .select() obliga a Supabase a devolver las filas afectadas; si RLS
