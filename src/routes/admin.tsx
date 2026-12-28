@@ -13,7 +13,8 @@ export default function AdminLayout() {
   const titleMap: Record<string, string> = {
     "/admin": "Inicio",
     "/admin/usuarios": "Usuarios",
-    "/admin/horarios": "Horarios",\n    "/admin/perfil": "Mi perfil",
+    "/admin/horarios": "Horarios",
+    "/admin/perfil": "Mi perfil",
   };
   return (
     <AppShell role="admin" items={items} title={titleMap[path] ?? "Administración"}>
