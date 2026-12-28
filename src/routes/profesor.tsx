@@ -16,7 +16,9 @@ export default function ProfesorLayout() {
       ? "Mis materias"
       : path.startsWith("/profesor/clase/")
         ? "Detalle de materia"
-        : "Horario";
+        : path === "/profesor/perfil"
+          ? "Mi perfil"
+          : "Horario";
   return (
     <AppShell role="profesor" items={items} title={title}>
       <Outlet />
