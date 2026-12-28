@@ -173,7 +173,7 @@ export default function ClasePage() {
               Todos los alumnos tienen un registro para hoy. Puedes repetir el pase completo o editar registros específicos.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter className="flex-col-reverse gap-2 sm:flex-col sm:items-stretch">
+          <AlertDialogFooter className="flex flex-col gap-2 sm:items-stretch">
             <AlertDialogAction onClick={repeatAttendance} className="teacher-primary-action w-full">
               Repetir pase de lista
             </AlertDialogAction>
