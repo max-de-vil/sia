@@ -57,8 +57,21 @@ export function InteractiveAttendance({ students, subjectCode, teacherCode, date
         registrado_por: teacherCode,
         mode,
       });
-      if (index < students.length - 1) setIndex(index + 1);
-      else setConfirming(true);
+      if (mode === "edit") {
+        if (index < students.length - 1) setIndex(index + 1);
+        else setConfirming(true);
+      } else {
+        const savedCodes = new Set(
+          db().attendance
+            .filter((record) => record.materia_clave === subjectCode && record.fecha === date)
+            .map((record) => record.alumno_codigo),
+        );
+        const nextPending = students.findIndex((item, position) => position > index && !savedCodes.has(item.codigo));
+        const firstPending = students.findIndex((item) => !savedCodes.has(item.codigo));
+        if (nextPending >= 0) setIndex(nextPending);
+        else if (firstPending >= 0) setIndex(firstPending);
+        else setConfirming(true);
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "No se pudo guardar el registro.");
     } finally {
