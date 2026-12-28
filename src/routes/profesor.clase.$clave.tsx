@@ -54,9 +54,9 @@ export default function ClasePage() {
   const [editRequested, setEditRequested] = useState(false);
   const hasHistory = db().attendance.some((record) => record.materia_clave === clave);
 
-  // A stored "started" flag must never reopen the live roll call after any
-  // attendance for this subject/date has been persisted. This also cleans up
-  // stale tabs and applies uniformly to every subject.
+  // Keep an in-progress roll call open even after its final write, until the
+  // teacher explicitly confirms completion. A completed session on reload is
+  // not resumed; repeating it is an explicit edit-mode action.
   useEffect(() => {
     try {
       if (passedToday && !repeating && !started) {
@@ -124,7 +124,7 @@ export default function ClasePage() {
         <div className="teacher-class-actions">
           {(!started || passedToday) && (
             <Button className="teacher-primary-action" onClick={beginAttendance}>
-              {passedToday ? "Pase de lista" : "Pase de lista"}
+              Pase de lista
             </Button>
           )}
           <Button
