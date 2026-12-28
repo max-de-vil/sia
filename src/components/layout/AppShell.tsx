@@ -33,6 +33,8 @@ export function AppShell({ role, items, children, title }: Props) {
   const menuToggleRef = useRef<HTMLButtonElement>(null);
   const bottomNavRef = useRef<HTMLElement>(null);
   const pageMotion = useRef({ key: "", index: -1, dir: 0 });
+  // Alumno, profesor y administrador tienen página de perfil; Control Escolar conserva la ventana emergente.
+  const profilePath = role === "control" ? null : `/${role}/perfil`;
   const mobileTabs = ["profesor", "alumno", "admin", "control"].includes(role);
 
   useEffect(() => {
@@ -68,8 +70,9 @@ export function AppShell({ role, items, children, title }: Props) {
   }
 
   const matchLength = (it: NavItem) => Math.max(-1, ...[it.to, ...(it.match ?? [])].map((prefix) => path === prefix || path.startsWith(prefix + "/") ? prefix.length : -1));
-  const activeTo = items.map((it) => ({ to: it.to, score: matchLength(it) })).filter((it) => it.score >= 0).sort((a, b) => b.score - a.score)[0]?.to;
-  const activeIndex = items.findIndex((it) => it.to === activeTo);
+  const activeTo = profilePath && path === profilePath ? undefined : items.map((it) => ({ to: it.to, score: matchLength(it) })).filter((it) => it.score >= 0).sort((a, b) => b.score - a.score)[0]?.to;
+  // Perfil cuenta como el último apartado del menú para la dirección de la animación.
+  const activeIndex = profilePath && path === profilePath ? items.length : items.findIndex((it) => it.to === activeTo);
   if (pageMotion.current.key !== path) {
     const previous = pageMotion.current.index;
     const dir = previous < 0 || activeIndex < 0 || activeIndex === previous ? 0 : activeIndex > previous ? 1 : -1;
@@ -113,12 +116,12 @@ export function AppShell({ role, items, children, title }: Props) {
         <button ref={menuToggleRef} onClick={() => setMobileOpen((open) => !open)} className="rounded-md p-2 hover:bg-muted" aria-label={mobileOpen ? "Cerrar menú" : "Abrir menú"} aria-expanded={mobileOpen}>{mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}<span className="hidden text-sm font-medium sm:inline">Menú</span></button>
         <div className="min-w-0 flex-1 leading-tight"><h1 className="truncate text-lg font-extrabold tracking-[.08em] text-white sm:text-xl">{role === "profesor" ? "PANEL DEL PROFESOR" : title.toUpperCase()}</h1></div>
         <div className="relative" ref={profileRef}>
-          {role === "alumno" ? (
-            <Link to="/alumno/perfil" aria-label="Abrir mi perfil" className="professor-user flex shrink-0 items-center gap-2 rounded-full border border-border bg-card px-2.5 py-1.5 text-xs"><span className="flex h-9 w-9 items-center justify-center rounded-full bg-[color:var(--sia-blue)] font-semibold text-white">{firstName(user.name).charAt(0) || user.name.charAt(0)}</span><span className="hidden leading-tight text-left sm:block"><span className="block font-semibold">{firstName(user.name) || user.name}</span><span className="block text-cyan-200">{user.code}</span></span></Link>
+          {profilePath ? (
+            <Link to={profilePath} aria-label="Abrir mi perfil" className="professor-user flex shrink-0 items-center gap-2 rounded-full border border-border bg-card px-2.5 py-1.5 text-xs"><span className="flex h-9 w-9 items-center justify-center rounded-full bg-[color:var(--sia-blue)] font-semibold text-white">{firstName(user.name).charAt(0) || user.name.charAt(0)}</span><span className="hidden leading-tight text-left sm:block"><span className="block font-semibold">{firstName(user.name) || user.name}</span><span className="block text-cyan-200">{user.code}</span></span></Link>
           ) : (
             <button type="button" onClick={() => setProfileOpen((open) => !open)} aria-expanded={profileOpen} aria-label="Mostrar datos de la cuenta" className="professor-user flex shrink-0 items-center gap-2 rounded-full border border-border bg-card px-2.5 py-1.5 text-xs"><span className="flex h-9 w-9 items-center justify-center rounded-full bg-[color:var(--sia-blue)] font-semibold text-white">{firstName(user.name).charAt(0) || user.name.charAt(0)}</span><span className="hidden leading-tight text-left sm:block"><span className="block font-semibold">{firstName(user.name) || user.name}</span><span className="block text-cyan-200">{user.code}</span></span><ChevronDown className="hidden h-4 w-4 sm:block" /></button>
           )}
-          {role !== "alumno" && profileOpen && <div className="sia-profile-card absolute right-0 top-full z-50 mt-3 w-96 max-w-[calc(100vw-2rem)] rounded-xl border p-4 text-slate-100 shadow-2xl">{ProfileDetails}</div>}
+          {!profilePath && profileOpen && <div className="sia-profile-card absolute right-0 top-full z-50 mt-3 w-96 max-w-[calc(100vw-2rem)] rounded-xl border p-4 text-slate-100 shadow-2xl">{ProfileDetails}</div>}
         </div>
       </header>
 
@@ -133,14 +136,14 @@ export function AppShell({ role, items, children, title }: Props) {
 
       {mobileTabs && (
         <nav ref={bottomNavRef} className="sia-bottom-nav" aria-label="Navegación principal">
-          {profileOpen && <div className="sia-profile-card sia-bottom-profile rounded-xl border p-4 text-slate-100 shadow-2xl">{ProfileDetails}</div>}
+          {!profilePath && profileOpen && <div className="sia-profile-card sia-bottom-profile rounded-xl border p-4 text-slate-100 shadow-2xl">{ProfileDetails}</div>}
           <ul>
             {items.map((it) => {
               const active = it.to === activeTo && !profileOpen;
               return <li key={it.to}><Link to={it.to} onClick={() => setProfileOpen(false)} data-active={active ? "true" : "false"} aria-current={active ? "page" : undefined} className="sia-bottom-nav-item"><span className="sia-bottom-nav-icon"><it.icon /></span><span>{it.label}</span></Link></li>;
             })}
-            <li>{role === "alumno" ? (
-              <Link to="/alumno/perfil" data-active={path === "/alumno/perfil" ? "true" : "false"} aria-current={path === "/alumno/perfil" ? "page" : undefined} className="sia-bottom-nav-item"><span className="sia-bottom-nav-icon"><UserRound /></span><span>Perfil</span></Link>
+            <li>{profilePath ? (
+              <Link to={profilePath} onClick={() => setProfileOpen(false)} data-active={path === profilePath ? "true" : "false"} aria-current={path === profilePath ? "page" : undefined} className="sia-bottom-nav-item"><span className="sia-bottom-nav-icon"><UserRound /></span><span>Perfil</span></Link>
             ) : (
               <button type="button" onClick={() => setProfileOpen((open) => !open)} aria-expanded={profileOpen} data-active={profileOpen ? "true" : "false"} className="sia-bottom-nav-item"><span className="sia-bottom-nav-icon"><UserRound /></span><span>Perfil</span></button>
             )}</li>
