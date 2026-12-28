@@ -2100,3 +2100,29 @@
     height: 1.3rem !important;
   }
 }
+
+
+/* Attendance action hierarchy: repeat is primary, edit is secondary, cancel is neutral. */
+.sia-profesor-shell .teacher-edit-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #dce6ff !important;
+  border: 1px solid rgba(155,176,245,.34) !important;
+  background: rgba(38,55,91,.72) !important;
+}
+.sia-profesor-shell .teacher-edit-action:hover {
+  background: rgba(55,77,121,.9) !important;
+}
+.sia-profesor-shell .teacher-live-actions .teacher-mark-absent {
+  order: 1;
+  background: linear-gradient(135deg,#e45b70,#b93655) !important;
+}
+.sia-profesor-shell .teacher-live-actions .teacher-mark-present {
+  order: 2;
+  background: linear-gradient(135deg,#16a37a,#087b63) !important;
+}
+.sia-profesor-shell .teacher-live-actions button:disabled {
+  opacity: .58;
+  cursor: wait;
+}
