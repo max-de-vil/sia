@@ -43,11 +43,15 @@ export default function ClasePage() {
   });
   const [busy, setBusy] = useState(false);
   const [showAlreadyPassed, setShowAlreadyPassed] = useState(false);
+  const [repeating, setRepeating] = useState(false);
   const [editRequested, setEditRequested] = useState(false);
   const students = studentsInSubject(clave);
-  const passedToday = db().attendance.some(
+  const todayRecords = db().attendance.filter(
     (record) => record.materia_clave === clave && record.fecha === today,
   );
+  const recordedToday = new Set(todayRecords.map((record) => record.alumno_codigo));
+  // Una sesión solo está completa cuando cada alumno inscrito tiene un estado guardado.
+  const passedToday = students.length > 0 && students.every((student) => recordedToday.has(student.codigo));
   const hasHistory = db().attendance.some((record) => record.materia_clave === clave);
 
   // A stored "started" flag must never reopen the live roll call after any
@@ -55,7 +59,7 @@ export default function ClasePage() {
   // stale tabs and applies uniformly to every subject.
   useEffect(() => {
     try {
-      if (passedToday) {
+      if (passedToday && !repeating) {
         sessionStorage.removeItem(attendanceStartedKey);
         sessionStorage.removeItem(
           "sia:attendance:" + (user?.code ?? "") + ":" + clave + ":" + today + ":index",
@@ -69,13 +73,20 @@ export default function ClasePage() {
     } catch {
       /* storage unavailable */
     }
-  }, [passedToday, started, attendanceStartedKey, user?.code, clave, today]);
+  }, [passedToday, repeating, started, attendanceStartedKey, user?.code, clave, today]);
 
   function beginAttendance() {
     if (passedToday) {
       setShowAlreadyPassed(true);
       return;
     }
+    setRepeating(false);
+    setStarted(true);
+  }
+
+  function repeatAttendance() {
+    setShowAlreadyPassed(false);
+    setRepeating(true);
     setStarted(true);
   }
 
@@ -114,7 +125,7 @@ export default function ClasePage() {
         <div className="teacher-class-actions">
           {(!started || passedToday) && (
             <Button className="teacher-primary-action" onClick={beginAttendance}>
-              Pase de lista
+              {passedToday ? "Pase de lista" : "Pase de lista"}
             </Button>
           )}
           <Button
@@ -128,16 +139,18 @@ export default function ClasePage() {
         </div>
       </header>
 
-      {started && !passedToday && user && (
+      {started && (!passedToday || repeating) && user && (
         <InteractiveAttendance
           key={`${clave}|${today}`}
           students={students}
           subjectCode={clave}
           teacherCode={user.code}
           date={today}
+          mode={repeating ? "edit" : "new"}
           onBusyChange={setBusy}
           onFinished={() => {
             setStarted(false);
+            setRepeating(false);
             toast.success("Pase de lista finalizado");
           }}
         />
@@ -158,19 +171,24 @@ export default function ClasePage() {
               Asistencia ya registrada
             </AlertDialogTitle>
             <AlertDialogDescription>
-              El pase de lista de hoy ya existe. Puedes editarlo desde el historial.
+              Todos los alumnos tienen un registro para hoy. Puedes repetir el pase completo o editar registros específicos.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction
+          <AlertDialogFooter className="flex-col-reverse gap-2 sm:flex-col sm:items-stretch">
+            <AlertDialogAction onClick={repeatAttendance} className="teacher-primary-action w-full">
+              Repetir pase de lista
+            </AlertDialogAction>
+            <Button
+              variant="outline"
+              className="teacher-edit-action w-full"
               onClick={() => {
                 setShowAlreadyPassed(false);
                 setEditRequested(true);
               }}
             >
-              Editar asistencia
-            </AlertDialogAction>
+              Editar
+            </Button>
+            <AlertDialogCancel className="w-full">Cancelar</AlertDialogCancel>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
