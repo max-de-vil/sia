@@ -33,10 +33,17 @@ export default function ClasePage() {
   useDbVersion();
   const subject = resolveSubjectReference(requestedClave);
   const clave = subject?.clave_materia || requestedClave;
+  const students = studentsInSubject(clave);
+  const todayRecords = db().attendance.filter(
+    (record) => record.materia_clave === clave && record.fecha === today,
+  );
+  const recordedToday = new Set(todayRecords.map((record) => record.alumno_codigo));
+  // Una sesión solo está completa cuando cada alumno inscrito tiene un estado guardado.
+  const passedToday = students.length > 0 && students.every((student) => recordedToday.has(student.codigo));
   const attendanceStartedKey = "sia:attendance-started:" + clave + ":" + today;
   const [started, setStarted] = useState(() => {
     try {
-      return sessionStorage.getItem(attendanceStartedKey) === "true";
+      return !passedToday && sessionStorage.getItem(attendanceStartedKey) === "true";
     } catch {
       return false;
     }
@@ -45,13 +52,6 @@ export default function ClasePage() {
   const [showAlreadyPassed, setShowAlreadyPassed] = useState(false);
   const [repeating, setRepeating] = useState(false);
   const [editRequested, setEditRequested] = useState(false);
-  const students = studentsInSubject(clave);
-  const todayRecords = db().attendance.filter(
-    (record) => record.materia_clave === clave && record.fecha === today,
-  );
-  const recordedToday = new Set(todayRecords.map((record) => record.alumno_codigo));
-  // Una sesión solo está completa cuando cada alumno inscrito tiene un estado guardado.
-  const passedToday = students.length > 0 && students.every((student) => recordedToday.has(student.codigo));
   const hasHistory = db().attendance.some((record) => record.materia_clave === clave);
 
   // A stored "started" flag must never reopen the live roll call after any
@@ -59,12 +59,11 @@ export default function ClasePage() {
   // stale tabs and applies uniformly to every subject.
   useEffect(() => {
     try {
-      if (passedToday && !repeating) {
+      if (passedToday && !repeating && !started) {
         sessionStorage.removeItem(attendanceStartedKey);
         sessionStorage.removeItem(
           "sia:attendance:" + (user?.code ?? "") + ":" + clave + ":" + today + ":index",
         );
-        setStarted(false);
       } else if (started) {
         sessionStorage.setItem(attendanceStartedKey, "true");
       } else {
