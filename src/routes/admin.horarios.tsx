@@ -15,6 +15,12 @@ import { DAYS } from "@/types/scheduling";
 import { calendarCodeForStart, nextCalendarCode, SHIFT_PERIODS, validateCalendarDates, WEEKDAYS } from "@/utils/scheduleRules";
 
 const keyOf = (day: string, start: string) => day + "|" + start;
+const formatDateMx = (value?: string | null) => {
+  if (!value) return "—";
+  const match = /^(\\d{4})-(\\d{2})-(\\d{2})/.exec(value);
+  if (!match) return value;
+  return `${match[3]}/${match[2]}/${match[1]}`;
+};
 
 export default function AssignmentsPage() {
   useDbVersion();
@@ -157,7 +163,7 @@ export default function AssignmentsPage() {
     </div>
     <div className="flex flex-wrap items-end gap-3">
       <label className="grid gap-1 text-sm"><span>Calendario</span><select className="h-10 rounded-md border border-input bg-background px-3" value={selectedPeriod?.id || ""} onChange={e=>{setPeriodId(e.target.value);setEditor(null);}}><option value="" disabled>Selecciona un calendario</option>{orderedPeriods.map(p=><option key={p.id} value={p.id}>{p.code}</option>)}</select></label>
-      {selectedPeriod && <div className="text-xs text-muted-foreground">Vigencia: {selectedPeriod.starts_on} — {selectedPeriod.ends_on}</div>}
+      {selectedPeriod && <div className="text-xs text-muted-foreground">Vigencia: {formatDateMx(selectedPeriod.starts_on)} — {formatDateMx(selectedPeriod.ends_on)}</div>}
       <span className="text-sm text-muted-foreground">{rows.length} bloques de clase</span>
     </div>
     {selectedPeriod ? <Card className="overflow-x-auto p-4">
@@ -184,7 +190,7 @@ export default function AssignmentsPage() {
   return <div className="space-y-4">
     <div><h2 className="text-2xl font-bold">Horarios de profesores</h2><p className="text-sm text-muted-foreground">Selecciona el Calendario y después consulta o configura el horario de cualquier profesor.</p></div>
     <Card className="flex flex-wrap items-end gap-3 p-4">
-      <label className="grid min-w-56 flex-1 gap-1 text-sm"><span>Calendario académico</span><select className="h-10 rounded-md border border-input bg-background px-3" value={periodId || selectedPeriod?.id || ""} onChange={e=>setPeriodId(e.target.value)}><option value="" disabled>Selecciona un calendario</option>{orderedPeriods.map(p=><option key={p.id} value={p.id}>{p.code} · {p.starts_on} — {p.ends_on}</option>)}</select></label>
+      <label className="grid min-w-56 flex-1 gap-1 text-sm"><span>Calendario académico</span><select className="h-10 rounded-md border border-input bg-background px-3" value={periodId || selectedPeriod?.id || ""} onChange={e=>setPeriodId(e.target.value)}><option value="" disabled>Selecciona un calendario</option>{orderedPeriods.map(p=><option key={p.id} value={p.id}>{p.code} · {formatDateMx(p.starts_on)} — {formatDateMx(p.ends_on)}</option>)}</select></label>
       <Button variant="outline" onClick={()=>{setCreatingCalendar(v=>!v);setError("");setCalendarStart("");setCalendarEnd("");}}>{creatingCalendar ? "Cerrar creación" : "＋ Crear Calendario"}</Button>
     </Card>
     {creatingCalendar && <Card className="space-y-3 p-4">
