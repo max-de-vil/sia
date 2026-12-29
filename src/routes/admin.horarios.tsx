@@ -65,7 +65,25 @@ export default function AssignmentsPage() {
       assignment: a, revision, subject: data.catalog.find(s => s.id === b.subject_id) || data.catalog.find(s => s.id === a.subject_id), group, block: b,
     }));
   });
-  const hasSchedule = rows.length > 0;
+  const pendingRows = pendingRevisions
+    .filter(item => item.context.teacherId === teacherId && item.context.periodId === selectedPeriod?.id && item.context.shift === shift)
+    .flatMap(item => {
+      const subject = data.catalog.find(s => s.id === item.draft.subjectId);
+      const group = data.rawGroups.find(g => g.id === item.draft.groupId);
+      if (!subject || !group) return [];
+      const blocks = item.draft.blocks?.length ? item.draft.blocks : [item.draft.block];
+      return blocks.map(block => ({
+        assignment: { id: "pending:" + item.revisionId },
+        revision: { id: item.revisionId },
+        subject, group, block,
+        pending: true as const,
+      }));
+    });
+  const gridRows = [
+    ...rows.map(item => ({ ...item, pending: false as const })),
+    ...pendingRows,
+  ];
+  const hasSchedule = gridRows.length > 0;
   const doc: TimetableDocument = {
     teacher: teacher?.name || "", teacherCode: teacher?.code || "",
     rows: rows.map(x => ({
@@ -75,8 +93,8 @@ export default function AssignmentsPage() {
       room: x.block.classroom || "Por verificar", period: selectedPeriod?.name || "Calendario por verificar",
     })),
   };
-  const cells = new Map<string, typeof rows[number]>();
-  for (const item of rows) cells.set(keyOf(item.block.day_of_week, item.block.start_time.slice(0,5)), item);
+  const cells = new Map<string, (typeof gridRows)[number]>();
+  for (const item of gridRows) cells.set(keyOf(item.block.day_of_week, item.block.start_time.slice(0,5)), item);
   const mergedSpans = new Map<string, number>();
   const mergedCovered = new Set<string>();
   for (const day of WEEKDAYS) {
@@ -197,7 +215,7 @@ export default function AssignmentsPage() {
     <div className="flex flex-wrap items-end gap-3">
       <label className="grid gap-1 text-sm"><span>Calendario</span><select className="h-10 rounded-md border border-input bg-background px-3" value={selectedPeriod?.id || ""} onChange={e=>{setPeriodId(e.target.value);setEditor(null);}}><option value="" disabled>Selecciona un calendario</option>{orderedPeriods.map(p=><option key={p.id} value={p.id}>{p.code}</option>)}</select></label>
       {selectedPeriod && <div className="text-xs text-muted-foreground">Vigencia: {formatDateMx(selectedPeriod.starts_on)} — {formatDateMx(selectedPeriod.ends_on)}</div>}
-      <span className="text-sm text-muted-foreground">{rows.length} bloques de clase</span>
+      <span className="text-sm text-muted-foreground">{gridRows.length} bloques de clase</span>
     </div>
     {selectedPeriod ? <Card className="overflow-x-auto p-4">
       <h3 className="mb-1 text-lg font-semibold">Horario semanal · {shift === "morning" ? "Matutino" : "Vespertino"}</h3>
@@ -208,17 +226,17 @@ export default function AssignmentsPage() {
           <th className="whitespace-nowrap p-2 text-left">{period[0]}–{period[1]}</th>
           {WEEKDAYS.map(day=>{const cellKey=keyOf(day,period[0]);const item=cells.get(cellKey);if(mergedCovered.has(cellKey))return null;const span=mergedSpans.get(cellKey)||1;return <td key={day} rowSpan={span} className="min-w-28 align-middle">
             <button type="button" onClick={(event)=>{if(event.shiftKey && !item){setSelectedCells(current=>current.some(x=>x.day_of_week===day && x.start_time===period[0])?current.filter(x=>!(x.day_of_week===day && x.start_time===period[0])):[...current,{day_of_week:day,start_time:period[0],end_time:period[1],classroom_id:""}]);return;}setSelectedCells([]);setEditor(item ? editDraft(item) : newDraft(day,period));}}
-              className={"block min-h-16 w-full rounded-xl border p-2 text-left text-xs transition-colors focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0 "+(selectedCells.some(x=>x.day_of_week===day && x.start_time===period[0])?"border-amber-400 bg-amber-400/15":item?"border-cyan-400/30 bg-cyan-500/10 hover:bg-cyan-500/20":"border-border bg-muted/30 hover:bg-muted/50 active:bg-muted/50")}>
+              className={"block min-h-16 w-full rounded-xl border p-2 text-left text-xs transition-colors focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0 "+(selectedCells.some(x=>x.day_of_week===day && x.start_time===period[0])?"border-amber-400 bg-amber-400/15":item?.pending?"border-amber-400/70 bg-amber-400/10":item?"border-cyan-400/30 bg-cyan-500/10 hover:bg-cyan-500/20":"border-border bg-muted/30 hover:bg-muted/50 active:bg-muted/50")}>
               <strong className="block text-xs">{item?.subject?.name || (item ? "Materia" : "+ Asignar materia")}</strong>
-              {item && <><span className="block text-[11px]">Grupo {item.group?.name || "Por verificar"}</span><span className="block text-[11px] text-muted-foreground">{item.block.classroom || "Aula por verificar"}</span></>}
+              {item && <><span className="block text-[11px]">Grupo {item.group?.name || "Por verificar"}</span><span className="block text-[11px] text-muted-foreground">{item.block.classroom || data.classrooms.find(room => room.id === item.block.classroom_id)?.code || "Aula por verificar"}</span>{item.pending && <span className="mt-1 inline-block rounded bg-amber-400/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200">Pendiente</span>}</>}
             </button>
           </td>;})}
         </tr>)}</tbody>
       </table>
       {selectedCells.length > 0 && <div className="mt-3 rounded-lg border border-amber-400/40 bg-amber-400/5 p-3"><p className="text-sm text-muted-foreground">{selectedCells.length} bloques seleccionados. Selecciona una materia y un grupo en el formulario inferior.</p><div className="mt-2"><Button variant="outline" size="sm" onClick={()=>{setSelectedCells([]);setEditor(null);}}>Limpiar selección</Button></div></div>}
     </Card> : <Card className="p-6 text-sm text-muted-foreground">Crea o selecciona un Calendario para configurar las materias y los bloques.</Card>}
-    {pendingRevisions.length > 0 && <p className="text-sm text-amber-600">{pendingRevisions.length} asignación(es) listas. El horario se hará oficial al pulsar «Confirmar horario» en la parte superior.</p>}
-    {editor && <AssignmentEditor key={editor.context.teacherId+":"+editor.context.periodId+":"+editor.context.shift+":"+editor.draft.block.day_of_week+":"+editor.draft.block.start_time+":"+(editor.draft.assignmentId||"new")} initial={editor.draft} context={editor.context} onClose={()=>{setEditor(null);setSelectedCells([]);}} onSaved={(revisionId,version,draft,ctx)=>{setPendingRevisions(current=>[...current,{revisionId,version,draft,context:ctx}]);setEditor(null);setSelectedCells([]);}} />}
+    {pendingRevisions.length > 0 && <Card className="flex flex-wrap items-center justify-between gap-3 border-amber-400/70 bg-amber-400/10 p-3"><div><p className="font-semibold text-amber-200">Horario pendiente de confirmación</p><p className="text-xs text-muted-foreground">{pendingRows.length} bloques preparados. Aún no son oficiales.</p></div><Button disabled={confirmingSchedule} onClick={async()=>{setConfirmingSchedule(true);setError("");try{for(const item of pendingRevisions){await transitionAssignment(item.revisionId,item.version,"confirm");}await refresh();setPendingRevisions([]);}catch(e){setError(e instanceof Error?e.message:"No se pudo confirmar el horario.");}finally{setConfirmingSchedule(false);}}}>{confirmingSchedule ? "Confirmando…" : "Confirmar horario"}</Button></Card>}
+    {editor && <AssignmentEditor key={editor.context.teacherId+":"+editor.context.periodId+":"+editor.context.shift+":"+editor.draft.block.day_of_week+":"+editor.draft.block.start_time+":"+(editor.draft.assignmentId||"new")} initial={editor.draft} context={editor.context} onClose={()=>{setEditor(null);setSelectedCells([]);}} onSaved={(revisionId,version,draft,ctx)=>{setPendingRevisions(current=>[...current.filter(item=>item.revisionId!==revisionId),{revisionId,version,draft,context:ctx}]);setEditor(null);setSelectedCells([]);}} />}
     {error && <p role="alert" className="text-destructive">{error}</p>}
   </div>;
 
