@@ -181,6 +181,22 @@ export function buildHorarioDocx(doc: TimetableDocument, date?: Date): Promise<B
   });
 }
 
+/** Abre la plantilla (.docx) y deja leer sus partes: XML como texto e imágenes como bytes. */
+export async function readTemplate(url: string = HOJA_MEMBRETADA_URL) {
+  const res = await fetch(url, { cache: "no-cache" });
+  if (!res.ok) throw new Error("No se encontró la plantilla de la hoja membretada.");
+  const entries = readZip(new Uint8Array(await res.arrayBuffer()));
+  const parts = new Map<string, Uint8Array>();
+  await Promise.all(entries.map(async (e) => parts.set(e.name, await inflateEntry(e))));
+  return {
+    bytes: (name: string) => parts.get(name),
+    text: (name: string) => {
+      const b = parts.get(name);
+      return b ? new TextDecoder().decode(b) : undefined;
+    },
+  };
+}
+
 export function downloadBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
