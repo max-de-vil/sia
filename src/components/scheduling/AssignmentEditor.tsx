@@ -14,16 +14,25 @@ export function AssignmentEditor({
   onClose,
   onSaved,
   onDeleted,
+  onDraftChange,
 }: {
   initial: AssignmentDraft;
   context: AssignmentContext;
   onClose: () => void;
   onSaved: (revisionId: string, version: number, draft: AssignmentDraft, context: AssignmentContext) => void;
   onDeleted: (revisionId: string) => void | Promise<void>;
+  onDraftChange: (draft: AssignmentDraft) => void;
 }) {
   const { user } = useAuth();
   const data = db();
   const [draft, setDraft] = useState<AssignmentDraft>(initial);
+  function updateDraft(updater: AssignmentDraft | ((current: AssignmentDraft) => AssignmentDraft)) {
+    updateDraft(current => {
+      const next = typeof updater === "function" ? updater(current) : updater;
+      onDraftChange(next);
+      return next;
+    });
+  }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [subjectQuery, setSubjectQuery] = useState("");
@@ -59,7 +68,7 @@ export function AssignmentEditor({
     const room = data.groupClassrooms.find(
       (x) => x.group_id === groupId && x.academic_period_id === context.periodId,
     );
-    setDraft((current) => ({
+    updateDraft((current) => ({
       ...current,
       groupId,
       block: { ...current.block, classroom_id: room?.classroom_id || "" },
@@ -88,7 +97,7 @@ export function AssignmentEditor({
         block.start_time.slice(0,5) === blockToRemove.start_time.slice(0,5) &&
         block.end_time.slice(0,5) === blockToRemove.end_time.slice(0,5))
     );
-    setDraft(current => ({
+    updateDraft(current => ({
       ...current,
       block: remaining[0] || current.block,
       blocks: remaining,
@@ -150,7 +159,7 @@ export function AssignmentEditor({
               onChange={(event) => {
                 setSubjectQuery(event.target.value);
                 if (selected && event.target.value !== selected.name) {
-                  setDraft((current) => ({ ...current, subjectId: "", groupId: "" }));
+                  updateDraft((current) => ({ ...current, subjectId: "", groupId: "" }));
                   setGroupQuery("");
                 }
               }}
@@ -162,7 +171,7 @@ export function AssignmentEditor({
                     type="button"
                     key={subject.id}
                     onClick={() => {
-                      setDraft((current) => ({ ...current, subjectId: subject.id, groupId: "", note: "" }));
+                      updateDraft((current) => ({ ...current, subjectId: subject.id, groupId: "", note: "" }));
                       setGroupQuery("");
                       setSubjectQuery("");
                     }}
@@ -189,7 +198,7 @@ export function AssignmentEditor({
               onChange={(event) => {
                 const value = event.target.value;
                 if (selectedGroup && value !== `${selectedGroup.semester}° · ${selectedGroup.name} · ${selectedGroup.shift === "morning" ? "Matutino" : "Vespertino"}`) {
-                  setDraft((current) => ({ ...current, groupId: "" }));
+                  updateDraft((current) => ({ ...current, groupId: "" }));
                 }
                 setGroupQuery(value);
               }}
