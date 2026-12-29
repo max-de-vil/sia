@@ -71,6 +71,8 @@ export interface AssignmentDraft {
   groupId: string;
   note: string;
   block: ScheduleBlock;
+  /** All selected blocks in one assignment; block remains the first for compatibility. */
+  blocks?: ScheduleBlock[];
 }
 export interface AssignmentEditorState {
   draft: AssignmentDraft;
