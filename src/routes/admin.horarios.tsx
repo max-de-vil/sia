@@ -88,7 +88,7 @@ export default function AssignmentsPage() {
       let span = 1;
       for (let j = i + 1; j < periods.length; j++) {
         const next = cells.get(keyOf(day, periods[j][0]));
-        if (!next || next.assignment.id !== current.assignment.id) break;
+        if (periods[j - 1][1] !== periods[j][0] || !next || next.assignment.id !== current.assignment.id) break;
         mergedCovered.add(keyOf(day, periods[j][0]));
         span++;
       }
