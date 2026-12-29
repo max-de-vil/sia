@@ -9,7 +9,10 @@ import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { toast } from "sonner";
 import { FileDown } from "lucide-react";
-import { buildHojaMembretada, downloadBlob, formatNombre } from "@/services/hojaMembretadaService";
+import { buildHojaMembretada, commonPeriod, downloadBlob, formatNombre } from "@/services/hojaMembretadaService";
+import type { TimetableRow } from "@/services/schedulePdfService";
+import { DAYS as BLOCK_DAYS } from "@/types/scheduling";
+import { idMaps } from "@/services/bootstrap";
 
 type Shift = "morning" | "afternoon";
 
@@ -48,7 +51,31 @@ export default function TeacherCalendar() {
     if (!teacherName) return void toast.error("No se encontró tu nombre en el sistema.");
     setGenerating(true);
     try {
-      const blob = await buildHojaMembretada({ teacherName });
+      // Clases confirmadas del profesor, igual que en Administración › Horarios.
+      const d = db();
+      const teacherId = idMaps.teacherIdByCode.get(user.code.toUpperCase());
+      const rows: TimetableRow[] = d.assignments
+        .filter((a) => a.teacher_id === teacherId && a.active)
+        .flatMap((a) => {
+          const r = d.revisions.find((x) => x.id === a.current_revision_id && x.status === "confirmed");
+          if (!r) return [];
+          const subject = d.catalog.find((s) => s.id === a.subject_id);
+          const group = d.rawGroups.find((g) => g.id === a.group_id);
+          return d.assignmentBlocks
+            .filter((b) => b.revision_id === r.id)
+            .map((b) => ({
+              subject: subject?.name || "Materia",
+              code: subject?.code || "Sin CRN",
+              group: group?.name || "Por verificar",
+              semester: subject?.semester || 0,
+              day: BLOCK_DAYS[b.day_of_week],
+              start: b.start_time.slice(0, 5),
+              end: b.end_time.slice(0, 5),
+              room: b.classroom || "Por verificar",
+              period: d.periods.find((p) => p.id === a.academic_period_id)?.name || "Calendario",
+            }));
+        });
+      const blob = await buildHojaMembretada({ teacherName, rows, period: commonPeriod(rows) });
       const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
       downloadBlob(blob, `Horario_${user.code}_${today}.docx`);
     } catch (e) {
