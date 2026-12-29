@@ -140,8 +140,14 @@ export function AssignmentEditor({
               id="group-search"
               aria-label="Buscar grupo"
               placeholder="Escribe para buscar un grupo del turno seleccionado…"
-              value={groupQuery}
-              onChange={(event) => setGroupQuery(event.target.value)}
+              value={selectedGroup ? `${selectedGroup.semester}° · ${selectedGroup.name} · ${selectedGroup.shift === "morning" ? "Matutino" : "Vespertino"}` : groupQuery}
+              onChange={(event) => {
+                const value = event.target.value;
+                if (selectedGroup && value !== `${selectedGroup.semester}° · ${selectedGroup.name} · ${selectedGroup.shift === "morning" ? "Matutino" : "Vespertino"}`) {
+                  setDraft((current) => ({ ...current, groupId: "" }));
+                }
+                setGroupQuery(value);
+              }}
             />
             {!groups.length && <p className="text-xs text-amber-600">No hay grupos registrados para el turno {context.shift === "morning" ? "matutino" : "vespertino"}.</p>}
             {groupQuery.trim() && (
