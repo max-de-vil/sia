@@ -19,11 +19,13 @@ export function TeacherTimetable() {
       (t) => idMaps.teacherIdByCode.get(t.codigo.toUpperCase()) === teacher,
     );
     const assignments = data.assignments.filter(
-      (a) => a.teacher_id === teacher && (period === "all" || a.academic_period_id === period),
+      (a) => a.active && a.current_revision_id &&
+        a.teacher_id === teacher &&
+        (period === "all" || a.academic_period_id === period),
     );
     const rows = assignments.flatMap((a) => {
       const official = data.revisions.filter(
-        (r) => r.assignment_id === a.id && r.status === "confirmed",
+        (r) => r.id === a.current_revision_id && r.assignment_id === a.id && r.status === "confirmed",
       );
       const s = data.catalog.find((s) => s.id === a.subject_id);
       return official.flatMap((r) =>
