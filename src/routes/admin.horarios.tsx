@@ -330,7 +330,7 @@ export default function AssignmentsPage() {
       const allPendingForTeacher = data.assignments
         .filter(a => a.active && a.teacher_id === teacherId && a.academic_period_id === selectedPeriod?.id)
         .flatMap(a => data.revisions
-          .filter(r => r.assignment_id === a.id && (r.status === "draft" || r.status === "changes_requested"))
+          .filter(r => r.assignment_id === a.id && r.status === "draft")
           .map(r => ({ revisionId: r.id, version: r.version })));
       const uniquePending = [...new Map(allPendingForTeacher.map(item => [item.revisionId, item])).values()];
       return uniquePending.length > 0 && <Card className="flex flex-wrap items-center justify-between gap-3 border-amber-400/70 bg-amber-400/10 p-3"><div><p className="font-semibold text-amber-200">Horario pendiente de confirmación</p><p className="text-xs text-muted-foreground">{uniquePending.length} propuestas pendientes, incluyendo otros bloques del profesor. Aún no son oficiales.</p></div><Button disabled={confirmingSchedule} onClick={async()=>{setConfirmingSchedule(true);setError("");try{await confirmTeacherSchedule(teacherId, selectedPeriod!.id);await refresh();setPendingRevisions([]);}catch(e){setError(typeof e==="object" && e && "message" in e ? String((e as {message:unknown}).message) : "No se pudo confirmar el horario.");}finally{setConfirmingSchedule(false);}}}>{confirmingSchedule ? "Confirmando…" : "Confirmar horario"}</Button></Card>;
