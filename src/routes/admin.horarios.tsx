@@ -176,14 +176,15 @@ export default function AssignmentsPage() {
         <tbody>{SHIFT_PERIODS[shift].map(period=><tr key={period[0]}>
           <th className="whitespace-nowrap p-2 text-left">{period[0]}–{period[1]}</th>
           {WEEKDAYS.map(day=>{const item=cells.get(keyOf(day,period[0]));return <td key={day} className="min-w-28">
-            <button type="button" onClick={()=>setEditor(item ? editDraft(item) : newDraft(day,period))}
-              className={"block min-h-16 w-full rounded-xl border p-2 text-left text-xs transition-colors focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0 "+(item?"border-cyan-400/30 bg-cyan-500/10 hover:bg-cyan-500/20":"border-border bg-muted/30 hover:bg-muted/50 active:bg-muted/50")}>
+            <button type="button" onClick={(event)=>{if(event.shiftKey && !item){setSelectedCells(current=>current.some(x=>x.day_of_week===day && x.start_time===period[0])?current.filter(x=>!(x.day_of_week===day && x.start_time===period[0])):[...current,{day_of_week:day,start_time:period[0],end_time:period[1],classroom_id:""}]);return;}setSelectedCells([]);setEditor(item ? editDraft(item) : newDraft(day,period));}}
+              className={"block min-h-16 w-full rounded-xl border p-2 text-left text-xs transition-colors focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0 "+(selectedCells.some(x=>x.day_of_week===day && x.start_time===period[0])?"border-amber-400 bg-amber-400/15":item?"border-cyan-400/30 bg-cyan-500/10 hover:bg-cyan-500/20":"border-border bg-muted/30 hover:bg-muted/50 active:bg-muted/50")}>
               <strong className="block text-xs">{item?.subject?.name || (item ? "Materia" : "+ Asignar materia")}</strong>
               {item && <><span className="block text-[11px]">Grupo {item.group?.name || "Por verificar"}</span><span className="block text-[11px] text-muted-foreground">{item.block.classroom || "Aula por verificar"}</span></>}
             </button>
           </td>;})}
         </tr>)}</tbody>
       </table>
+      {selectedCells.length > 0 && <div className="mt-3 flex flex-wrap items-center gap-2"><span className="text-sm text-muted-foreground">{selectedCells.length} bloques seleccionados. Mantén Shift y pulsa más celdas para agregarlas o quitarlas.</span><Button onClick={()=>{const ordered=[...selectedCells].sort((a,b)=>a.day_of_week.localeCompare(b.day_of_week)||a.start_time.localeCompare(b.start_time));const first=ordered[0];const base=newDraft(first.day_of_week,[first.start_time,first.end_time]);setEditor({...base,draft:{...base.draft,blocks:ordered}});setSelectedCells([]);}}>Asignar materia a los bloques</Button><Button variant="outline" onClick={()=>setSelectedCells([])}>Limpiar selección</Button></div>}
     </Card> : <Card className="p-6 text-sm text-muted-foreground">Crea o selecciona un Calendario para configurar las materias y los bloques.</Card>}
     {editor && <AssignmentEditor key={`${editor.context.teacherId}:${editor.context.periodId}:${editor.context.shift}:${editor.draft.block.day_of_week}:${editor.draft.block.start_time}:${editor.draft.assignmentId || "new"}`} initial={editor.draft} context={editor.context} onClose={()=>{setEditor(null);void refresh();}} />}
     {error && <p role="alert" className="text-destructive">{error}</p>}
