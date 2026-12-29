@@ -66,6 +66,7 @@ export interface AssignmentContext {
 export interface AssignmentDraft {
   assignmentId?: string;
   revisionId?: string;
+  cancelRevisionId?: string;
   expectedVersion: number;
   subjectId: string;
   groupId: string;
