@@ -182,7 +182,7 @@ export function AssignmentEditor({
             type="submit"
             aria-busy={busy}
           >
-            {busy ? "Guardando…" : draft.assignmentId ? "Guardar cambios" : blocks.length > 1 ? "Asignar a " + blocks.length + " bloques" : "Asignar Materia"}
+            {busy ? "Guardando…" : draft.assignmentId ? "Guardar cambios" : "Guardar asignación"}
           </Button>
           <Button disabled={busy} type="button" variant="outline" onClick={onClose}>Cancelar</Button>
         </div>
