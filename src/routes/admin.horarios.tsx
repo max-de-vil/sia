@@ -57,11 +57,10 @@ export default function AssignmentsPage() {
   const rows = assignments.flatMap(a => {
     const revision = data.revisions.find(r => r.id === a.current_revision_id && r.status === "confirmed");
     if (!revision) return [];
-    const subject = data.catalog.find(s => s.id === a.subject_id);
     const group = data.rawGroups.find(g => g.id === a.group_id);
     if (!group || group.shift !== shift) return [];
     return data.assignmentBlocks.filter(b => b.revision_id === revision.id).map(b => ({
-      assignment: a, revision, subject, group, block: b,
+      assignment: a, revision, subject: data.catalog.find(s => s.id === b.subject_id) || data.catalog.find(s => s.id === a.subject_id), group, block: b,
     }));
   });
   const hasSchedule = rows.length > 0;
