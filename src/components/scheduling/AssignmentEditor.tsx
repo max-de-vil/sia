@@ -111,7 +111,8 @@ export function AssignmentEditor({
                     key={subject.id}
                     disabled={!!draft.assignmentId}
                     onClick={() => {
-                      setDraft((current) => ({ ...current, subjectId: subject.id, groupId: "" }));
+                      setDraft((current) => ({ ...current, subjectId: subject.id, groupId: "", note: "" }));
+                      setGroupQuery("");
                       setSubjectQuery("");
                     }}
                     className="block w-full border-b border-border px-3 py-2 text-left text-sm hover:bg-accent"
@@ -155,14 +156,6 @@ export function AssignmentEditor({
             )}
             {selectedGroup && <p className="text-xs text-muted-foreground">Grupo seleccionado: {selectedGroup.name} · {selectedGroup.semester}°</p>}
           </div>
-          <label className="grid gap-1 text-sm sm:col-span-2">
-            Observaciones
-            <Input
-              aria-label="Observaciones"
-              value={draft.note}
-              onChange={(event) => setDraft((current) => ({ ...current, note: event.target.value }))}
-            />
-          </label>
         </fieldset>
         {draft.groupId && !groupRoom && (
           <p role="alert" className="text-sm text-amber-600">Este grupo no tiene aula configurada para este Calendario.</p>
