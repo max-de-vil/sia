@@ -148,8 +148,8 @@ export default function AssignmentsPage() {
       const conflict = data.assignmentBlocks.find(block =>
         block.revision_id === revision.id &&
         block.day_of_week === candidate.day_of_week &&
-        block.start_time < candidate.end_time &&
-        candidate.start_time < block.end_time &&
+        block.start_time.slice(0, 5) < candidate.end_time.slice(0, 5) &&
+        candidate.start_time.slice(0, 5) < block.end_time.slice(0, 5) &&
         (otherTeacher || sameGroup || (block.classroom_id && block.classroom_id === candidate.classroom_id))
       );
       if (!conflict) return [];
