@@ -3,6 +3,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -30,13 +31,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<SessionUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [bootstrapping, setBootstrapping] = useState(false);
+  // Evita repetir el bootstrap cuando Supabase notifica una renovación o
+  // revalidación de la misma sesión al volver a una pestaña del navegador.
+  const lastBootstrappedUserId = useRef<string | null>(null);
+  const bootstrapInFlight = useRef<Promise<void> | null>(null);
 
   async function syncFromAuthUserId(authUserId: string | null) {
     if (!authUserId) {
-      setUser(null);
-      clearStore();
+      if (lastBootstrappedUserId.current !== null) {
+        lastBootstrappedUserId.current = null;
+        setUser(null);
+        clearStore();
+      } else {
+        setUser(null);
+      }
       return;
     }
+    // El mismo usuario ya tiene el store hidratado: no desmontar ni recargar
+    // datos al recuperar foco, renovar tokens o recibir SIGNED_IN repetido.
+    if (lastBootstrappedUserId.current === authUserId) return;
+    if (bootstrapInFlight.current) await bootstrapInFlight.current;
+    if (lastBootstrappedUserId.current === authUserId) return;
     const profile = await loadAppProfile(authUserId);
     if (!profile) {
       // Sesión auth válida pero sin profile vinculado todavía (mid-activación).
@@ -52,13 +67,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(session);
     try {
       setBootstrapping(true);
-      await bootstrapFromSupabase(profile.role, profile.code);
+      const task = bootstrapFromSupabase(profile.role, profile.code).then(() => {
+        lastBootstrappedUserId.current = authUserId;
+      });
+      bootstrapInFlight.current = task;
+      await task;
     } catch (err) {
       if (import.meta.env.DEV) {
         // eslint-disable-next-line no-console
         console.error("[bootstrap]", err);
       }
     } finally {
+      bootstrapInFlight.current = null;
       setBootstrapping(false);
     }
   }
