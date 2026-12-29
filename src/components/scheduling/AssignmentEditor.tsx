@@ -138,6 +138,7 @@ export function AssignmentEditor({
               disabled={!!draft.assignmentId}
               onChange={(event) => setGroupQuery(event.target.value)}
             />
+            {!groups.length && <p className="text-xs text-amber-600">No hay grupos registrados para el turno {context.shift === "morning" ? "matutino" : "vespertino"}.</p>}
             {groupQuery.trim() && (
               <div className="max-h-40 overflow-y-auto rounded-md border border-border" aria-label="Resultados de grupos">
                 {groupResults.map((group) => (
@@ -151,14 +152,14 @@ export function AssignmentEditor({
                     {group.name} · {group.semester}°
                   </button>
                 ))}
-                {!groupResults.length && <p className="p-3 text-sm text-muted-foreground">No se encontraron grupos de este turno.</p>}
+                {!groupResults.length && <p className="p-3 text-sm text-muted-foreground">{groups.length ? "No hay grupos compatibles con la materia y el semestre seleccionados." : "No hay grupos registrados para este turno."}</p>}
               </div>
             )}
             {selectedGroup && <p className="text-xs text-muted-foreground">Grupo seleccionado: {selectedGroup.name} · {selectedGroup.semester}°</p>}
           </div>
         </fieldset>
         {draft.groupId && !groupRoom && (
-          <p role="alert" className="text-sm text-amber-600">Este grupo no tiene aula configurada para este Calendario.</p>
+          <p role="alert" className="text-sm text-amber-600">No se puede guardar todavía: este grupo no tiene un aula asignada para el Calendario seleccionado.</p>
         )}
         {error && <p role="alert" className="text-destructive">{error}</p>}
         <div className="flex flex-wrap gap-2">
