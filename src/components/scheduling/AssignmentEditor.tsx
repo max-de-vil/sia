@@ -4,7 +4,7 @@ import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import { saveAssignment, refreshAssignments } from "@/services/assignmentService";
+import { saveAssignment, refreshAssignments, transitionAssignment } from "@/services/assignmentService";
 import { DAYS } from "@/types/scheduling";
 import type { AssignmentContext, AssignmentDraft, ScheduleBlock } from "@/types/scheduling";
 
@@ -13,11 +13,13 @@ export function AssignmentEditor({
   context,
   onClose,
   onSaved,
+  onDeleted,
 }: {
   initial: AssignmentDraft;
   context: AssignmentContext;
   onClose: () => void;
   onSaved: (revisionId: string, version: number, draft: AssignmentDraft, context: AssignmentContext) => void;
+  onDeleted: (revisionId: string) => void | Promise<void>;
 }) {
   const { user } = useAuth();
   const data = db();
@@ -65,6 +67,34 @@ export function AssignmentEditor({
     setGroupQuery("");
   }
 
+  async function deleteAssignment() {
+    if (!user || busy || !draft.cancelRevisionId) return;
+    setBusy(true);
+    setError("");
+    try {
+      await transitionAssignment(draft.cancelRevisionId, draft.expectedVersion, "cancel");
+      await refreshAssignments(user.role, user.code);
+      onDeleted(draft.cancelRevisionId);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String((cause as { message?: string })?.message || cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function removeBlock(blockToRemove: ScheduleBlock) {
+    const remaining = blocks.filter(block =>
+      !(block.day_of_week === blockToRemove.day_of_week &&
+        block.start_time.slice(0,5) === blockToRemove.start_time.slice(0,5) &&
+        block.end_time.slice(0,5) === blockToRemove.end_time.slice(0,5))
+    );
+    setDraft(current => ({
+      ...current,
+      block: remaining[0] || current.block,
+      blocks: remaining,
+    }));
+  }
+
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (!user || busy) return;
@@ -92,8 +122,10 @@ export function AssignmentEditor({
       <form onSubmit={submit} className="space-y-4">
         <h3 className="text-lg font-semibold">{draft.assignmentId ? "Editar Materia Asignada" : "Asignar Materia"}</h3>
         <div className="flex flex-wrap gap-2 text-sm text-muted-foreground">
-          {blocks.map((block) => <span key={block.day_of_week + "-" + block.start_time} className="rounded-md border border-border px-2 py-1">{DAYS[block.day_of_week]} · {block.start_time.slice(0, 5)}–{block.end_time.slice(0, 5)}</span>)}
+          {blocks.map((block) => <span key={block.day_of_week + "-" + block.start_time} className="inline-flex items-center gap-2 rounded-md border border-border px-2 py-1">{DAYS[block.day_of_week]} · {block.start_time.slice(0, 5)}–{block.end_time.slice(0, 5)}{draft.assignmentId && blocks.length > 1 && <button type="button" disabled={busy} aria-label={`Eliminar bloque ${DAYS[block.day_of_week]} ${block.start_time}`} className="rounded px-1 text-rose-300 hover:bg-rose-500/20" onClick={()=>removeBlock(block)}>×</button>}</span>)}
         </div>
+        {draft.assignmentId && blocks.length === 1 && draft.cancelRevisionId && <Button type="button" variant="destructive" size="sm" disabled={busy} onClick={()=>void deleteAssignment()}>Eliminar asignación completa</Button>}
+        {draft.assignmentId && blocks.length > 1 && <p className="text-xs text-muted-foreground">Puedes quitar bloques individuales con ×. Guarda los cambios para aplicar la eliminación.</p>}
         <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2">
           <div className="grid gap-1 text-sm">
             <label htmlFor="subject-search" className="font-medium">Buscar materia</label>
@@ -178,7 +210,7 @@ export function AssignmentEditor({
         {error && <p role="alert" className="text-destructive">{error}</p>}
         <div className="flex flex-wrap gap-2">
           <Button
-            disabled={busy || !draft.subjectId || !draft.groupId || !selected || !selectedGroup || selected.career_id !== selectedGroup.career_id || selected.semester !== selectedGroup.semester || selectedGroup.shift !== context.shift || !context.teacherId || !context.periodId || !groupRoom}
+            disabled={busy || !blocks.length || !draft.subjectId || !draft.groupId || !selected || !selectedGroup || selected.career_id !== selectedGroup.career_id || selected.semester !== selectedGroup.semester || selectedGroup.shift !== context.shift || !context.teacherId || !context.periodId || !groupRoom}
             type="submit"
             aria-busy={busy}
           >
