@@ -68,12 +68,17 @@ export default function AssignmentsPage() {
   const pendingRows = pendingRevisions
     .filter(item => item.context.teacherId === teacherId && item.context.periodId === selectedPeriod?.id && item.context.shift === shift)
     .flatMap(item => {
-      const subject = data.catalog.find(s => s.id === item.draft.subjectId);
-      const group = data.rawGroups.find(g => g.id === item.draft.groupId);
+      const revision = data.revisions.find(r => r.id === item.revisionId);
+      const assignment = data.assignments.find(a => a.id === revision?.assignment_id);
+      const subject = data.catalog.find(s => s.id === (assignment?.subject_id || item.draft.subjectId));
+      const group = data.rawGroups.find(g => g.id === (assignment?.group_id || item.draft.groupId));
       if (!subject || !group) return [];
-      const blocks = item.draft.blocks?.length ? item.draft.blocks : [item.draft.block];
+      const savedBlocks = data.assignmentBlocks
+        .filter(block => block.revision_id === item.revisionId)
+        .map(block => ({ day_of_week: block.day_of_week, start_time: block.start_time.slice(0,5), end_time: block.end_time.slice(0,5), classroom_id: block.classroom_id || "", classroom: block.classroom }));
+      const blocks = savedBlocks.length ? savedBlocks : (item.draft.blocks?.length ? item.draft.blocks : [item.draft.block]);
       return blocks.map(block => ({
-        assignment: { id: "pending:" + item.revisionId },
+        assignment: { id: assignment?.id || "pending:" + item.revisionId },
         revision: { id: item.revisionId },
         subject, group, block,
         pending: true as const,
