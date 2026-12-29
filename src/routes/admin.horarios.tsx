@@ -132,13 +132,19 @@ export default function AssignmentsPage() {
   ];
   // Only validate conflicts introduced by pending proposals. Confirmed timetable
   // rows are context, not new changes, and must not generate unrelated warnings.
-  const scheduleConflicts = dedupedPendingRows.flatMap(item => {
+  const editorBlocks = editor?.draft.blocks?.length ? editor.draft.blocks : editor ? [editor.draft.block] : [];
+  const conflictCandidates = editor ? editorBlocks.map(block => ({
+    block,
+    assignmentId: editor.draft.assignmentId || "",
+    groupId: editor.draft.groupId,
+  })).filter(item => !!item.groupId) : [];
+  const scheduleConflicts = conflictCandidates.flatMap(item => {
     const candidate = item.block;
-    return data.assignments.filter(other => other.active && other.id !== item.assignment.id).flatMap(other => {
+    return data.assignments.filter(other => other.active && other.id !== item.assignmentId).flatMap(other => {
       const revision = data.revisions.find(r => r.id === other.current_revision_id && r.status === "confirmed");
       if (!revision) return [];
-      const sameGroup = other.group_id === item.group.id;
-      const otherTeacher = other.teacher_id === teacherId;
+      const sameGroup = other.group_id === item.groupId;
+      const otherTeacher = other.teacher_id === editor?.context.teacherId;
       const conflict = data.assignmentBlocks.find(block =>
         block.revision_id === revision.id &&
         block.day_of_week === candidate.day_of_week &&
@@ -240,7 +246,7 @@ export default function AssignmentsPage() {
   }
   useEffect(() => {
     const handleShiftRelease = (event: KeyboardEvent) => {
-      if (event.key !== "Shift" || selectedCells.length === 0 || !teacherId || !selectedPeriod || editor) return;
+      if (event.key !== "Shift" || selectedCells.length === 0 || !teacherId || !selectedPeriod) return;
       const ordered = [...selectedCells].sort((a,b) => a.day_of_week.localeCompare(b.day_of_week) || a.start_time.localeCompare(b.start_time));
       const selectedItems = ordered.map(block => cells.get(keyOf(block.day_of_week, block.start_time.slice(0,5)))).filter(Boolean);
       const occupied = selectedItems.filter(item => item && item.assignment.id);
