@@ -71,6 +71,18 @@ export function AssignmentList({
               (!teacher || (r.id === a.current_revision_id && r.status === "confirmed")),
           )
           .sort((a, b) => b.version - a.version);
+        if (teacher)
+          return (
+            <Card key={a.id} className="p-5 space-y-2">
+              <h3 className="font-semibold">
+                {s?.name} · {s?.code}
+              </h3>
+              <p className="text-sm">
+                Grupo {g?.name || "—"} · {s?.semester}° ·{" "}
+                {t ? `${t.nombre} ${t.apellido_paterno} ${t.apellido_materno || ""}`.trim() + ` · ${t.codigo}` : "—"}
+              </p>
+            </Card>
+          );
         return (
           <Card key={a.id} className="p-5 space-y-3">
             <h3 className="font-semibold">
