@@ -34,6 +34,31 @@ export default function AssignmentsPage() {
   const [periodId, setPeriodId] = useState("");
   const [editor, setEditor] = useState<AssignmentEditorState | null>(null);
   const [selectedCells, setSelectedCells] = useState<AssignmentDraft['block'][]>([]);
+  const [workspaceReady, setWorkspaceReady] = useState(false);
+
+  // Restore the timetable workspace after a reload, scoped to the signed-in user.
+  useEffect(() => {
+    if (!user) return;
+    const key = "sia:horarios:workspace:v2:" + user.code;
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw) {
+        const saved = JSON.parse(raw) as { teacherId?: string; periodId?: string; shift?: ScheduleShift; editor?: AssignmentEditorState | null; selectedCells?: AssignmentDraft['block'][] };
+        if (saved.teacherId) setTeacherId(saved.teacherId);
+        if (saved.periodId) setPeriodId(saved.periodId);
+        if (saved.shift === "morning" || saved.shift === "evening") setShift(saved.shift);
+        if (saved.editor?.context && saved.editor?.draft) setEditor(saved.editor);
+        if (Array.isArray(saved.selectedCells)) setSelectedCells(saved.selectedCells);
+      }
+    } catch { /* Ignore damaged workspace cache and start clean. */ }
+    setWorkspaceReady(true);
+  }, [user?.code]);
+
+  useEffect(() => {
+    if (!user || !workspaceReady) return;
+    const key = "sia:horarios:workspace:v2:" + user.code;
+    localStorage.setItem(key, JSON.stringify({ teacherId, periodId, shift, editor, selectedCells }));
+  }, [user?.code, workspaceReady, teacherId, periodId, shift, editor, selectedCells]);
   const [pendingRevisions, setPendingRevisions] = useState<Array<{ revisionId: string; version: number; draft: AssignmentDraft; context: AssignmentContext }>>([]);
   const [confirmingSchedule, setConfirmingSchedule] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -295,7 +320,15 @@ export default function AssignmentsPage() {
       {selectedCells.length > 0 && <div className="mt-3 rounded-lg border border-amber-400/40 bg-amber-400/5 p-3"><p className="text-sm text-muted-foreground">{selectedCells.length} bloques seleccionados. Selecciona una materia y un grupo en el formulario inferior.</p><div className="mt-2"><Button variant="outline" size="sm" onClick={()=>{setSelectedCells([]);setEditor(null);}}>Limpiar selección</Button></div></div>}
     </Card> : <Card className="p-6 text-sm text-muted-foreground">Crea o selecciona un Calendario para configurar las materias y los bloques.</Card>}
     {uniqueConflicts.length > 0 && <Card role="alert" className="border-rose-500/70 bg-rose-500/10 p-4"><p className="text-lg font-bold text-rose-200">No se puede descargar este horario: hay cruces de horario</p><div className="mt-2 space-y-2">{uniqueConflicts.map((conflict,index)=><div key={index} className="rounded-lg border border-rose-400/30 bg-black/10 p-3 text-sm"><p className="font-semibold text-rose-100">Materia en conflicto: {conflict.subject}</p><p>Grupo: {conflict.group} · Profesor: {conflict.teacher}</p><p>{conflict.day} · {conflict.start}–{conflict.end}</p></div>)}</div></Card>}
-    {pendingRevisions.length > 0 && <Card className="flex flex-wrap items-center justify-between gap-3 border-amber-400/70 bg-amber-400/10 p-3"><div><p className="font-semibold text-amber-200">Horario pendiente de confirmación</p><p className="text-xs text-muted-foreground">{pendingRows.length} bloques preparados. Aún no son oficiales.</p></div><Button disabled={confirmingSchedule} onClick={async()=>{setConfirmingSchedule(true);setError("");try{for(const item of pendingRevisions){await transitionAssignment(item.revisionId,item.version,"confirm");}await refresh();setPendingRevisions([]);}catch(e){setError(typeof e==="object" && e && "message" in e ? String((e as {message:unknown}).message) : "No se pudo confirmar el horario.");}finally{setConfirmingSchedule(false);}}}>{confirmingSchedule ? "Confirmando…" : "Confirmar horario"}</Button></Card>}
+    {(() => {
+      const allPendingForTeacher = data.assignments
+        .filter(a => a.active && a.teacher_id === teacherId && a.academic_period_id === selectedPeriod?.id)
+        .flatMap(a => data.revisions
+          .filter(r => r.assignment_id === a.id && (r.status === "draft" || r.status === "changes_requested"))
+          .map(r => ({ revisionId: r.id, version: r.version })));
+      const uniquePending = [...new Map(allPendingForTeacher.map(item => [item.revisionId, item])).values()];
+      return uniquePending.length > 0 && <Card className="flex flex-wrap items-center justify-between gap-3 border-amber-400/70 bg-amber-400/10 p-3"><div><p className="font-semibold text-amber-200">Horario pendiente de confirmación</p><p className="text-xs text-muted-foreground">{uniquePending.length} propuestas pendientes, incluyendo otros bloques del profesor. Aún no son oficiales.</p></div><Button disabled={confirmingSchedule} onClick={async()=>{setConfirmingSchedule(true);setError("");try{for(const item of uniquePending){await transitionAssignment(item.revisionId,item.version,"confirm");}await refresh();setPendingRevisions([]);}catch(e){setError(typeof e==="object" && e && "message" in e ? String((e as {message:unknown}).message) : "No se pudo confirmar el horario.");}finally{setConfirmingSchedule(false);}}}>{confirmingSchedule ? "Confirmando…" : "Confirmar horario"}</Button></Card>;
+    })()}
     {editor && <AssignmentEditor key={editor.context.teacherId+":"+editor.context.periodId+":"+editor.context.shift+":"+editor.draft.block.day_of_week+":"+editor.draft.block.start_time+":"+(editor.draft.assignmentId||"new")} initial={editor.draft} context={editor.context} onClose={()=>{setEditor(null);setSelectedCells([]);}} onDeleted={async(revisionId)=>{setPendingRevisions(current=>current.filter(item=>item.revisionId!==revisionId));setEditor(null);setSelectedCells([]);await refresh();}} onSaved={(revisionId,version,draft,ctx)=>{setPendingRevisions(current=>[...current.filter(item=>item.revisionId!==revisionId),{revisionId,version,draft,context:ctx}]);setEditor(null);setSelectedCells([]);}} />}
     {error && <Card role="alert" className="border-rose-500/70 bg-rose-500/10 p-4"><p className="font-semibold text-rose-300">No se pudo completar la operación</p><p className="mt-1 text-sm text-rose-100">{error}</p></Card>}
   </div>;
