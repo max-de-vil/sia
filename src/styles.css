@@ -2126,3 +2126,51 @@
   opacity: .58;
   cursor: wait;
 }
+
+/* Administración › Usuarios: tablas con columnas fijas y filas del mismo alto. */
+.sia-global-shell .admin-users-table { border-collapse: separate; border-spacing: 0; }
+.sia-global-shell .admin-users-table th {
+  padding: .8rem 1rem;
+  border-bottom: 1px solid rgba(155, 176, 245, .22);
+  background: rgba(16, 29, 62, .72);
+  color: #aebcdd;
+  font-size: .7rem;
+  font-weight: 750;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.sia-global-shell .admin-users-table td {
+  height: 3.6rem;
+  padding: .55rem 1rem;
+  overflow: hidden;
+  border-bottom: 1px solid rgba(155, 176, 245, .12);
+  color: #e8edfc;
+  font-size: .86rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.sia-global-shell .admin-users-table td.is-numeric { font-variant-numeric: tabular-nums; letter-spacing: .01em; }
+.sia-global-shell .admin-users-table tbody tr:last-child td { border-bottom: 0; }
+.sia-global-shell .admin-users-table tbody tr:hover td { background: rgba(125, 153, 255, .08); }
+
+/* Verificación del correo: ACTIVADA (verde) / INACTIVADA (ámbar). */
+.sia-global-shell .admin-verify-badge {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 6.6rem;
+  padding: .28rem .6rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: .66rem;
+  font-weight: 800;
+  letter-spacing: .08em;
+  line-height: 1.2;
+}
+.sia-global-shell .admin-verify-badge.is-active { color: #5be4bd; background: rgba(30, 191, 147, .18); border-color: rgba(39, 211, 168, .34); }
+.sia-global-shell .admin-verify-badge.is-inactive { color: #ffc05c; background: rgba(231, 156, 50, .18); border-color: rgba(255, 184, 83, .32); }
+
