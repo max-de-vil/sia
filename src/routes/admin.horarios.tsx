@@ -177,7 +177,7 @@ export default function AssignmentsPage() {
         </tr>)}</tbody>
       </table>
     </Card> : <Card className="p-6 text-sm text-muted-foreground">Crea o selecciona un Calendario para configurar las materias y los bloques.</Card>}
-    {editor && <AssignmentEditor initial={editor.draft} context={editor.context} onClose={()=>{setEditor(null);void refresh();}} />}
+    {editor && <AssignmentEditor key={`${editor.context.teacherId}:${editor.context.periodId}:${editor.context.shift}:${editor.draft.block.day_of_week}:${editor.draft.block.start_time}:${editor.draft.assignmentId || "new"}`} initial={editor.draft} context={editor.context} onClose={()=>{setEditor(null);void refresh();}} />}
     {error && <p role="alert" className="text-destructive">{error}</p>}
   </div>;
 
