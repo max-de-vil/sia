@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { saveAssignment, refreshAssignments, transitionAssignment } from "@/services/assignmentService";
 import { DAYS } from "@/types/scheduling";
-import type { AssignmentContext, AssignmentDraft } from "@/types/scheduling";
+import type { AssignmentContext, AssignmentDraft, ScheduleBlock } from "@/types/scheduling";
 
 export function AssignmentEditor({
   initial,
@@ -23,6 +23,7 @@ export function AssignmentEditor({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [subjectQuery, setSubjectQuery] = useState("");
+  const blocks: ScheduleBlock[] = draft.blocks?.length ? draft.blocks : [draft.block];
   const [groupQuery, setGroupQuery] = useState("");
   const selected = data.catalog.find((s) => s.id === draft.subjectId);
   const selectedGroup = data.rawGroups.find((g) => g.id === draft.groupId);
@@ -72,6 +73,7 @@ export function AssignmentEditor({
       const next = {
         ...draft,
         block: { ...draft.block, classroom_id: groupRoom.classroom_id },
+        blocks: blocks.map((block) => ({ ...block, classroom_id: groupRoom.classroom_id })),
       };
       const revisionId = await saveAssignment(next, context);
       await transitionAssignment(revisionId, draft.expectedVersion + 1, "confirm");
@@ -87,10 +89,10 @@ export function AssignmentEditor({
   return (
     <Card className="p-5">
       <form onSubmit={submit} className="space-y-4">
-        <h3 className="text-lg font-semibold">Asignar Materia</h3>
-        <p className="text-sm text-muted-foreground">
-          {DAYS[draft.block.day_of_week]} · {draft.block.start_time.slice(0, 5)}–{draft.block.end_time.slice(0, 5)}
-        </p>
+        <h3 className="text-lg font-semibold">{draft.assignmentId ? "Editar Materia Asignada" : "Asignar Materia"}</h3>
+        <div className="flex flex-wrap gap-2 text-sm text-muted-foreground">
+          {blocks.map((block) => <span key={block.day_of_week + "-" + block.start_time} className="rounded-md border border-border px-2 py-1">{DAYS[block.day_of_week]} · {block.start_time.slice(0, 5)}–{block.end_time.slice(0, 5)}</span>)}
+        </div>
         <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2">
           <div className="grid gap-1 text-sm">
             <label htmlFor="subject-search" className="font-medium">Buscar materia</label>
@@ -177,7 +179,7 @@ export function AssignmentEditor({
             type="submit"
             aria-busy={busy}
           >
-            {busy ? "Asignando…" : "Asignar Materia"}
+            {busy ? "Guardando…" : draft.assignmentId ? "Guardar cambios" : blocks.length > 1 ? "Asignar a " + blocks.length + " bloques" : "Asignar Materia"}
           </Button>
           <Button disabled={busy} type="button" variant="outline" onClick={onClose}>Cancelar</Button>
         </div>
