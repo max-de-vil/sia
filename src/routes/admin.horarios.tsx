@@ -105,7 +105,9 @@ export default function AssignmentsPage() {
     ...rows.map(item => ({ ...item, pending: false as const })),
     ...dedupedPendingRows,
   ];
-  const scheduleConflicts = gridRows.flatMap(item => {
+  // Only validate conflicts introduced by pending proposals. Confirmed timetable
+  // rows are context, not new changes, and must not generate unrelated warnings.
+  const scheduleConflicts = dedupedPendingRows.flatMap(item => {
     const candidate = item.block;
     return data.assignments.filter(other => other.active && other.id !== item.assignment.id).flatMap(other => {
       const revision = data.revisions.find(r => r.id === other.current_revision_id && r.status === "confirmed");
