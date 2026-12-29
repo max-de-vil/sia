@@ -26,9 +26,9 @@ export function AssignmentEditor({
   const [groupQuery, setGroupQuery] = useState("");
   const selected = data.catalog.find((s) => s.id === draft.subjectId);
   const selectedGroup = data.rawGroups.find((g) => g.id === draft.groupId);
-  // Mostrar todos los grupos del turno; la compatibilidad de carrera/semestre
-  // se valida al seleccionar y al guardar, sin ocultar resultados de búsqueda.
-  const groups = data.rawGroups.filter((g) => g.shift === context.shift);
+  // No ocultar grupos al buscar: mostrar el turno en cada resultado y validar
+  // que coincida con el turno del bloque antes de permitir guardar.
+  const groups = data.rawGroups;
 
   const groupRoom = data.groupClassrooms.find(
     (x) => x.group_id === draft.groupId && x.academic_period_id === context.periodId,
@@ -154,13 +154,14 @@ export function AssignmentEditor({
                     onClick={() => chooseGroup(group.id)}
                     className="block w-full border-b border-border px-3 py-2 text-left text-sm hover:bg-accent"
                   >
-                    {group.name} · {group.semester}°
+                    {group.name} · {group.semester}° · {group.shift === "morning" ? "Matutino" : "Vespertino"}
                   </button>
                 ))}
-                {!groupResults.length && <p className="p-3 text-sm text-muted-foreground">{groups.length ? "No hay grupos compatibles con la materia y el semestre seleccionados." : "No hay grupos registrados para este turno."}</p>}
+                {!groupResults.length && <p className="p-3 text-sm text-muted-foreground">{groups.length ? "No se encontró un grupo con ese nombre o semestre." : "No hay grupos registrados en la base de datos."}</p>}
               </div>
             )}
-            {selectedGroup && <p className="text-xs text-muted-foreground">Grupo seleccionado: {selectedGroup.name} · {selectedGroup.semester}°</p>}
+            {selectedGroup && <p className="text-xs text-muted-foreground">Grupo seleccionado: {selectedGroup.name} · {selectedGroup.semester}° · {selectedGroup.shift === "morning" ? "Matutino" : "Vespertino"}</p>}
+            {selectedGroup && selectedGroup.shift !== context.shift && <p role="alert" className="text-xs text-amber-600">Este grupo pertenece al turno {selectedGroup.shift === "morning" ? "matutino" : "vespertino"} y el bloque seleccionado es {context.shift === "morning" ? "matutino" : "vespertino"}. No se puede asignar en un turno diferente.</p>}
             {selected && selectedGroup && (selected.career_id !== selectedGroup.career_id || selected.semester !== selectedGroup.semester) && (
               <p role="alert" className="text-xs text-amber-600">La materia es de {selected.semester}° semestre y el grupo es de {selectedGroup.semester}°. Selecciona una materia del mismo semestre y carrera.</p>
             )}
@@ -172,7 +173,7 @@ export function AssignmentEditor({
         {error && <p role="alert" className="text-destructive">{error}</p>}
         <div className="flex flex-wrap gap-2">
           <Button
-            disabled={busy || !draft.subjectId || !draft.groupId || !selected || !selectedGroup || selected.career_id !== selectedGroup.career_id || selected.semester !== selectedGroup.semester || !context.teacherId || !context.periodId || !groupRoom}
+            disabled={busy || !draft.subjectId || !draft.groupId || !selected || !selectedGroup || selected.career_id !== selectedGroup.career_id || selected.semester !== selectedGroup.semester || selectedGroup.shift !== context.shift || !context.teacherId || !context.periodId || !groupRoom}
             type="submit"
             aria-busy={busy}
           >
