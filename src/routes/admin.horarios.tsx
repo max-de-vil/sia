@@ -42,7 +42,10 @@ export default function AssignmentsPage() {
   const teacher = teachers.find(t => t.id === teacherId);
   const orderedPeriods = [...data.periods].sort((a,b) => b.code.localeCompare(a.code, "es"));
   const selectedPeriod = data.periods.find(p => p.id === periodId) || orderedPeriods[0];
-  const nextCode = orderedPeriods.length ? nextCalendarCode(orderedPeriods[0].code) : "";
+  const teacherCalendarIds = new Set(data.assignments.filter(a => a.teacher_id === teacherId).map(a => a.academic_period_id).filter((id): id is string => !!id));
+  const teacherPeriods = orderedPeriods.filter(p => teacherCalendarIds.has(p.id));
+  const latestTeacherPeriod = teacherPeriods[0] || orderedPeriods[0];
+  const nextCode = latestTeacherPeriod ? nextCalendarCode(latestTeacherPeriod.code) : "";
 
   const assignments = data.assignments.filter(a =>
     a.teacher_id === teacherId && a.active && selectedPeriod && a.academic_period_id === selectedPeriod.id
@@ -161,7 +164,7 @@ export default function AssignmentsPage() {
       <span className="text-sm text-muted-foreground">{rows.length} bloques de clase</span>
     </div>
     {creatingCalendar && <Card className="space-y-3 p-4">
-      <h3 className="font-semibold">Nuevo Calendario {nextCode ? `· ${nextCode}` : ""}</h3>
+      <h3 className="font-semibold">Vigencia · Nuevo Calendario {nextCode ? `· ${nextCode}` : ""}</h3>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="grid gap-1 text-sm">Fecha de inicio<Input type="date" value={calendarStart} onChange={e=>setCalendarStart(e.target.value)} /></label>
         <label className="grid gap-1 text-sm">Fecha de fin<Input type="date" min={calendarStart || undefined} value={calendarEnd} onChange={e=>setCalendarEnd(e.target.value)} /></label>
