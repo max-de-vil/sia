@@ -77,6 +77,24 @@ export default function AssignmentsPage() {
   };
   const cells = new Map<string, typeof rows[number]>();
   for (const item of rows) cells.set(keyOf(item.block.day_of_week, item.block.start_time.slice(0,5)), item);
+  const mergedSpans = new Map<string, number>();
+  const mergedCovered = new Set<string>();
+  for (const day of WEEKDAYS) {
+    const periods = SHIFT_PERIODS[shift];
+    for (let i = 0; i < periods.length; i++) {
+      const current = cells.get(keyOf(day, periods[i][0]));
+      const cellKey = keyOf(day, periods[i][0]);
+      if (!current || mergedCovered.has(cellKey)) continue;
+      let span = 1;
+      for (let j = i + 1; j < periods.length; j++) {
+        const next = cells.get(keyOf(day, periods[j][0]));
+        if (!next || next.assignment.id !== current.assignment.id) break;
+        mergedCovered.add(keyOf(day, periods[j][0]));
+        span++;
+      }
+      mergedSpans.set(cellKey, span);
+    }
+  }
 
   async function refresh() {
     if (!user || refreshing) return;
@@ -176,7 +194,7 @@ export default function AssignmentsPage() {
         <thead><tr><th className="w-24 p-2 text-left">Horas</th>{WEEKDAYS.map(day=><th key={day} className="p-2 capitalize">{DAYS[day]}</th>)}</tr></thead>
         <tbody>{SHIFT_PERIODS[shift].map(period=><tr key={period[0]}>
           <th className="whitespace-nowrap p-2 text-left">{period[0]}–{period[1]}</th>
-          {WEEKDAYS.map(day=>{const item=cells.get(keyOf(day,period[0]));return <td key={day} className="min-w-28">
+          {WEEKDAYS.map(day=>{const cellKey=keyOf(day,period[0]);const item=cells.get(cellKey);if(mergedCovered.has(cellKey))return null;const span=mergedSpans.get(cellKey)||1;return <td key={day} rowSpan={span} className="min-w-28 align-middle">
             <button type="button" onClick={(event)=>{if(event.shiftKey && !item){setSelectedCells(current=>current.some(x=>x.day_of_week===day && x.start_time===period[0])?current.filter(x=>!(x.day_of_week===day && x.start_time===period[0])):[...current,{day_of_week:day,start_time:period[0],end_time:period[1],classroom_id:""}]);return;}setSelectedCells([]);setEditor(item ? editDraft(item) : newDraft(day,period));}}
               className={"block min-h-16 w-full rounded-xl border p-2 text-left text-xs transition-colors focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0 "+(selectedCells.some(x=>x.day_of_week===day && x.start_time===period[0])?"border-amber-400 bg-amber-400/15":item?"border-cyan-400/30 bg-cyan-500/10 hover:bg-cyan-500/20":"border-border bg-muted/30 hover:bg-muted/50 active:bg-muted/50")}>
               <strong className="block text-xs">{item?.subject?.name || (item ? "Materia" : "+ Asignar materia")}</strong>
