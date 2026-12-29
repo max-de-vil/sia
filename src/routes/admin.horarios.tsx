@@ -93,7 +93,6 @@ export default function AssignmentsPage() {
     return data.assignments.filter(other => other.active && other.id !== item.assignment.id).flatMap(other => {
       const revision = data.revisions.find(r => r.id === other.current_revision_id && r.status === "confirmed");
       if (!revision) return [];
-      const sameTeacher = other.teacher_id === item.assignment.id && false;
       const sameGroup = other.group_id === item.group.id;
       const otherTeacher = other.teacher_id === teacherId;
       const conflict = data.assignmentBlocks.find(block =>
