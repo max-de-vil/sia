@@ -9,7 +9,8 @@ export async function refreshAssignments(role: Role, code: string) {
   await bootstrapFromSupabase(role, code);
 }
 export async function saveAssignment(d: AssignmentDraft, context: AssignmentContext) {
-  const invalid = validateBlocks([d.block]);
+  const blocks = d.blocks?.length ? d.blocks : [d.block];
+  const invalid = validateBlocks(blocks);
   if (invalid) throw new Error(invalid);
   const invalidCalendar = validateCalendarDates(context.effectiveFrom, context.effectiveTo);
   if (invalidCalendar) throw new Error(invalidCalendar);
@@ -26,7 +27,7 @@ export async function saveAssignment(d: AssignmentDraft, context: AssignmentCont
     // common starts_on/ends_on of academic_periods for every revision.
     p_effective: context.effectiveFrom,
     p_note: d.note,
-    p_blocks: [d.block],
+    p_blocks: blocks,
   });
   if (error) throw error;
   return data as string;
