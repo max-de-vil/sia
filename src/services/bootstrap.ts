@@ -308,8 +308,19 @@ export async function bootstrapFromSupabase(role: Role, currentCode: string) {
     };
   });
 
+  // Only current, active and confirmed assignments are presented as live
+  // subjects to students and teachers. Cancelled revisions remain in the DB
+  // for audit/history but must not appear as current classes.
+  const currentConfirmedAssignments = assignments.filter(
+    (a) =>
+      a.active &&
+      !!a.current_revision_id &&
+      revisions.some((r) => r.id === a.current_revision_id && r.assignment_id === a.id && r.status === "confirmed"),
+  );
+  const currentConfirmedAssignmentIds = new Set(currentConfirmedAssignments.map((a) => a.id));
+
   const subjects: Subject[] = schedulingReady
-    ? assignments
+    ? currentConfirmedAssignments
         .filter((a) => a.current_revision_id !== null)
         .flatMap((a) => {
           const catalog = subjectRows.find((sub) => sub.id === a.subject_id);
@@ -341,8 +352,15 @@ export async function bootstrapFromSupabase(role: Role, currentCode: string) {
   );
   const schedules: Schedule[] = scheduleRows
     .map((sc) => {
-      if (schedulingReady && sc.assignment_id && !officialRevisionIds.has(sc.revision_id || ""))
-        return null;
+      if (
+        schedulingReady &&
+        sc.assignment_id &&
+        (
+          !currentConfirmedAssignmentIds.has(sc.assignment_id) ||
+          !currentConfirmedAssignments.some((a) => a.id === sc.assignment_id && a.current_revision_id === sc.revision_id) ||
+          !officialRevisionIds.has(sc.revision_id || "")
+        )
+      ) return null;
       const code = sc.assignment_id || subjectCodeById.get(sc.subject_id);
       const revision = revisions.find((r) => r.id === sc.revision_id);
       if (!code) return null;
@@ -362,6 +380,9 @@ export async function bootstrapFromSupabase(role: Role, currentCode: string) {
     .filter((x): x is Schedule => !!x);
 
   const enrollments: Enrollment[] = enrollmentRows
+    .filter((e) =>
+      !schedulingReady || !e.assignment_id || currentConfirmedAssignmentIds.has(e.assignment_id)
+    )
     .map((e) => {
       const a = studentCodeById.get(e.student_id);
       const m = e.assignment_id || subjectCodeById.get(e.subject_id);
