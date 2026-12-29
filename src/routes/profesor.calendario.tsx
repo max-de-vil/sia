@@ -1,7 +1,5 @@
-import { AssignmentList } from "@/components/scheduling/AssignmentList";
 import { useScheduleSync } from "@/hooks/useScheduleSync";
 import { useDbVersion } from "@/lib/dataStore";
-import { idMaps } from "@/services/bootstrap";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { listMySubjects } from "@/services/teacherService";
@@ -32,18 +30,6 @@ export default function TeacherCalendar() {
   const schedules = data.schedules;
   const hours = SHIFT_HOURS[shift];
 
-  const teacherId = idMaps.teacherIdByCode.get(user.code.toUpperCase());
-  const assignments = data.schedulingReady
-    ? data.assignments.filter(
-        (a) =>
-          a.teacher_id === teacherId &&
-          a.current_revision_id !== null &&
-          data.revisions.some((r) => r.id === a.current_revision_id && r.status === "confirmed") &&
-          data.assignmentBlocks.some(
-            (b) => b.revision_id === a.current_revision_id && shiftOf(b.start_time) === shift,
-          ),
-      )
-    : [];
   const hasClassesInShift = subjects.some((s) =>
     schedules.some((sc) => sc.materia_clave === s.clave_materia && shiftOf(sc.hora_inicio) === shift),
   );
@@ -70,8 +56,7 @@ export default function TeacherCalendar() {
           </Button>
         ))}
       </div>
-      {assignments.length > 0 && <AssignmentList teacher items={assignments} />}
-      {!hasClassesInShift && assignments.length === 0 && (
+      {!hasClassesInShift && (
         <Card className="p-4 text-sm">
           No tienes horario asignado en el turno {shift === "morning" ? "matutino" : "vespertino"}.
         </Card>
