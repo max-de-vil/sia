@@ -27,7 +27,7 @@ export function AssignmentEditor({
   const data = db();
   const [draft, setDraft] = useState<AssignmentDraft>(initial);
   function updateDraft(updater: AssignmentDraft | ((current: AssignmentDraft) => AssignmentDraft)) {
-    updateDraft(current => {
+    setDraft(current => {
       const next = typeof updater === "function" ? updater(current) : updater;
       onDraftChange(next);
       return next;
