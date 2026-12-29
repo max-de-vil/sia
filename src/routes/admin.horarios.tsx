@@ -190,7 +190,7 @@ export default function AssignmentsPage() {
     {selectedPeriod ? <Card className="overflow-x-auto p-4">
       <h3 className="mb-1 text-lg font-semibold">Horario semanal · {shift === "morning" ? "Matutino" : "Vespertino"}</h3>
       <p className="mb-3 text-xs text-muted-foreground">{shift === "morning" ? "Receso 09:15–10:15 · Entrada 07:00" : "Receso 16:00–17:00 · Entrada 14:00"}</p>
-      <table onKeyUp={(event)=>{if(event.key==="Shift" && selectedCells.length){const ordered=[...selectedCells].sort((a,b)=>a.day_of_week.localeCompare(b.day_of_week)||a.start_time.localeCompare(b.start_time));const first=ordered[0];const base=newDraft(first.day_of_week,[first.start_time,first.end_time]);setEditor({...base,draft:{...base.draft,blocks:ordered}});setSelectedCells([]);}}} className="w-full min-w-[720px] border-separate border-spacing-1 text-center text-sm">
+      <table className="w-full min-w-[720px] border-separate border-spacing-1 text-center text-sm">
         <thead><tr><th className="w-24 p-2 text-left">Horas</th>{WEEKDAYS.map(day=><th key={day} className="p-2 capitalize">{DAYS[day]}</th>)}</tr></thead>
         <tbody>{SHIFT_PERIODS[shift].map(period=><tr key={period[0]}>
           <th className="whitespace-nowrap p-2 text-left">{period[0]}–{period[1]}</th>
@@ -203,7 +203,7 @@ export default function AssignmentsPage() {
           </td>;})}
         </tr>)}</tbody>
       </table>
-      {selectedCells.length > 0 && <p className="mt-3 text-sm text-muted-foreground">{selectedCells.length} bloques seleccionados. Suelta Shift para continuar con la asignación.</p>}
+      {selectedCells.length > 0 && <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-400/40 bg-amber-400/5 p-3"><p className="text-sm text-muted-foreground">{selectedCells.length} bloques seleccionados. Al asignarlos, todos compartirán la misma materia, grupo, profesor y aula.</p><div className="flex gap-2"><Button onClick={()=>{const ordered=[...selectedCells].sort((a,b)=>a.day_of_week.localeCompare(b.day_of_week)||a.start_time.localeCompare(b.start_time));const first=ordered[0];const base=newDraft(first.day_of_week,[first.start_time,first.end_time]);setEditor({...base,draft:{...base.draft,blocks:ordered}});setSelectedCells([]);}}>Asignar materia a {selectedCells.length} bloques</Button><Button variant="outline" onClick={()=>setSelectedCells([])}>Limpiar selección</Button></div></div>}
     </Card> : <Card className="p-6 text-sm text-muted-foreground">Crea o selecciona un Calendario para configurar las materias y los bloques.</Card>}
     {pendingRevisions.length > 0 && <Card className="flex flex-wrap items-center justify-between gap-3 border-amber-400/40 p-4">
       <div><p className="font-semibold">Cambios pendientes de confirmar</p><p className="text-sm text-muted-foreground">{pendingRevisions.length} asignación(es) preparadas. Los cambios aún no son oficiales.</p></div>
