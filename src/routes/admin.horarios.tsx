@@ -112,7 +112,7 @@ export default function AssignmentsPage() {
       },
       draft: {
         assignmentId: item.assignment.id,
-        revisionId: item.revision.id,
+        
         expectedVersion: Math.max(...data.revisions.filter(x => x.assignment_id === item.assignment.id).map(x => x.version)),
         subjectId: item.assignment.subject_id,
         groupId: item.assignment.group_id || "",
