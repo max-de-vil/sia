@@ -72,7 +72,7 @@ export function AssignmentEditor({
     setBusy(true);
     setError("");
     try {
-      await transitionAssignment(draft.cancelRevisionId, draft.expectedVersion, "cancel");
+      await transitionAssignment(draft.cancelRevisionId, draft.cancelRevisionVersion ?? draft.expectedVersion, "cancel");
       await refreshAssignments(user.role, user.code);
       onDeleted(draft.cancelRevisionId);
     } catch (cause) {
