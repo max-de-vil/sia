@@ -180,7 +180,7 @@ export default function AssignmentsPage() {
           <th className="whitespace-nowrap p-2 text-left">{period[0]}–{period[1]}</th>
           {WEEKDAYS.map(day=>{const item=cells.get(keyOf(day,period[0]));return <td key={day} className="min-w-28">
             <button type="button" onClick={()=>setEditor(item ? editDraft(item) : newDraft(day,period))}
-              className={"block min-h-16 w-full rounded-xl border p-2 text-left text-xs transition-colors focus:outline-none focus-visible:outline-none "+(item?"border-cyan-400/30 bg-cyan-500/10 hover:bg-cyan-500/20":"border-border bg-muted/30 hover:bg-muted/50 active:bg-muted/50")}>
+              className={"block min-h-16 w-full rounded-xl border p-2 text-left text-xs transition-colors focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0 "+(item?"border-cyan-400/30 bg-cyan-500/10 hover:bg-cyan-500/20":"border-border bg-muted/30 hover:bg-muted/50 active:bg-muted/50")}>
               <strong className="block text-xs">{item?.subject?.name || (item ? "Materia" : "+ Asignar materia")}</strong>
               {item && <><span className="block text-[11px]">Grupo {item.group?.name || "Por verificar"}</span><span className="block text-[11px] text-muted-foreground">{item.block.classroom || "Aula por verificar"}</span></>}
             </button>
