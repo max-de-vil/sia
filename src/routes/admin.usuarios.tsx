@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Pencil } from "lucide-react";
 
@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import type { Student } from "@/types";
+import type { Student, Teacher } from "@/types";
 
 export default function Page() {
   useDbVersion();
@@ -24,11 +24,44 @@ export default function Page() {
       .includes(q.toLowerCase()),
   );
   const teachers = adminService.listTeachers().filter((t) =>
-    `${t.codigo} ${t.nombre} ${t.apellido_paterno}`.toLowerCase().includes(q.toLowerCase()),
+    `${t.codigo} ${t.nombre} ${t.apellido_paterno} ${t.apellido_materno} ${t.correo}`
+      .toLowerCase()
+      .includes(q.toLowerCase()),
   );
 
+  const studentColumns: Column<Student>[] = [
+    { header: "Código", width: 130, numeric: true, value: (s) => s.codigo },
+    { header: "Nombre completo", width: 250, value: (s) => fullName(s) },
+    { header: "Correo", width: 250, value: (s) => s.correo },
+    { header: "Verificación", width: 140, align: "center", render: (s) => <VerificationBadge activated={s.activated} /> },
+    { header: "Carrera", width: 110, value: (s) => s.carrera },
+    { header: "Grado", width: 80, align: "center", value: (s) => (s.grado == null ? "" : String(s.grado)) },
+    { header: "Grupo", width: 80, align: "center", value: (s) => s.grupo },
+    { header: "Turno", width: 120, value: (s) => capitalize(s.turno) },
+    { header: "Tutor", width: 230, value: (s) => s.tutor_nombre || "" },
+    { header: "Parentesco", width: 120, value: (s) => s.tutor_parentesco || "" },
+    { header: "Tel. tutor", width: 130, numeric: true, value: (s) => s.tutor_telefono || "" },
+    {
+      header: "Acciones",
+      width: 120,
+      align: "center",
+      render: (s) => (
+        <Button size="sm" variant="outline" onClick={() => setEditing(s)}>
+          <Pencil className="mr-1 h-3 w-3" /> Tutor
+        </Button>
+      ),
+    },
+  ];
+  const teacherColumns: Column<Teacher>[] = [
+    { header: "Código", width: 130, numeric: true, value: (t) => t.codigo },
+    { header: "Nombre completo", width: 340, value: (t) => fullName(t) },
+    { header: "Correo", width: 280, value: (t) => t.correo },
+    { header: "Verificación", width: 140, align: "center", render: (t) => <VerificationBadge activated={t.activated} /> },
+    { header: "Departamento", width: 300, value: (t) => t.departamento },
+  ];
+
   return (
-    <Card className="p-6">
+    <Card className="admin-users p-4 sm:p-6">
       <Input
         placeholder="Buscar por código, nombre o correo…"
         value={q}
@@ -42,98 +75,148 @@ export default function Page() {
         </TabsList>
 
         <TabsContent value="alumnos">
-          {/* Mobile: tarjetas */}
+          {/* Móvil: tarjetas */}
           <div className="mt-4 grid gap-3 md:hidden">
             {students.map((s) => (
-              <div key={s.codigo} className="rounded-xl border border-border bg-card p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="font-semibold leading-tight">{s.nombre} {s.apellido_paterno} {s.apellido_materno}</p>
-                    <p className="font-mono text-[11px] text-muted-foreground">{s.codigo}</p>
-                  </div>
-                  <Badge variant={s.activated ? "default" : "outline"}>{s.activated ? "Activada" : "No activada"}</Badge>
-                </div>
-                <p className="mt-1 text-xs text-muted-foreground break-all">{s.correo}</p>
+              <div key={s.codigo} className="admin-user-card rounded-xl border border-border bg-card p-4">
+                <UserCardHeader name={fullName(s)} code={s.codigo} activated={s.activated} />
+                <p className="mt-1 break-all text-xs text-muted-foreground">{s.correo}</p>
                 <div className="mt-3 flex flex-wrap gap-1 text-[11px]">
                   <Badge variant="secondary">{s.carrera}</Badge>
                   <Badge variant="outline">{s.grado}° {s.grupo}</Badge>
-                  <Badge variant="outline" className="capitalize">{s.turno}</Badge>
-                  <Badge variant={s.estatus === "activo" ? "default" : "secondary"}>{s.estatus}</Badge>
+                  <Badge variant="outline">{capitalize(s.turno)}</Badge>
                 </div>
                 <div className="mt-3 rounded-lg bg-muted/40 p-2 text-xs">
-                  <p className="font-semibold uppercase tracking-wide text-[10px] text-muted-foreground mb-1">Contacto de emergencia</p>
+                  <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Contacto de emergencia</p>
                   <p><span className="text-muted-foreground">Tutor:</span> {s.tutor_nombre || "—"}</p>
                   <p><span className="text-muted-foreground">Parentesco:</span> {s.tutor_parentesco || "—"}</p>
                   <p><span className="text-muted-foreground">Teléfono:</span> {s.tutor_telefono || "—"}</p>
                 </div>
                 <Button size="sm" variant="outline" className="mt-3 w-full" onClick={() => setEditing(s)}>
-                  <Pencil className="h-3 w-3 mr-1" /> Editar tutor
+                  <Pencil className="mr-1 h-3 w-3" /> Editar tutor
                 </Button>
               </div>
             ))}
-            {students.length === 0 && (
-              <p className="py-6 text-center text-sm text-muted-foreground">Sin resultados</p>
-            )}
+            {students.length === 0 && <EmptyResults />}
           </div>
 
-          {/* Desktop: tabla */}
-          <div className="mt-4 hidden md:block overflow-x-auto rounded-lg border border-border">
-            <table className="min-w-[1200px] w-full text-sm">
-              <thead>
-                <tr className="border-b border-border bg-muted/30 text-left text-xs uppercase text-muted-foreground">
-                  {[
-                    "Código","Nombre completo","Correo","Carrera","Grado","Grupo","Turno","Estatus",
-                    "Tutor","Parentesco","Tel. tutor","Cuenta","Acciones",
-                  ].map((h) => <th key={h} className="px-3 py-2">{h}</th>)}
-                </tr>
-              </thead>
-              <tbody>
-                {students.map((s) => (
-                  <tr key={s.codigo} className="border-b border-border/60 hover:bg-muted/20">
-                    <td className="px-3 py-2 font-mono text-xs">{s.codigo}</td>
-                    <td className="px-3 py-2 whitespace-nowrap">{s.nombre} {s.apellido_paterno} {s.apellido_materno}</td>
-                    <td className="px-3 py-2">{s.correo}</td>
-                    <td className="px-3 py-2">{s.carrera}</td>
-                    <td className="px-3 py-2">{s.grado}</td>
-                    <td className="px-3 py-2">{s.grupo}</td>
-                    <td className="px-3 py-2 capitalize">{s.turno}</td>
-                    <td className="px-3 py-2">
-                      <Badge variant={s.estatus === "activo" ? "default" : "secondary"}>{s.estatus}</Badge>
-                    </td>
-                    <td className="px-3 py-2">{s.tutor_nombre || <span className="text-muted-foreground">—</span>}</td>
-                    <td className="px-3 py-2">{s.tutor_parentesco || <span className="text-muted-foreground">—</span>}</td>
-                    <td className="px-3 py-2">{s.tutor_telefono || <span className="text-muted-foreground">—</span>}</td>
-                    <td className="px-3 py-2">
-                      <Badge variant={s.activated ? "default" : "outline"}>
-                        {s.activated ? "Activada" : "No activada"}
-                      </Badge>
-                    </td>
-                    <td className="px-3 py-2">
-                      <Button size="sm" variant="outline" onClick={() => setEditing(s)}>
-                        <Pencil className="h-3 w-3 mr-1" /> Tutor
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-                {students.length === 0 && (
-                  <tr><td colSpan={13} className="py-6 text-center text-sm text-muted-foreground">Sin resultados</td></tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+          {/* Escritorio: tabla */}
+          <UsersTable columns={studentColumns} rows={students} rowKey={(s) => s.codigo} />
         </TabsContent>
 
         <TabsContent value="profesores">
-          <Table
-            headers={["Código", "Nombre", "Departamento", "Correo", "Estatus"]}
-            rows={teachers.map((t) => [t.codigo, `${t.nombre} ${t.apellido_paterno} ${t.apellido_materno}`, t.departamento, t.correo, t.estatus])}
-          />
+          {/* Móvil: tarjetas */}
+          <div className="mt-4 grid gap-3 md:hidden">
+            {teachers.map((t) => (
+              <div key={t.codigo} className="admin-user-card rounded-xl border border-border bg-card p-4">
+                <UserCardHeader name={fullName(t)} code={t.codigo} activated={t.activated} />
+                <p className="mt-1 break-all text-xs text-muted-foreground">{t.correo}</p>
+                {t.departamento && (
+                  <div className="mt-3 flex flex-wrap gap-1 text-[11px]">
+                    <Badge variant="secondary">{t.departamento}</Badge>
+                  </div>
+                )}
+              </div>
+            ))}
+            {teachers.length === 0 && <EmptyResults />}
+          </div>
+
+          {/* Escritorio: tabla */}
+          <UsersTable columns={teacherColumns} rows={teachers} rowKey={(t) => t.codigo} />
         </TabsContent>
       </Tabs>
 
       <EditTutorDialog student={editing} onClose={() => setEditing(null)} />
     </Card>
   );
+}
+
+type Column<T> = {
+  header: string;
+  /** Ancho fijo en px: todas las filas quedan alineadas y del mismo alto. */
+  width: number;
+  align?: "left" | "center";
+  /** Códigos y teléfonos: misma tipografía, cifras del mismo ancho. */
+  numeric?: boolean;
+  /** Texto plano: se recorta con «…» y se muestra completo al pasar el cursor. */
+  value?: (row: T) => string;
+  render?: (row: T) => ReactNode;
+};
+
+function UsersTable<T>({ columns, rows, rowKey }: { columns: Column<T>[]; rows: T[]; rowKey: (row: T) => string }) {
+  const minWidth = columns.reduce((total, c) => total + c.width, 0);
+  return (
+    <div className="admin-users-table-wrap mt-4 hidden overflow-x-auto rounded-xl border border-border md:block">
+      <table className="admin-users-table w-full table-fixed text-sm" style={{ minWidth }}>
+        <colgroup>
+          {columns.map((c) => <col key={c.header} style={{ width: c.width }} />)}
+        </colgroup>
+        <thead>
+          <tr>
+            {columns.map((c) => (
+              <th key={c.header} className={c.align === "center" ? "text-center" : "text-left"}>{c.header}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={rowKey(row)}>
+              {columns.map((c) => {
+                const text = c.value?.(row);
+                return (
+                  <td
+                    key={c.header}
+                    title={text || undefined}
+                    className={[c.align === "center" ? "text-center" : "text-left", c.numeric ? "is-numeric" : ""].join(" ")}
+                  >
+                    {c.render ? c.render(row) : text ? text : <span className="text-muted-foreground">—</span>}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+          {rows.length === 0 && (
+            <tr>
+              <td colSpan={columns.length} className="text-center text-muted-foreground">Sin resultados</td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function VerificationBadge({ activated }: { activated?: boolean }) {
+  return (
+    <span className={`admin-verify-badge ${activated ? "is-active" : "is-inactive"}`}>
+      {activated ? "ACTIVADA" : "INACTIVADA"}
+    </span>
+  );
+}
+
+function UserCardHeader({ name, code, activated }: { name: string; code: string; activated?: boolean }) {
+  return (
+    <div className="flex items-start justify-between gap-2">
+      <div className="min-w-0">
+        <p className="font-semibold leading-tight">{name}</p>
+        <p className="font-mono text-[11px] text-muted-foreground">{code}</p>
+      </div>
+      <VerificationBadge activated={activated} />
+    </div>
+  );
+}
+
+function EmptyResults() {
+  return <p className="py-6 text-center text-sm text-muted-foreground">Sin resultados</p>;
+}
+
+function fullName(p: { nombre: string; apellido_paterno: string; apellido_materno?: string | null }) {
+  return [p.nombre, p.apellido_paterno, p.apellido_materno].filter(Boolean).join(" ");
+}
+
+function capitalize(value?: string | null) {
+  if (!value) return "";
+  return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
 }
 
 function EditTutorDialog({ student, onClose }: { student: Student | null; onClose: () => void }) {
@@ -189,25 +272,5 @@ function EditTutorDialog({ student, onClose }: { student: Student | null; onClos
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  );
-}
-
-function Table({ headers, rows }: { headers: string[]; rows: any[][] }) {
-  return (
-    <div className="mt-4 overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead><tr className="border-b border-border text-left text-xs uppercase text-muted-foreground">
-          {headers.map((h) => <th key={h} className="py-2 pr-4">{h}</th>)}
-        </tr></thead>
-        <tbody>
-          {rows.map((r, i) => (
-            <tr key={i} className="border-b border-border/60">
-              {r.map((c, j) => <td key={j} className="py-2 pr-4">{String(c)}</td>)}
-            </tr>
-          ))}
-          {rows.length === 0 && <tr><td colSpan={headers.length} className="py-6 text-center text-sm text-muted-foreground">Sin resultados</td></tr>}
-        </tbody>
-      </table>
-    </div>
   );
 }
