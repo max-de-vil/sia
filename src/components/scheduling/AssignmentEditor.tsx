@@ -4,7 +4,7 @@ import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import { saveAssignment, refreshAssignments, transitionAssignment } from "@/services/assignmentService";
+import { saveAssignment, refreshAssignments } from "@/services/assignmentService";
 import { DAYS } from "@/types/scheduling";
 import type { AssignmentContext, AssignmentDraft, ScheduleBlock } from "@/types/scheduling";
 
@@ -12,10 +12,12 @@ export function AssignmentEditor({
   initial,
   context,
   onClose,
+  onSaved,
 }: {
   initial: AssignmentDraft;
   context: AssignmentContext;
   onClose: () => void;
+  onSaved: (revisionId: string, version: number, draft: AssignmentDraft, context: AssignmentContext) => void;
 }) {
   const { user } = useAuth();
   const data = db();
@@ -76,9 +78,8 @@ export function AssignmentEditor({
         blocks: blocks.map((block) => ({ ...block, classroom_id: groupRoom.classroom_id })),
       };
       const revisionId = await saveAssignment(next, context);
-      await transitionAssignment(revisionId, draft.expectedVersion + 1, "confirm");
       await refreshAssignments(user.role, user.code);
-      onClose();
+      onSaved(revisionId, draft.expectedVersion + 1, next, context);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String((cause as { message?: string })?.message || cause));
     } finally {
