@@ -7,10 +7,14 @@
  * esas partes se conservan), así que el documento conserva el formato original.
  *
  * Espacios que se llenan:
- *  - `[Nombre del profesor]` → nombre del profesor que solicita el documento (párrafo y firma).
+ *  - `[Nombre del profesor]` → nombre del profesor del horario (párrafo y firma).
  *  - `[Fecha]` → fecha en que se solicita, p. ej. "28 de diciembre de 2026".
- * `[Horario]`, `[202X-A/B]` y `#folio/año` se dejan como están por ahora.
+ *  - `[Horario]` → tabla con las clases (materia, grupo, día, horario y aula).
+ *  - `[202X-A/B]` → periodo, cuando todas las clases son del mismo periodo.
+ * `#folio/año` se deja como está.
  */
+
+import type { TimetableDocument, TimetableRow } from "@/services/schedulePdfService";
 
 export const HOJA_MEMBRETADA_URL = "/plantillas/hoja-membretada.docx";
 const DOCUMENT_PART = "word/document.xml";
@@ -20,6 +24,10 @@ export interface HojaMembretadaData {
   teacherName: string;
   /** Fecha de solicitud; por defecto, hoy. */
   date?: Date;
+  /** Clases para el espacio [Horario]. Sin este campo, el espacio queda como en la plantilla. */
+  rows?: TimetableRow[];
+  /** Periodo para [202X-A/B] (p. ej. "2027-A"). Sin este campo, queda como en la plantilla. */
+  period?: string;
 }
 
 const MONTHS = [
@@ -53,8 +61,70 @@ export function formatNombre(...parts: Array<string | null | undefined>): string
 const escapeXml = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[c]!);
 
+const DAY_ORDER = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
+const dayIndex = (d: string) => {
+  const i = DAY_ORDER.indexOf(d.toLocaleLowerCase("es-MX"));
+  return i < 0 ? 99 : i;
+};
+
+/** Ordena las clases por día y hora de inicio. */
+export function sortTimetableRows(rows: TimetableRow[]): TimetableRow[] {
+  return [...rows].sort((a, b) => dayIndex(a.day) - dayIndex(b.day) || a.start.localeCompare(b.start) || a.subject.localeCompare(b.subject, "es"));
+}
+
+/** Periodo común a todas las clases, o undefined si hay varios o no está definido. */
+export function commonPeriod(rows: TimetableRow[]): string | undefined {
+  const periods = new Set(rows.map((r) => r.period.trim()).filter(Boolean));
+  if (periods.size !== 1) return undefined;
+  const [period] = periods;
+  return /por verificar|^calendario$/i.test(period) ? undefined : period;
+}
+
+// Mismo tipo de letra y tamaño que el cuerpo de la plantilla (Aptos).
+const RUN_PROPS = (bold: boolean, size: number) =>
+  `<w:rPr><w:rFonts w:ascii="Aptos" w:hAnsi="Aptos"/>${bold ? "<w:b/><w:bCs/>" : ""}<w:sz w:val="${size}"/><w:szCs w:val="${size}"/><w:lang w:val="es-MX"/></w:rPr>`;
+const cellXml = (text: string, width: number, bold = false, align = "left") =>
+  `<w:tc><w:tcPr><w:tcW w:w="${width}" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>` +
+  `<w:p><w:pPr><w:spacing w:before="40" w:after="40" w:line="240" w:lineRule="auto"/><w:jc w:val="${align}"/>${RUN_PROPS(bold, 20)}</w:pPr>` +
+  `<w:r>${RUN_PROPS(bold, 20)}<w:t xml:space="preserve">${escapeXml(text)}</w:t></w:r></w:p></w:tc>`;
+
+/** Tabla del horario, del ancho del texto de la hoja (12240 − 1928 − 1134 = 9178 twips). */
+export function horarioTableXml(rows: TimetableRow[]): string {
+  const cols: Array<[string, number, string]> = [
+    ["Materia", 3400, "left"],
+    ["Grupo", 1100, "center"],
+    ["Día", 1300, "center"],
+    ["Horario", 1700, "center"],
+    ["Aula", 1678, "center"],
+  ];
+  const border = '<w:top w:val="single" w:sz="4" w:space="0" w:color="000000"/><w:left w:val="single" w:sz="4" w:space="0" w:color="000000"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="000000"/><w:right w:val="single" w:sz="4" w:space="0" w:color="000000"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="000000"/><w:insideV w:val="single" w:sz="4" w:space="0" w:color="000000"/>';
+  const header =
+    '<w:tr><w:trPr><w:tblHeader/><w:cantSplit/></w:trPr>' +
+    cols.map(([label, w, align]) => cellXml(label, w, true, align === "left" ? "left" : "center")).join("") +
+    "</w:tr>";
+  const body = sortTimetableRows(rows)
+    .map((r) => {
+      const group = r.semester ? `${r.semester}° ${r.group}` : r.group;
+      const values = [`${r.code} · ${r.subject}`, group, r.day, `${r.start}–${r.end}`, r.room];
+      return "<w:tr><w:trPr><w:cantSplit/></w:trPr>" + values.map((v, i) => cellXml(v, cols[i][1], false, cols[i][2])).join("") + "</w:tr>";
+    })
+    .join("");
+  const spacer = `<w:p><w:pPr><w:spacing w:line="360" w:lineRule="auto"/>${RUN_PROPS(false, 22)}</w:pPr></w:p>`;
+  return (
+    spacer +
+    `<w:tbl><w:tblPr><w:tblW w:w="9178" w:type="dxa"/><w:jc w:val="center"/><w:tblBorders>${border}</w:tblBorders>` +
+    '<w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="85" w:type="dxa"/><w:right w:w="85" w:type="dxa"/></w:tblCellMar><w:tblLook w:val="04A0" w:firstRow="1" w:lastRow="0" w:firstColumn="0" w:lastColumn="0" w:noHBand="0" w:noVBand="1"/></w:tblPr>' +
+    `<w:tblGrid>${cols.map(([, w]) => `<w:gridCol w:w="${w}"/>`).join("")}</w:tblGrid>${header}${body}</w:tbl>` +
+    // Párrafos vacíos con el interlineado de la plantilla para separar la tabla del texto.
+    spacer
+  );
+}
+
 /** Reemplaza los espacios de la plantilla dentro de document.xml. */
-export function fillDocumentXml(xml: string, data: Required<HojaMembretadaData>): string {
+export function fillDocumentXml(
+  xml: string,
+  data: Omit<HojaMembretadaData, "date"> & { date: Date },
+): string {
   const name = escapeXml(data.teacherName);
   const fecha = escapeXml(formatFechaSolicitud(data.date));
   let out = xml.split("[Nombre del profesor]").join(name);
@@ -63,6 +133,24 @@ export function fillDocumentXml(xml: string, data: Required<HojaMembretadaData>)
     /<w:t>\[<\/w:t>((?:(?!<w:t[ >]).)*?)<w:t>Fecha<\/w:t>((?:(?!<w:t[ >]).)*?)<w:t>\]<\/w:t>/s,
     `<w:t></w:t>$1<w:t>${fecha}</w:t>$2<w:t></w:t>`,
   );
+  if (data.period) {
+    // "[", "202X-A/B" y "]" también están en corridas separadas.
+    out = out.replace(
+      /<w:t>\[<\/w:t>((?:(?!<w:t[ >]).)*?)<w:t>202X-A\/B<\/w:t>((?:(?!<w:t[ >]).)*?)(<w:t(?: [^>]*)?>)\]/s,
+      (_, a: string, b: string, open: string) => `<w:t></w:t>${a}<w:t>${escapeXml(data.period!)}</w:t>${b}${open}`,
+    );
+  }
+  if (data.rows) {
+    // El párrafo "[Horario]" completo se sustituye por la tabla (una tabla no puede ir dentro de un párrafo).
+    const horarioParagraph = /<w:p [^>]*>(?:(?!<w:p[ >]).)*?<w:t>\[Horario<\/w:t>(?:(?!<w:p[ >]).)*?<\/w:p>/s;
+    if (!horarioParagraph.test(out))
+      throw new Error("La plantilla de la hoja membretada cambió y no se pudo colocar el horario.");
+    out = out.replace(horarioParagraph, () =>
+      data.rows!.length
+        ? horarioTableXml(data.rows!)
+        : `<w:p><w:pPr><w:spacing w:line="360" w:lineRule="auto"/><w:jc w:val="center"/>${RUN_PROPS(false, 22)}</w:pPr><w:r>${RUN_PROPS(false, 22)}<w:t>Sin horario confirmado.</w:t></w:r></w:p>`,
+    );
+  }
   if (out.includes("[Nombre del profesor]") || />Fecha</.test(out))
     throw new Error("La plantilla de la hoja membretada cambió y no se pudieron llenar sus datos.");
   return out;
@@ -76,10 +164,20 @@ export async function buildHojaMembretada(data: HojaMembretadaData): Promise<Blo
   const doc = entries.find((e) => e.name === DOCUMENT_PART);
   if (!doc) throw new Error("La plantilla de la hoja membretada no es un documento de Word válido.");
   const xml = new TextDecoder().decode(await inflateEntry(doc));
-  const filled = fillDocumentXml(xml, { teacherName: data.teacherName, date: data.date ?? new Date() });
+  const filled = fillDocumentXml(xml, { ...data, date: data.date ?? new Date() });
   const bytes = writeZip(entries, DOCUMENT_PART, new TextEncoder().encode(filled));
   return new Blob([new Uint8Array(bytes)], {
     type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  });
+}
+
+/** Hoja membretada a partir del mismo documento que usaba el PDF de horarios. */
+export function buildHorarioDocx(doc: TimetableDocument, date?: Date): Promise<Blob> {
+  return buildHojaMembretada({
+    teacherName: formatNombre(doc.teacher),
+    date,
+    rows: doc.rows,
+    period: commonPeriod(doc.rows),
   });
 }
 
