@@ -101,7 +101,6 @@ export function AssignmentEditor({
               aria-label="Buscar materia"
               placeholder="Escribe el nombre o clave de la materia…"
               value={selected ? selected.name : subjectQuery}
-              disabled={!!draft.assignmentId}
               onChange={(event) => {
                 setSubjectQuery(event.target.value);
                 if (selected && event.target.value !== selected.name) {
@@ -116,7 +115,6 @@ export function AssignmentEditor({
                   <button
                     type="button"
                     key={subject.id}
-                    disabled={!!draft.assignmentId}
                     onClick={() => {
                       setDraft((current) => ({ ...current, subjectId: subject.id, groupId: "", note: "" }));
                       setGroupQuery("");
@@ -142,7 +140,6 @@ export function AssignmentEditor({
               aria-label="Buscar grupo"
               placeholder="Escribe para buscar un grupo del turno seleccionado…"
               value={groupQuery}
-              disabled={!!draft.assignmentId}
               onChange={(event) => setGroupQuery(event.target.value)}
             />
             {!groups.length && <p className="text-xs text-amber-600">No hay grupos registrados para el turno {context.shift === "morning" ? "matutino" : "vespertino"}.</p>}
@@ -152,7 +149,6 @@ export function AssignmentEditor({
                   <button
                     type="button"
                     key={group.id}
-                    disabled={!!draft.assignmentId}
                     onClick={() => chooseGroup(group.id)}
                     className="block w-full border-b border-border px-3 py-2 text-left text-sm hover:bg-accent"
                   >
