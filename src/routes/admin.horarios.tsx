@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { db, useDbVersion } from "@/lib/dataStore";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -146,6 +146,18 @@ export default function AssignmentsPage() {
       },
     };
   }
+  useEffect(() => {
+    const handleShiftRelease = (event: KeyboardEvent) => {
+      if (event.key !== "Shift" || selectedCells.length === 0 || !teacherId || !selectedPeriod || editor) return;
+      const ordered = [...selectedCells].sort((a,b) => a.day_of_week.localeCompare(b.day_of_week) || a.start_time.localeCompare(b.start_time));
+      const first = ordered[0];
+      const base = newDraft(first.day_of_week, [first.start_time, first.end_time]);
+      setEditor({ ...base, draft: { ...base.draft, blocks: ordered } });
+    };
+    window.addEventListener("keyup", handleShiftRelease);
+    return () => window.removeEventListener("keyup", handleShiftRelease);
+  }, [selectedCells, teacherId, selectedPeriod?.id, shift, editor]);
+
   async function saveNewCalendar() {
     const invalid = validateCalendarDates(calendarStart, calendarEnd);
     if (invalid) { setError(invalid); return; }
@@ -173,9 +185,9 @@ export default function AssignmentsPage() {
   if (teacher) return <div className="space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><Button variant="ghost" onClick={()=>{setTeacherId("");setEditor(null);setCreatingCalendar(false);}}>← Profesores</Button><h2 className="mt-2 text-2xl font-bold">{teacher.code} — {teacher.name}</h2><p className="text-sm text-muted-foreground">Horario académico del profesor</p></div>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button variant="secondary" onClick={async()=>{try{downloadPdf(await buildTimetablePdf(doc), "horario-"+teacher.code+".pdf");}catch(e){setError(e instanceof Error?e.message:"No se pudo generar el horario.");}}} disabled={!hasSchedule}>Descargar horario</Button>
-        <Button onClick={()=>setEditor(newDraft(WEEKDAYS[0], SHIFT_PERIODS[shift][0]))}>Asignar materia</Button>
+        <Button variant="outline" disabled={!pendingRevisions.length || confirmingSchedule} onClick={async()=>{setConfirmingSchedule(true);setError("");try{for(const item of pendingRevisions){await transitionAssignment(item.revisionId,item.version,"confirm");}await refresh();setPendingRevisions([]);}catch(e){setError(e instanceof Error?e.message:"No se pudo confirmar el horario.");}finally{setConfirmingSchedule(false);}}}>{confirmingSchedule ? "Confirmando…" : pendingRevisions.length ? "Confirmar horario ("+pendingRevisions.length+")" : "Confirmar horario"}</Button>
       </div>
     </div>
     <div className="flex flex-wrap gap-2">
@@ -203,13 +215,10 @@ export default function AssignmentsPage() {
           </td>;})}
         </tr>)}</tbody>
       </table>
-      {selectedCells.length > 0 && <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-400/40 bg-amber-400/5 p-3"><p className="text-sm text-muted-foreground">{selectedCells.length} bloques seleccionados. Al asignarlos, todos compartirán la misma materia, grupo, profesor y aula.</p><div className="flex gap-2"><Button onClick={()=>{const ordered=[...selectedCells].sort((a,b)=>a.day_of_week.localeCompare(b.day_of_week)||a.start_time.localeCompare(b.start_time));const first=ordered[0];const base=newDraft(first.day_of_week,[first.start_time,first.end_time]);setEditor({...base,draft:{...base.draft,blocks:ordered}});setSelectedCells([]);}}>Asignar materia a {selectedCells.length} bloques</Button><Button variant="outline" onClick={()=>setSelectedCells([])}>Limpiar selección</Button></div></div>}
+      {selectedCells.length > 0 && <div className="mt-3 rounded-lg border border-amber-400/40 bg-amber-400/5 p-3"><p className="text-sm text-muted-foreground">{selectedCells.length} bloques seleccionados. Selecciona una materia y un grupo en el formulario inferior.</p><div className="mt-2"><Button variant="outline" size="sm" onClick={()=>{setSelectedCells([]);setEditor(null);}}>Limpiar selección</Button></div></div>}
     </Card> : <Card className="p-6 text-sm text-muted-foreground">Crea o selecciona un Calendario para configurar las materias y los bloques.</Card>}
-    {pendingRevisions.length > 0 && <Card className="flex flex-wrap items-center justify-between gap-3 border-amber-400/40 p-4">
-      <div><p className="font-semibold">Cambios pendientes de confirmar</p><p className="text-sm text-muted-foreground">{pendingRevisions.length} asignación(es) preparadas. Los cambios aún no son oficiales.</p></div>
-      <Button disabled={confirmingSchedule} onClick={async()=>{setConfirmingSchedule(true);setError("");try{for(const item of pendingRevisions){await transitionAssignment(item.revisionId,item.version,"confirm");}await refresh();setPendingRevisions([]);}catch(e){setError(e instanceof Error?e.message:"No se pudo confirmar el horario.");}finally{setConfirmingSchedule(false);}}}>{confirmingSchedule ? "Confirmando…" : "Confirmar horario"}</Button>
-    </Card>}
-    {editor && <AssignmentEditor key={editor.context.teacherId+":"+editor.context.periodId+":"+editor.context.shift+":"+editor.draft.block.day_of_week+":"+editor.draft.block.start_time+":"+(editor.draft.assignmentId||"new")} initial={editor.draft} context={editor.context} onClose={()=>setEditor(null)} onSaved={(revisionId,version,draft,ctx)=>{setPendingRevisions(current=>[...current,{revisionId,version,draft,context:ctx}]);setEditor(null);}} />}
+    {pendingRevisions.length > 0 && <p className="text-sm text-amber-600">{pendingRevisions.length} asignación(es) listas. El horario se hará oficial al pulsar «Confirmar horario» en la parte superior.</p>}
+    {editor && <AssignmentEditor key={editor.context.teacherId+":"+editor.context.periodId+":"+editor.context.shift+":"+editor.draft.block.day_of_week+":"+editor.draft.block.start_time+":"+(editor.draft.assignmentId||"new")} initial={editor.draft} context={editor.context} onClose={()=>{setEditor(null);setSelectedCells([]);}} onSaved={(revisionId,version,draft,ctx)=>{setPendingRevisions(current=>[...current,{revisionId,version,draft,context:ctx}]);setEditor(null);setSelectedCells([]);}} />}
     {error && <p role="alert" className="text-destructive">{error}</p>}
   </div>;
 
