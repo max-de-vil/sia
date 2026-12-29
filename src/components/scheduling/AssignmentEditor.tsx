@@ -121,11 +121,24 @@ export function AssignmentEditor({
     <Card className="p-5">
       <form onSubmit={submit} className="space-y-4">
         <h3 className="text-lg font-semibold">{draft.assignmentId ? "Editar Materia Asignada" : "Asignar Materia"}</h3>
-        <div className="flex flex-wrap gap-2 text-sm text-muted-foreground">
-          {blocks.map((block) => <span key={block.day_of_week + "-" + block.start_time} className="inline-flex items-center gap-2 rounded-md border border-border px-2 py-1">{DAYS[block.day_of_week]} · {block.start_time.slice(0, 5)}–{block.end_time.slice(0, 5)}{draft.assignmentId && blocks.length > 1 && <button type="button" disabled={busy} aria-label={`Eliminar bloque ${DAYS[block.day_of_week]} ${block.start_time}`} className="rounded px-1 text-rose-300 hover:bg-rose-500/20" onClick={()=>removeBlock(block)}>×</button>}</span>)}
-        </div>
-        {draft.assignmentId && blocks.length === 1 && draft.cancelRevisionId && <Button type="button" variant="destructive" size="sm" disabled={busy} onClick={()=>void deleteAssignment()}>Eliminar asignación completa</Button>}
-        {draft.assignmentId && blocks.length > 1 && <p className="text-xs text-muted-foreground">Puedes quitar bloques individuales con ×. Guarda los cambios para aplicar la eliminación.</p>}
+        {draft.assignmentId && <section className="rounded-xl border border-rose-500/50 bg-rose-500/10 p-4 space-y-3">
+          <div>
+            <p className="font-semibold text-rose-100">Eliminar bloques de este horario</p>
+            <p className="text-sm text-rose-100/80">Quita únicamente la hora que está causando el cruce. Después pulsa «Guardar cambios» para registrar la modificación.</p>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {blocks.map((block) => <div key={block.day_of_week + "-" + block.start_time} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-400/30 bg-black/10 p-3">
+              <span className="text-sm font-medium">{DAYS[block.day_of_week]} · {block.start_time.slice(0, 5)}–{block.end_time.slice(0, 5)}</span>
+              {blocks.length > 1
+                ? <Button type="button" variant="destructive" size="sm" disabled={busy} onClick={()=>removeBlock(block)}>Quitar este bloque</Button>
+                : <span className="text-xs text-muted-foreground">Último bloque</span>}
+            </div>)}
+          </div>
+          {draft.cancelRevisionId && <Button type="button" variant="destructive" disabled={busy} onClick={()=>void deleteAssignment()}>{busy ? "Eliminando…" : "Eliminar asignación completa"}</Button>}
+        </section>}
+        {!draft.assignmentId && <div className="flex flex-wrap gap-2 text-sm text-muted-foreground">
+          {blocks.map((block) => <span key={block.day_of_week + "-" + block.start_time} className="rounded-md border border-border px-2 py-1">{DAYS[block.day_of_week]} · {block.start_time.slice(0, 5)}–{block.end_time.slice(0, 5)}</span>)}
+        </div>}
         <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2">
           <div className="grid gap-1 text-sm">
             <label htmlFor="subject-search" className="font-medium">Buscar materia</label>
