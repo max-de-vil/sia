@@ -42,10 +42,7 @@ export default function AssignmentsPage() {
   const teacher = teachers.find(t => t.id === teacherId);
   const orderedPeriods = [...data.periods].sort((a,b) => b.code.localeCompare(a.code, "es"));
   const selectedPeriod = data.periods.find(p => p.id === periodId) || orderedPeriods[0];
-  const teacherCalendarIds = new Set(data.assignments.filter(a => a.teacher_id === teacherId).map(a => a.academic_period_id).filter((id): id is string => !!id));
-  const teacherPeriods = orderedPeriods.filter(p => teacherCalendarIds.has(p.id));
-  const latestTeacherPeriod = teacherPeriods[0] || orderedPeriods[0];
-  const nextCode = latestTeacherPeriod ? nextCalendarCode(latestTeacherPeriod.code) : "";
+  const nextCode = orderedPeriods[0] ? nextCalendarCode(orderedPeriods[0].code) : "";
 
   const assignments = data.assignments.filter(a =>
     a.teacher_id === teacherId && a.active && selectedPeriod && a.academic_period_id === selectedPeriod.id
@@ -151,7 +148,7 @@ export default function AssignmentsPage() {
       <div><Button variant="ghost" onClick={()=>{setTeacherId("");setEditor(null);setCreatingCalendar(false);}}>← Profesores</Button><h2 className="mt-2 text-2xl font-bold">{teacher.code} — {teacher.name}</h2><p className="text-sm text-muted-foreground">Horario académico del profesor</p></div>
       <div className="flex gap-2">
         <Button variant="secondary" onClick={async()=>{try{downloadPdf(await buildTimetablePdf(doc), "horario-"+teacher.code+".pdf");}catch(e){setError(e instanceof Error?e.message:"No se pudo generar el horario.");}}} disabled={!hasSchedule}>Descargar horario</Button>
-        <Button onClick={()=>{setCreatingCalendar(true);setCalendarStart("");setCalendarEnd("");setEditor(null);}}>Crear horario</Button>
+        <Button onClick={()=>setEditor(newDraft(WEEKDAYS[0], SHIFT_PERIODS[shift][0]))}>Asignar materia</Button>
       </div>
     </div>
     <div className="flex flex-wrap gap-2">
@@ -163,14 +160,6 @@ export default function AssignmentsPage() {
       {selectedPeriod && <div className="text-xs text-muted-foreground">Vigencia: {selectedPeriod.starts_on} — {selectedPeriod.ends_on}</div>}
       <span className="text-sm text-muted-foreground">{rows.length} bloques de clase</span>
     </div>
-    {creatingCalendar && <Card className="space-y-3 p-4">
-      <h3 className="font-semibold">Vigencia · Nuevo Calendario {nextCode ? `· ${nextCode}` : ""}</h3>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="grid gap-1 text-sm">Fecha de inicio<Input type="date" value={calendarStart} onChange={e=>setCalendarStart(e.target.value)} /></label>
-        <label className="grid gap-1 text-sm">Fecha de fin<Input type="date" min={calendarStart || undefined} value={calendarEnd} onChange={e=>setCalendarEnd(e.target.value)} /></label>
-      </div>
-      <div className="flex gap-2"><Button disabled={savingCalendar || !calendarStart || !calendarEnd} onClick={()=>void saveNewCalendar()}>{savingCalendar ? "Guardando…" : "Crear Calendario"}</Button><Button variant="outline" disabled={savingCalendar} onClick={()=>setCreatingCalendar(false)}>Cancelar</Button></div>
-    </Card>}
     {selectedPeriod ? <Card className="overflow-x-auto p-4">
       <h3 className="mb-1 text-lg font-semibold">Horario semanal · {shift === "morning" ? "Matutino" : "Vespertino"}</h3>
       <p className="mb-3 text-xs text-muted-foreground">{shift === "morning" ? "Receso 09:15–10:15 · Entrada 07:00" : "Receso 16:00–17:00 · Entrada 14:00"}</p>
@@ -193,7 +182,19 @@ export default function AssignmentsPage() {
   </div>;
 
   return <div className="space-y-4">
-    <div><h2 className="text-2xl font-bold">Horarios de profesores</h2><p className="text-sm text-muted-foreground">Busca un profesor para consultar, crear, editar o descargar su horario.</p></div>
+    <div><h2 className="text-2xl font-bold">Horarios de profesores</h2><p className="text-sm text-muted-foreground">Selecciona el Calendario y después consulta o configura el horario de cualquier profesor.</p></div>
+    <Card className="flex flex-wrap items-end gap-3 p-4">
+      <label className="grid min-w-56 flex-1 gap-1 text-sm"><span>Calendario académico</span><select className="h-10 rounded-md border border-input bg-background px-3" value={periodId || selectedPeriod?.id || ""} onChange={e=>setPeriodId(e.target.value)}><option value="" disabled>Selecciona un calendario</option>{orderedPeriods.map(p=><option key={p.id} value={p.id}>{p.code} · {p.starts_on} — {p.ends_on}</option>)}</select></label>
+      <Button variant="outline" onClick={()=>{setCreatingCalendar(v=>!v);setError("");setCalendarStart("");setCalendarEnd("");}}>{creatingCalendar ? "Cerrar creación" : "＋ Crear Calendario"}</Button>
+    </Card>
+    {creatingCalendar && <Card className="space-y-3 p-4">
+      <h3 className="font-semibold">Nuevo Calendario {nextCode ? "· Siguiente sugerido: " + nextCode : ""}</h3>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="grid gap-1 text-sm">Fecha de inicio<Input type="date" value={calendarStart} onChange={e=>setCalendarStart(e.target.value)} /></label>
+        <label className="grid gap-1 text-sm">Fecha de fin<Input type="date" min={calendarStart || undefined} value={calendarEnd} onChange={e=>setCalendarEnd(e.target.value)} /></label>
+      </div>
+      <div className="flex gap-2"><Button disabled={savingCalendar || !calendarStart || !calendarEnd} onClick={()=>void saveNewCalendar()}>{savingCalendar ? "Guardando…" : "Crear Calendario"}</Button><Button variant="outline" disabled={savingCalendar} onClick={()=>setCreatingCalendar(false)}>Cancelar</Button></div>
+    </Card>}
     <Input aria-label="Buscar profesor" placeholder="Buscar por código o nombre del profesor…" value={query} onChange={e=>setQuery(e.target.value)} />
     <div className="space-y-2">{filtered.map(t=>{const count=data.assignments.filter(a=>a.teacher_id===t.id && a.active && data.revisions.some(r=>r.id===a.current_revision_id && r.status==="confirmed")).length;return <Card key={t.id} className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><p className="font-semibold">{t.code} — {t.name}</p><p className="text-xs text-muted-foreground">{count ? "Horario registrado" : "Sin horario registrado"}</p></div><div className="flex shrink-0 gap-2"><Button onClick={()=>{setTeacherId(t.id);setPeriodId(orderedPeriods[0]?.id || "");}}>Ver horario</Button><Button variant="secondary" disabled={!count} onClick={async()=>{const a=data.assignments.filter(x=>x.teacher_id===t.id&&x.active);const rs=a.flatMap(x=>{const r=data.revisions.find(y=>y.id===x.current_revision_id&&y.status==="confirmed");return r?data.assignmentBlocks.filter(b=>b.revision_id===r.id).map(b=>({a,r,b})):[];});const d:TimetableDocument={teacher:t.name,teacherCode:t.code,rows:rs.map(x=>({subject:data.catalog.find(s=>s.id===x.a.subject_id)?.name||"Materia",code:data.catalog.find(s=>s.id===x.a.subject_id)?.code||"Sin CRN",group:data.rawGroups.find(g=>g.id===x.a.group_id)?.name||"Por verificar",semester:data.catalog.find(s=>s.id===x.a.subject_id)?.semester||0,day:DAYS[x.b.day_of_week],start:x.b.start_time.slice(0,5),end:x.b.end_time.slice(0,5),room:x.b.classroom||"Por verificar",period:data.periods.find(p=>p.id===x.a.academic_period_id)?.name||"Calendario"}))};try{downloadPdf(await buildTimetablePdf(d),"horario-"+t.code+".pdf");}catch(e){setError(e instanceof Error?e.message:"No se pudo generar el horario.");}}}>Descargar</Button></div></Card>;})}</div>
     {!filtered.length && <Card className="p-6 text-sm text-muted-foreground">No se encontraron profesores con ese código o nombre.</Card>}
