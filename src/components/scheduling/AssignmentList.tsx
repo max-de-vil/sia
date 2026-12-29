@@ -4,7 +4,7 @@ import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { STATUS_LABELS, DAYS } from "@/types/scheduling";
-import type { AssignmentDraft, AssignmentRevision, TeachingAssignment } from "@/types/scheduling";
+import type { AssignmentEditorState, AssignmentRevision, TeachingAssignment } from "@/types/scheduling";
 import { permittedActions } from "@/utils/scheduleRules";
 import { idMaps } from "@/services/bootstrap";
 import { transitionAssignment, refreshAssignments } from "@/services/assignmentService";
@@ -15,7 +15,7 @@ export function AssignmentList({
   teacher = false,
 }: {
   items: TeachingAssignment[];
-  onEdit?: (d: AssignmentDraft) => void;
+  onEdit?: (state: AssignmentEditorState) => void;
   teacher?: boolean;
 }) {
   const { user } = useAuth();
@@ -125,7 +125,7 @@ export function AssignmentList({
                     <Button
                       variant="outline"
                       disabled={!!busy}
-                      onClick={() => onEdit(toDraft(a, r, true))}
+                      onClick={() => onEdit(toEditorState(a, r, true))}
                     >
                       Editar borrador
                     </Button>
@@ -137,7 +137,7 @@ export function AssignmentList({
                         x.assignment_id === a.id && x.status === "draft",
                     ) &&
                     a.active && (
-                      <Button variant="outline" onClick={() => onEdit(toDraft(a, r, false))}>
+                      <Button variant="outline" onClick={() => onEdit(toEditorState(a, r, false))}>
                         Crear nueva revisión
                       </Button>
                     )}
@@ -169,30 +169,38 @@ export function AssignmentList({
     </div>
   );
 }
-function toDraft(a: TeachingAssignment, r: AssignmentRevision, edit: boolean): AssignmentDraft {
+function toEditorState(
+  a: TeachingAssignment,
+  r: AssignmentRevision,
+  edit: boolean,
+): AssignmentEditorState {
+  const data = db();
+  const block = data.assignmentBlocks.find((b) => b.revision_id === r.id);
+  const period = data.periods.find((p) => p.id === a.academic_period_id);
+  const group = data.rawGroups.find((g) => g.id === a.group_id);
   return {
-    assignmentId: a.id,
-    revisionId: edit ? r.id : undefined,
-    expectedVersion: edit
-      ? r.version
-      : Math.max(
-          ...db()
-            .revisions.filter((x) => x.assignment_id === a.id)
-            .map((x) => x.version),
-        ),
-    subjectId: a.subject_id,
-    groupId: a.group_id || "",
-    teacherId: a.teacher_id || "",
-    periodId: a.academic_period_id || "",
-    effectiveFrom: edit ? r.effective_from || "" : "",
-    note: edit ? r.note : "",
-    blocks: db()
-      .assignmentBlocks.filter((b) => b.revision_id === r.id)
-      .map((b) => ({
-        day_of_week: b.day_of_week,
-        start_time: b.start_time.slice(0, 5),
-        end_time: b.end_time.slice(0, 5),
-        classroom_id: b.classroom_id || "",
-      })),
+    draft: {
+      assignmentId: a.id,
+      revisionId: edit ? r.id : undefined,
+      expectedVersion: edit
+        ? r.version
+        : Math.max(...data.revisions.filter((x) => x.assignment_id === a.id).map((x) => x.version)),
+      subjectId: a.subject_id,
+      groupId: a.group_id || "",
+      note: edit ? r.note : "",
+      block: {
+        day_of_week: block?.day_of_week || "monday",
+        start_time: block?.start_time.slice(0, 5) || "",
+        end_time: block?.end_time.slice(0, 5) || "",
+        classroom_id: block?.classroom_id || "",
+      },
+    },
+    context: {
+      teacherId: a.teacher_id || "",
+      periodId: a.academic_period_id || "",
+      shift: group?.shift === "evening" ? "evening" : "morning",
+      effectiveFrom: period?.starts_on || r.effective_from || "",
+      effectiveTo: period?.ends_on || r.effective_to || "",
+    },
   };
 }

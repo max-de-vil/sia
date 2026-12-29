@@ -1,4 +1,5 @@
 export type AssignmentStatus = "draft" | "pending_teacher" | "changes_requested" | "agreed" | "confirmed" | "cancelled";
+export type ScheduleShift = "morning" | "evening";
 export interface AcademicPeriod {
   id: string;
   code: string;
@@ -53,17 +54,27 @@ export interface ScheduleBlock {
   end_time: string;
   classroom_id: string;
 }
+/** Context owned by the timetable page, never editable inside an assignment. */
+export interface AssignmentContext {
+  teacherId: string;
+  periodId: string;
+  shift: ScheduleShift;
+  effectiveFrom: string;
+  effectiveTo: string;
+}
+/** One editor invocation represents exactly one timetable cell. */
 export interface AssignmentDraft {
   assignmentId?: string;
   revisionId?: string;
   expectedVersion: number;
   subjectId: string;
   groupId: string;
-  teacherId: string;
-  periodId: string;
-  effectiveFrom: string;
   note: string;
-  blocks: ScheduleBlock[];
+  block: ScheduleBlock;
+}
+export interface AssignmentEditorState {
+  draft: AssignmentDraft;
+  context: AssignmentContext;
 }
 export const STATUS_LABELS: Record<AssignmentStatus, string> = {
   draft: "Borrador",
