@@ -88,6 +88,30 @@ export default function AssignmentsPage() {
     ...rows.map(item => ({ ...item, pending: false as const })),
     ...pendingRows,
   ];
+  const scheduleConflicts = gridRows.flatMap(item => {
+    const candidate = item.block;
+    return data.assignments.filter(other => other.active && other.id !== item.assignment.id).flatMap(other => {
+      const revision = data.revisions.find(r => r.id === other.current_revision_id && r.status === "confirmed");
+      if (!revision) return [];
+      const sameTeacher = other.teacher_id === item.assignment.id && false;
+      const sameGroup = other.group_id === item.group.id;
+      const otherTeacher = other.teacher_id === teacherId;
+      const conflict = data.assignmentBlocks.find(block =>
+        block.revision_id === revision.id &&
+        block.day_of_week === candidate.day_of_week &&
+        block.start_time < candidate.end_time &&
+        candidate.start_time < block.end_time &&
+        (otherTeacher || sameGroup || (block.classroom_id && block.classroom_id === candidate.classroom_id))
+      );
+      if (!conflict) return [];
+      const subject = data.catalog.find(s => s.id === other.subject_id)?.name || "Otra materia";
+      const group = data.rawGroups.find(g => g.id === other.group_id)?.name || "Grupo";
+      const teacherRecord = data.teachers.find(t => idMaps.teacherIdByCode.get(t.codigo.toUpperCase()) === other.teacher_id);
+      const teacherName = teacherRecord ? [teacherRecord.nombre, teacherRecord.apellido_paterno, teacherRecord.apellido_materno].filter(Boolean).join(" ") : "Profesor sin identificar";
+      return [{ subject, group, teacher: teacherName, day: DAYS[conflict.day_of_week], start: conflict.start_time.slice(0,5), end: conflict.end_time.slice(0,5) }];
+    });
+  });
+  const uniqueConflicts = [...new Map(scheduleConflicts.map(x => [x.subject+"|"+x.group+"|"+x.teacher+"|"+x.day+"|"+x.start, x])).values()];
   const hasSchedule = gridRows.length > 0;
   const doc: TimetableDocument = {
     teacher: teacher?.name || "", teacherCode: teacher?.code || "",
@@ -209,7 +233,7 @@ export default function AssignmentsPage() {
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><Button variant="ghost" onClick={()=>{setTeacherId("");setEditor(null);setCreatingCalendar(false);}}>← Profesores</Button><h2 className="mt-2 text-2xl font-bold">{teacher.code} — {teacher.name}</h2><p className="text-sm text-muted-foreground">Horario académico del profesor</p></div>
       <div className="flex flex-wrap gap-2">
-        <Button variant="secondary" onClick={async()=>{try{downloadBlob(await buildHorarioDocx(doc), "horario-"+teacher.code+".docx");}catch(e){setError(e instanceof Error?e.message:"No se pudo generar el horario.");}}} disabled={!hasSchedule}>Descargar horario</Button>
+        <Button variant="secondary" onClick={async()=>{try{downloadBlob(await buildHorarioDocx(doc), "horario-"+teacher.code+".docx");}catch(e){setError(e instanceof Error?e.message:"No se pudo generar el horario.");}}} disabled={!hasSchedule || uniqueConflicts.length > 0}>Descargar horario</Button>
       </div>
     </div>
     <div className="flex flex-wrap gap-2">
@@ -226,9 +250,9 @@ export default function AssignmentsPage() {
       <p className="mb-3 text-xs text-muted-foreground">{shift === "morning" ? "Receso 09:15–10:15 · Entrada 07:00" : "Receso 16:00–17:00 · Entrada 14:00"}</p>
       <table className="w-full min-w-[720px] border-separate border-spacing-1 text-center text-sm">
         <thead><tr><th className="w-24 p-2 text-left">Horas</th>{WEEKDAYS.map(day=><th key={day} className="p-2 capitalize">{DAYS[day]}</th>)}</tr></thead>
-        <tbody>{SHIFT_PERIODS[shift].map(period=><tr key={period[0]}>
+        <tbody>{SHIFT_PERIODS[shift].map(period=><tr key={period[0]} className="h-20">
           <th className="h-20 whitespace-nowrap p-2 text-left">{period[0]}–{period[1]}</th>
-          {WEEKDAYS.map(day=>{const cellKey=keyOf(day,period[0]);const item=cells.get(cellKey);if(mergedCovered.has(cellKey))return null;const span=mergedSpans.get(cellKey)||1;return <td key={day} rowSpan={span} className="min-w-28 align-middle">
+          {WEEKDAYS.map(day=>{const cellKey=keyOf(day,period[0]);const item=cells.get(cellKey);if(mergedCovered.has(cellKey))return null;const span=mergedSpans.get(cellKey)||1;return <td key={day} rowSpan={span} style={{ height: `calc(${span} * 5rem + ${(span - 1) * 0.25}rem)` }} className="min-w-28 align-middle">
             <button type="button" onClick={(event)=>{if(event.shiftKey && !item){setSelectedCells(current=>current.some(x=>x.day_of_week===day && x.start_time===period[0])?current.filter(x=>!(x.day_of_week===day && x.start_time===period[0])):[...current,{day_of_week:day,start_time:period[0],end_time:period[1],classroom_id:""}]);return;}setSelectedCells([]);setEditor(item ? editDraft(item) : newDraft(day,period));}}
               className={"block h-full min-h-16 w-full rounded-xl border p-2 text-left text-xs transition-colors focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0 "+(selectedCells.some(x=>x.day_of_week===day && x.start_time===period[0])?"border-amber-400 bg-amber-400/15":item?.pending?"border-amber-400/70 bg-amber-400/10":item?"border-cyan-400/30 bg-cyan-500/10 hover:bg-cyan-500/20":"border-border bg-muted/30 hover:bg-muted/50 active:bg-muted/50")}>
               <strong className="block text-xs">{item?.subject?.name || (item ? "Materia" : "+ Asignar materia")}</strong>
@@ -239,9 +263,10 @@ export default function AssignmentsPage() {
       </table>
       {selectedCells.length > 0 && <div className="mt-3 rounded-lg border border-amber-400/40 bg-amber-400/5 p-3"><p className="text-sm text-muted-foreground">{selectedCells.length} bloques seleccionados. Selecciona una materia y un grupo en el formulario inferior.</p><div className="mt-2"><Button variant="outline" size="sm" onClick={()=>{setSelectedCells([]);setEditor(null);}}>Limpiar selección</Button></div></div>}
     </Card> : <Card className="p-6 text-sm text-muted-foreground">Crea o selecciona un Calendario para configurar las materias y los bloques.</Card>}
+    {uniqueConflicts.length > 0 && <Card role="alert" className="border-rose-500/70 bg-rose-500/10 p-4"><p className="text-lg font-bold text-rose-200">No se puede descargar este horario: hay cruces de horario</p><div className="mt-2 space-y-2">{uniqueConflicts.map((conflict,index)=><div key={index} className="rounded-lg border border-rose-400/30 bg-black/10 p-3 text-sm"><p className="font-semibold text-rose-100">Materia en conflicto: {conflict.subject}</p><p>Grupo: {conflict.group} · Profesor: {conflict.teacher}</p><p>{conflict.day} · {conflict.start}–{conflict.end}</p></div>)}</div></Card>}
     {pendingRevisions.length > 0 && <Card className="flex flex-wrap items-center justify-between gap-3 border-amber-400/70 bg-amber-400/10 p-3"><div><p className="font-semibold text-amber-200">Horario pendiente de confirmación</p><p className="text-xs text-muted-foreground">{pendingRows.length} bloques preparados. Aún no son oficiales.</p></div><Button disabled={confirmingSchedule} onClick={async()=>{setConfirmingSchedule(true);setError("");try{for(const item of pendingRevisions){await transitionAssignment(item.revisionId,item.version,"confirm");}await refresh();setPendingRevisions([]);}catch(e){setError(typeof e==="object" && e && "message" in e ? String((e as {message:unknown}).message) : "No se pudo confirmar el horario.");}finally{setConfirmingSchedule(false);}}}>{confirmingSchedule ? "Confirmando…" : "Confirmar horario"}</Button></Card>}
     {editor && <AssignmentEditor key={editor.context.teacherId+":"+editor.context.periodId+":"+editor.context.shift+":"+editor.draft.block.day_of_week+":"+editor.draft.block.start_time+":"+(editor.draft.assignmentId||"new")} initial={editor.draft} context={editor.context} onClose={()=>{setEditor(null);setSelectedCells([]);}} onSaved={(revisionId,version,draft,ctx)=>{setPendingRevisions(current=>[...current.filter(item=>item.revisionId!==revisionId),{revisionId,version,draft,context:ctx}]);setEditor(null);setSelectedCells([]);}} />}
-    {error && <p role="alert" className="text-destructive">{error}</p>}
+    {error && <Card role="alert" className="border-rose-500/70 bg-rose-500/10 p-4"><p className="font-semibold text-rose-300">No se pudo completar la operación</p><p className="mt-1 text-sm text-rose-100">{error}</p></Card>}
   </div>;
 
   return <div className="space-y-4">
