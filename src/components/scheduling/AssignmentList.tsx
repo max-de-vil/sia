@@ -175,7 +175,15 @@ function toEditorState(
   edit: boolean,
 ): AssignmentEditorState {
   const data = db();
-  const block = data.assignmentBlocks.find((b) => b.revision_id === r.id);
+  const revisionBlocks = data.assignmentBlocks
+    .filter((b) => b.revision_id === r.id)
+    .map((b) => ({
+      day_of_week: b.day_of_week,
+      start_time: b.start_time.slice(0, 5),
+      end_time: b.end_time.slice(0, 5),
+      classroom_id: b.classroom_id || "",
+    }));
+  const block = revisionBlocks[0];
   const period = data.periods.find((p) => p.id === a.academic_period_id);
   const group = data.rawGroups.find((g) => g.id === a.group_id);
   return {
@@ -194,6 +202,7 @@ function toEditorState(
         end_time: block?.end_time.slice(0, 5) || "",
         classroom_id: block?.classroom_id || "",
       },
+      blocks: revisionBlocks,
     },
     context: {
       teacherId: a.teacher_id || "",
