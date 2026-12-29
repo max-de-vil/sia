@@ -7,6 +7,9 @@ import { db } from "@/lib/dataStore";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
+import { toast } from "sonner";
+import { FileDown } from "lucide-react";
+import { buildHojaMembretada, downloadBlob, formatNombre } from "@/services/hojaMembretadaService";
 
 type Shift = "morning" | "afternoon";
 
@@ -22,6 +25,7 @@ const shiftOf = (time: string): Shift => (Number(time.slice(0, 2)) < 14 ? "morni
 export default function TeacherCalendar() {
   const { user } = useAuth();
   const [shift, setShift] = useState<Shift>("morning");
+  const [generating, setGenerating] = useState(false);
   useDbVersion();
   useScheduleSync();
   if (!user) return null;
@@ -34,14 +38,38 @@ export default function TeacherCalendar() {
     schedules.some((sc) => sc.materia_clave === s.clave_materia && shiftOf(sc.hora_inicio) === shift),
   );
 
+  async function descargarHoja() {
+    if (!user || generating) return;
+    // Nombre del profesor que solicita el documento, tomado de la base de datos.
+    const teacher = db().teachers.find((t) => t.codigo.toUpperCase() === user.code.toUpperCase());
+    const teacherName = teacher
+      ? formatNombre(teacher.nombre, teacher.apellido_paterno, teacher.apellido_materno)
+      : formatNombre(user.name);
+    if (!teacherName) return void toast.error("No se encontró tu nombre en el sistema.");
+    setGenerating(true);
+    try {
+      const blob = await buildHojaMembretada({ teacherName });
+      const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
+      downloadBlob(blob, `Horario_${user.code}_${today}.docx`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "No se pudo generar el documento.");
+    } finally {
+      setGenerating(false);
+    }
+  }
+
   return (
     <div className="teacher-calendar-page">
-      <div className="teacher-page-intro">
+      <div className="teacher-page-intro flex-wrap">
         <div>
           <p className="teacher-eyebrow">Organización académica</p>
           <h2 className="teacher-glow-title">Horario</h2>
           <p>Consulta la distribución semanal de tus clases.</p>
         </div>
+        <Button type="button" variant="outline" className="w-full sm:w-auto" disabled={generating} onClick={() => void descargarHoja()}>
+          <FileDown className="mr-2 h-4 w-4" />
+          {generating ? "Generando…" : "Hoja de horario"}
+        </Button>
       </div>
       <div className="grid grid-cols-2 gap-2 sm:flex" role="group" aria-label="Turno">
         {(Object.keys(SHIFT_LABELS) as Shift[]).map((value) => (
