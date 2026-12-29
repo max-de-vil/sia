@@ -1,7 +1,5 @@
-import { AssignmentList } from "@/components/scheduling/AssignmentList";
 import { useScheduleSync } from "@/hooks/useScheduleSync";
 import { useDbVersion } from "@/lib/dataStore";
-import { idMaps } from "@/services/bootstrap";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { listMySubjects } from "@/services/teacherService";
@@ -10,14 +8,31 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 
+type Shift = "morning" | "afternoon";
+
+/** Turno matutino: 07:00–14:00 · Turno vespertino: 14:00–21:00. */
+const SHIFT_HOURS: Record<Shift, number[]> = {
+  morning: Array.from({ length: 7 }, (_, i) => i + 7),
+  afternoon: Array.from({ length: 7 }, (_, i) => i + 14),
+};
+const SHIFT_LABELS: Record<Shift, string> = { morning: "Turno Matutino", afternoon: "Turno Vespertino" };
+const DAYS = ["lunes", "martes", "miércoles", "jueves", "viernes"];
+const shiftOf = (time: string): Shift => (Number(time.slice(0, 2)) < 14 ? "morning" : "afternoon");
+
 export default function TeacherCalendar() {
   const { user } = useAuth();
+  const [shift, setShift] = useState<Shift>("morning");
   useDbVersion();
   useScheduleSync();
   if (!user) return null;
-  const [shift, setShift] = useState<"morning" | "afternoon">("morning");
   const subjects = listMySubjects(user.code);
-  const schedules = db().schedules;
+  const data = db();
+  const schedules = data.schedules;
+  const hours = SHIFT_HOURS[shift];
+
+  const hasClassesInShift = subjects.some((s) =>
+    schedules.some((sc) => sc.materia_clave === s.clave_materia && shiftOf(sc.hora_inicio) === shift),
+  );
 
   return (
     <div className="teacher-calendar-page">
@@ -28,26 +43,31 @@ export default function TeacherCalendar() {
           <p>Consulta la distribución semanal de tus clases.</p>
         </div>
       </div>
-      {db().schedulingReady && (
-        <AssignmentList
-          teacher
-          items={db().assignments.filter(
-            (a) =>
-              a.teacher_id === idMaps.teacherIdByCode.get(user.code.toUpperCase()) &&
-              a.current_revision_id !== null &&
-              db().revisions.some(
-                (r) => r.id === a.current_revision_id && r.status === "confirmed",
-              ),
-          )}
-        />
+      <div className="grid grid-cols-2 gap-2 sm:flex" role="group" aria-label="Turno">
+        {(Object.keys(SHIFT_LABELS) as Shift[]).map((value) => (
+          <Button
+            key={value}
+            type="button"
+            variant={shift === value ? "default" : "outline"}
+            aria-pressed={shift === value}
+            onClick={() => setShift(value)}
+          >
+            {SHIFT_LABELS[value]}
+          </Button>
+        ))}
+      </div>
+      {!hasClassesInShift && (
+        <Card className="p-4 text-sm">
+          No tienes horario asignado en el turno {shift === "morning" ? "matutino" : "vespertino"}.
+        </Card>
       )}
-      {(!db().schedulingReady || !db().assignments.some(a=>a.teacher_id===idMaps.teacherIdByCode.get(user.code.toUpperCase()) && db().rawGroups.find(g=>g.id===a.group_id)?.shift===shift)) && <Card className="p-4 text-sm">No tienes horario asignado en el turno {shift === "morning" ? "matutino" : "vespertino"}.</Card>}\n      <Card className="overflow-x-auto p-4">
-        <h3 className="mb-3 text-lg font-semibold">Horario semanal</h3>
+      <Card className="overflow-x-auto p-4">
+        <h3 className="mb-3 text-lg font-semibold">Horario semanal · {SHIFT_LABELS[shift]}</h3>
         <table className="w-full min-w-[720px] border-separate border-spacing-1 text-center text-sm">
-          <thead><tr><th className="w-24 p-2 text-left">Horas</th>{["lunes","martes","miércoles","jueves","viernes"].map(day=><th key={day} className="p-2 capitalize">{day}</th>)}</tr></thead>
-          <tbody>{Array.from({length:14},(_,i)=>i+7).map(hour=><tr key={hour}>
+          <thead><tr><th className="w-24 p-2 text-left">Horas</th>{DAYS.map(day=><th key={day} className="p-2 capitalize">{day}</th>)}</tr></thead>
+          <tbody>{hours.map(hour=><tr key={hour}>
             <th className="whitespace-nowrap p-2 text-left">{String(hour).padStart(2,"0")}:00–{String(hour+1).padStart(2,"0")}:00</th>
-            {["lunes","martes","miércoles","jueves","viernes"].map(day=>{
+            {DAYS.map(day=>{
               const item=subjects.flatMap(s=>schedules.filter(sc=>sc.materia_clave===s.clave_materia&&sc.dia===day&&Number(sc.hora_inicio.slice(0,2))<=hour&&Number(sc.hora_fin.slice(0,2))>hour).map(sc=>({s,sc})))[0];
               return <td key={day} className="min-w-28">
                 {item ? <Link to={`/profesor/clase/${item.s.clave_materia}`} className="block min-h-16 rounded-xl border border-cyan-400/30 bg-cyan-500/10 p-2 text-left hover:bg-cyan-500/20">
