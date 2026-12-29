@@ -32,6 +32,16 @@ export async function saveAssignment(d: AssignmentDraft, context: AssignmentCont
   if (error) throw error;
   return data as string;
 }
+export async function confirmTeacherSchedule(teacherId: string, periodId: string) {
+  if (!teacherId || !periodId) throw new Error("Selecciona profesor y calendario.");
+  const { data, error } = await supabase.rpc("confirm_teacher_schedule", {
+    p_teacher: teacherId,
+    p_period: periodId,
+  });
+  if (error) throw error;
+  return Number(data ?? 0);
+}
+
 export async function transitionAssignment(
   revisionId: string,
   version: number,
