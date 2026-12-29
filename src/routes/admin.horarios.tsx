@@ -65,7 +65,21 @@ export default function AssignmentsPage() {
       assignment: a, revision, subject: data.catalog.find(s => s.id === b.subject_id) || data.catalog.find(s => s.id === a.subject_id), group, block: b,
     }));
   });
-  const pendingRows = pendingRevisions
+  const persistedDraftRows = data.assignments
+    .filter(a => a.teacher_id === teacherId && a.active && selectedPeriod && a.academic_period_id === selectedPeriod.id)
+    .flatMap(a => {
+      const revision = data.revisions.find(r => r.assignment_id === a.id && (r.status === "draft" || r.status === "changes_requested"));
+      const group = data.rawGroups.find(g => g.id === a.group_id);
+      if (!revision || !group || group.shift !== shift) return [];
+      const subject = data.catalog.find(s => s.id === a.subject_id);
+      if (!subject) return [];
+      return data.assignmentBlocks.filter(block => block.revision_id === revision.id).map(block => ({
+        assignment: a, revision, subject, group, block, pending: true as const,
+      }));
+    });
+  const pendingRows = [
+    ...persistedDraftRows,
+    ...pendingRevisions
     .filter(item => item.context.teacherId === teacherId && item.context.periodId === selectedPeriod?.id && item.context.shift === shift)
     .flatMap(item => {
       const revision = data.revisions.find(r => r.id === item.revisionId);
@@ -83,10 +97,12 @@ export default function AssignmentsPage() {
         subject, group, block,
         pending: true as const,
       }));
-    });
+    }),
+  ];
+  const dedupedPendingRows = [...new Map(pendingRows.map(item => [item.revision.id + "|" + item.block.day_of_week + "|" + item.block.start_time, item])).values()];
   const gridRows = [
     ...rows.map(item => ({ ...item, pending: false as const })),
-    ...pendingRows,
+    ...dedupedPendingRows,
   ];
   const scheduleConflicts = gridRows.flatMap(item => {
     const candidate = item.block;
