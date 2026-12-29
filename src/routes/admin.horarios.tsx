@@ -32,6 +32,7 @@ export default function AssignmentsPage() {
   const [teacherId, setTeacherId] = useState("");
   const [periodId, setPeriodId] = useState("");
   const [editor, setEditor] = useState<AssignmentEditorState | null>(null);
+  const [selectedCells, setSelectedCells] = useState<AssignmentDraft['block'][]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
   const [creatingCalendar, setCreatingCalendar] = useState(false);
@@ -122,6 +123,7 @@ export default function AssignmentsPage() {
           end_time: item.block.end_time.slice(0,5),
           classroom_id: item.block.classroom_id || "",
         },
+        blocks: data.assignmentBlocks.filter(b => b.revision_id === item.revision.id).map(b => ({ day_of_week: b.day_of_week, start_time: b.start_time.slice(0,5), end_time: b.end_time.slice(0,5), classroom_id: b.classroom_id || "" })),
       },
     };
   }
