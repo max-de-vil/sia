@@ -24,7 +24,7 @@ export async function saveAssignment(d: AssignmentDraft, context: AssignmentCont
     p_period: context.periodId,
     // Kept only for compatibility with the existing RPC. The server uses the
     // common starts_on/ends_on of academic_periods for every revision.
-    p_effective: null,
+    p_effective: context.effectiveFrom,
     p_note: d.note,
     p_blocks: [d.block],
   });
