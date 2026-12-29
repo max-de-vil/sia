@@ -182,7 +182,7 @@ export default function AssignmentsPage() {
       },
     };
   }
-  function editDraft(item: typeof rows[number]): AssignmentEditorState {
+  function editDraft(item: typeof gridRows[number]): AssignmentEditorState {
     const period = data.periods.find(p => p.id === item.assignment.academic_period_id);
     return {
       context: {
@@ -194,8 +194,9 @@ export default function AssignmentsPage() {
       },
       draft: {
         assignmentId: item.assignment.id,
-        
-        expectedVersion: Math.max(...data.revisions.filter(x => x.assignment_id === item.assignment.id).map(x => x.version)),
+        revisionId: item.pending ? item.revision.id : undefined,
+        cancelRevisionId: item.revision.id,
+        expectedVersion: item.pending ? item.revision.version : Math.max(...data.revisions.filter(x => x.assignment_id === item.assignment.id).map(x => x.version)),
         subjectId: item.assignment.subject_id,
         groupId: item.assignment.group_id || "",
         note: item.revision.note || "",
@@ -213,6 +214,17 @@ export default function AssignmentsPage() {
     const handleShiftRelease = (event: KeyboardEvent) => {
       if (event.key !== "Shift" || selectedCells.length === 0 || !teacherId || !selectedPeriod || editor) return;
       const ordered = [...selectedCells].sort((a,b) => a.day_of_week.localeCompare(b.day_of_week) || a.start_time.localeCompare(b.start_time));
+      const selectedItems = ordered.map(block => cells.get(keyOf(block.day_of_week, block.start_time.slice(0,5)))).filter(Boolean);
+      const occupied = selectedItems.filter(item => item && item.assignment.id);
+      if (occupied.length) {
+        const assignmentId = occupied[0]!.assignment.id;
+        if (occupied.some(item => item!.assignment.id !== assignmentId)) {
+          setError("Selecciona bloques de una sola materia para editarlos o eliminarlos.");
+          return;
+        }
+        setEditor(editDraft(occupied[0]!));
+        return;
+      }
       const first = ordered[0];
       const base = newDraft(first.day_of_week, [first.start_time, first.end_time]);
       setEditor({ ...base, draft: { ...base.draft, blocks: ordered } });
@@ -269,7 +281,7 @@ export default function AssignmentsPage() {
         <tbody>{SHIFT_PERIODS[shift].map(period=><tr key={period[0]} className="h-20">
           <th className="h-20 whitespace-nowrap p-2 text-left">{period[0]}–{period[1]}</th>
           {WEEKDAYS.map(day=>{const cellKey=keyOf(day,period[0]);const item=cells.get(cellKey);if(mergedCovered.has(cellKey))return null;const span=mergedSpans.get(cellKey)||1;return <td key={day} rowSpan={span} style={{ height: `calc(${span} * 5rem + ${(span - 1) * 0.25}rem)` }} className="min-w-28 align-middle">
-            <button type="button" onClick={(event)=>{if(event.shiftKey && !item){setSelectedCells(current=>current.some(x=>x.day_of_week===day && x.start_time===period[0])?current.filter(x=>!(x.day_of_week===day && x.start_time===period[0])):[...current,{day_of_week:day,start_time:period[0],end_time:period[1],classroom_id:""}]);return;}setSelectedCells([]);setEditor(item ? editDraft(item) : newDraft(day,period));}}
+            <button type="button" onClick={(event)=>{if(event.shiftKey){setSelectedCells(current=>current.some(x=>x.day_of_week===day && x.start_time===period[0])?current.filter(x=>!(x.day_of_week===day && x.start_time===period[0])):[...current,{day_of_week:day,start_time:item?.block.start_time.slice(0,5)||period[0],end_time:item?.block.end_time.slice(0,5)||period[1],classroom_id:item?.block.classroom_id||""}]);return;}setSelectedCells([]);setEditor(item ? editDraft(item) : newDraft(day,period));}}
               className={"block h-full min-h-16 w-full rounded-xl border p-2 text-left text-xs transition-colors focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0 "+(selectedCells.some(x=>x.day_of_week===day && x.start_time===period[0])?"border-amber-400 bg-amber-400/15":item?.pending?"border-amber-400/70 bg-amber-400/10":item?"border-cyan-400/30 bg-cyan-500/10 hover:bg-cyan-500/20":"border-border bg-muted/30 hover:bg-muted/50 active:bg-muted/50")}>
               <strong className="block text-xs">{item?.subject?.name || (item ? "Materia" : "+ Asignar materia")}</strong>
               {item && <><span className="block text-[11px]">Grupo {item.group?.name || "Por verificar"}</span><span className="block text-[11px] text-muted-foreground">{item.block.classroom || data.classrooms.find(room => room.id === item.block.classroom_id)?.code || "Aula por verificar"}</span>{item.pending && <span className="mt-1 inline-block rounded bg-amber-400/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200">Pendiente</span>}</>}
@@ -281,7 +293,7 @@ export default function AssignmentsPage() {
     </Card> : <Card className="p-6 text-sm text-muted-foreground">Crea o selecciona un Calendario para configurar las materias y los bloques.</Card>}
     {uniqueConflicts.length > 0 && <Card role="alert" className="border-rose-500/70 bg-rose-500/10 p-4"><p className="text-lg font-bold text-rose-200">No se puede descargar este horario: hay cruces de horario</p><div className="mt-2 space-y-2">{uniqueConflicts.map((conflict,index)=><div key={index} className="rounded-lg border border-rose-400/30 bg-black/10 p-3 text-sm"><p className="font-semibold text-rose-100">Materia en conflicto: {conflict.subject}</p><p>Grupo: {conflict.group} · Profesor: {conflict.teacher}</p><p>{conflict.day} · {conflict.start}–{conflict.end}</p></div>)}</div></Card>}
     {pendingRevisions.length > 0 && <Card className="flex flex-wrap items-center justify-between gap-3 border-amber-400/70 bg-amber-400/10 p-3"><div><p className="font-semibold text-amber-200">Horario pendiente de confirmación</p><p className="text-xs text-muted-foreground">{pendingRows.length} bloques preparados. Aún no son oficiales.</p></div><Button disabled={confirmingSchedule} onClick={async()=>{setConfirmingSchedule(true);setError("");try{for(const item of pendingRevisions){await transitionAssignment(item.revisionId,item.version,"confirm");}await refresh();setPendingRevisions([]);}catch(e){setError(typeof e==="object" && e && "message" in e ? String((e as {message:unknown}).message) : "No se pudo confirmar el horario.");}finally{setConfirmingSchedule(false);}}}>{confirmingSchedule ? "Confirmando…" : "Confirmar horario"}</Button></Card>}
-    {editor && <AssignmentEditor key={editor.context.teacherId+":"+editor.context.periodId+":"+editor.context.shift+":"+editor.draft.block.day_of_week+":"+editor.draft.block.start_time+":"+(editor.draft.assignmentId||"new")} initial={editor.draft} context={editor.context} onClose={()=>{setEditor(null);setSelectedCells([]);}} onSaved={(revisionId,version,draft,ctx)=>{setPendingRevisions(current=>[...current.filter(item=>item.revisionId!==revisionId),{revisionId,version,draft,context:ctx}]);setEditor(null);setSelectedCells([]);}} />}
+    {editor && <AssignmentEditor key={editor.context.teacherId+":"+editor.context.periodId+":"+editor.context.shift+":"+editor.draft.block.day_of_week+":"+editor.draft.block.start_time+":"+(editor.draft.assignmentId||"new")} initial={editor.draft} context={editor.context} onClose={()=>{setEditor(null);setSelectedCells([]);}} onDeleted={async()=>{setEditor(null);setSelectedCells([]);await refresh();}} onSaved={(revisionId,version,draft,ctx)=>{setPendingRevisions(current=>[...current.filter(item=>item.revisionId!==revisionId),{revisionId,version,draft,context:ctx}]);setEditor(null);setSelectedCells([]);}} />}
     {error && <Card role="alert" className="border-rose-500/70 bg-rose-500/10 p-4"><p className="font-semibold text-rose-300">No se pudo completar la operación</p><p className="mt-1 text-sm text-rose-100">{error}</p></Card>}
   </div>;
 
