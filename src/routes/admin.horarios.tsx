@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { AssignmentEditor } from "@/components/scheduling/AssignmentEditor";
 import { useScheduleSync } from "@/hooks/useScheduleSync";
-import { ensureCalendar, refreshAssignments } from "@/services/assignmentService";
+import { ensureCalendar, refreshAssignments, transitionAssignment } from "@/services/assignmentService";
 import { idMaps } from "@/services/bootstrap";
 import { buildTimetablePdf, downloadPdf } from "@/services/schedulePdfService";
 import type { TimetableDocument } from "@/services/schedulePdfService";
@@ -33,6 +33,8 @@ export default function AssignmentsPage() {
   const [periodId, setPeriodId] = useState("");
   const [editor, setEditor] = useState<AssignmentEditorState | null>(null);
   const [selectedCells, setSelectedCells] = useState<AssignmentDraft['block'][]>([]);
+  const [pendingRevisions, setPendingRevisions] = useState<Array<{ revisionId: string; version: number; draft: AssignmentDraft; context: AssignmentContext }>>([]);
+  const [confirmingSchedule, setConfirmingSchedule] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
   const [creatingCalendar, setCreatingCalendar] = useState(false);
@@ -185,7 +187,11 @@ export default function AssignmentsPage() {
       </table>
       {selectedCells.length > 0 && <div className="mt-3 flex flex-wrap items-center gap-2"><span className="text-sm text-muted-foreground">{selectedCells.length} bloques seleccionados. Mantén Shift y pulsa más celdas para agregarlas o quitarlas.</span><Button onClick={()=>{const ordered=[...selectedCells].sort((a,b)=>a.day_of_week.localeCompare(b.day_of_week)||a.start_time.localeCompare(b.start_time));const first=ordered[0];const base=newDraft(first.day_of_week,[first.start_time,first.end_time]);setEditor({...base,draft:{...base.draft,blocks:ordered}});setSelectedCells([]);}}>Asignar materia a los bloques</Button><Button variant="outline" onClick={()=>setSelectedCells([])}>Limpiar selección</Button></div>}
     </Card> : <Card className="p-6 text-sm text-muted-foreground">Crea o selecciona un Calendario para configurar las materias y los bloques.</Card>}
-    {editor && <AssignmentEditor key={`${editor.context.teacherId}:${editor.context.periodId}:${editor.context.shift}:${editor.draft.block.day_of_week}:${editor.draft.block.start_time}:${editor.draft.assignmentId || "new"}`} initial={editor.draft} context={editor.context} onClose={()=>{setEditor(null);void refresh();}} />}
+    {pendingRevisions.length > 0 && <Card className="flex flex-wrap items-center justify-between gap-3 border-amber-400/40 p-4">
+      <div><p className="font-semibold">Cambios pendientes de confirmar</p><p className="text-sm text-muted-foreground">{pendingRevisions.length} asignación(es) preparadas. Los cambios aún no son oficiales.</p></div>
+      <Button disabled={confirmingSchedule} onClick={async()=>{setConfirmingSchedule(true);setError("");try{for(const item of pendingRevisions){await transitionAssignment(item.revisionId,item.version,"confirm");}await refresh();setPendingRevisions([]);}catch(e){setError(e instanceof Error?e.message:"No se pudo confirmar el horario.");}finally{setConfirmingSchedule(false);}}}>{confirmingSchedule ? "Confirmando…" : "Confirmar horario"}</Button>
+    </Card>}
+    {editor && <AssignmentEditor key={editor.context.teacherId+":"+editor.context.periodId+":"+editor.context.shift+":"+editor.draft.block.day_of_week+":"+editor.draft.block.start_time+":"+(editor.draft.assignmentId||"new")} initial={editor.draft} context={editor.context} onClose={()=>setEditor(null)} onSaved={(revisionId,version,draft,ctx)=>{setPendingRevisions(current=>[...current,{revisionId,version,draft,context:ctx}]);setEditor(null);}} />}
     {error && <p role="alert" className="text-destructive">{error}</p>}
   </div>;
 
