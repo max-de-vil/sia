@@ -26,11 +26,10 @@ export function AssignmentEditor({
   const [groupQuery, setGroupQuery] = useState("");
   const selected = data.catalog.find((s) => s.id === draft.subjectId);
   const selectedGroup = data.rawGroups.find((g) => g.id === draft.groupId);
-  const groups = data.rawGroups.filter(
-    (g) =>
-      g.shift === context.shift &&
-      (!selected || (g.career_id === selected.career_id && g.semester === selected.semester)),
-  );
+  // Mostrar todos los grupos del turno; la compatibilidad de carrera/semestre
+  // se valida al seleccionar y al guardar, sin ocultar resultados de búsqueda.
+  const groups = data.rawGroups.filter((g) => g.shift === context.shift);
+
   const groupRoom = data.groupClassrooms.find(
     (x) => x.group_id === draft.groupId && x.academic_period_id === context.periodId,
   );
@@ -99,9 +98,15 @@ export function AssignmentEditor({
               id="subject-search"
               aria-label="Buscar materia"
               placeholder="Escribe el nombre o clave de la materia…"
-              value={subjectQuery}
+              value={selected ? selected.name : subjectQuery}
               disabled={!!draft.assignmentId}
-              onChange={(event) => setSubjectQuery(event.target.value)}
+              onChange={(event) => {
+                setSubjectQuery(event.target.value);
+                if (selected && event.target.value !== selected.name) {
+                  setDraft((current) => ({ ...current, subjectId: "", groupId: "" }));
+                  setGroupQuery("");
+                }
+              }}
             />
             {subjectQuery.trim() && (
               <div className="max-h-40 overflow-y-auto rounded-md border border-border" aria-label="Resultados de materias">
@@ -123,7 +128,7 @@ export function AssignmentEditor({
                 {!subjectResults.length && <p className="p-3 text-sm text-muted-foreground">No se encontraron materias.</p>}
               </div>
             )}
-            {selected && <p className="text-xs text-muted-foreground">Materia seleccionada: {selected.name}</p>}
+            {selected && <p className="text-xs text-muted-foreground">Materia seleccionada</p>}
             {subjectQuery && !draft.assignmentId && (
               <Button type="button" variant="ghost" size="sm" onClick={() => setSubjectQuery("")}>Limpiar búsqueda</Button>
             )}
@@ -156,6 +161,9 @@ export function AssignmentEditor({
               </div>
             )}
             {selectedGroup && <p className="text-xs text-muted-foreground">Grupo seleccionado: {selectedGroup.name} · {selectedGroup.semester}°</p>}
+            {selected && selectedGroup && (selected.career_id !== selectedGroup.career_id || selected.semester !== selectedGroup.semester) && (
+              <p role="alert" className="text-xs text-amber-600">La materia es de {selected.semester}° semestre y el grupo es de {selectedGroup.semester}°. Selecciona una materia del mismo semestre y carrera.</p>
+            )}
           </div>
         </fieldset>
         {draft.groupId && !groupRoom && (
@@ -164,7 +172,7 @@ export function AssignmentEditor({
         {error && <p role="alert" className="text-destructive">{error}</p>}
         <div className="flex flex-wrap gap-2">
           <Button
-            disabled={busy || !draft.subjectId || !draft.groupId || !context.teacherId || !context.periodId || !groupRoom}
+            disabled={busy || !draft.subjectId || !draft.groupId || !selected || !selectedGroup || selected.career_id !== selectedGroup.career_id || selected.semester !== selectedGroup.semester || !context.teacherId || !context.periodId || !groupRoom}
             type="submit"
             aria-busy={busy}
           >
