@@ -43,7 +43,13 @@ export function overlaps(a: ScheduleBlock, b: ScheduleBlock) {
 }
 export function validateBlocks(blocks: ScheduleBlock[]): string | null {
   if (!blocks.length) return "Agrega al menos un bloque.";
-  for (const b of blocks) {
+  // A selected cell can also exist in the saved proposal. Treat an exact
+  // duplicate as one block; real time overlaps remain invalid.
+  const uniqueBlocks = [...new Map(blocks.map((b) => [
+    [b.day_of_week, b.start_time.slice(0, 5), b.end_time.slice(0, 5), b.classroom_id].join("|"),
+    b,
+  ])).values()];
+  for (const b of uniqueBlocks) {
     if (
       !/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(b.start_time) ||
       !/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(b.end_time) ||
@@ -52,7 +58,7 @@ export function validateBlocks(blocks: ScheduleBlock[]): string | null {
       return "La hora fin debe ser posterior al inicio.";
     if (!b.classroom_id) return "Selecciona un aula en cada bloque.";
   }
-  if (blocks.some((a, i) => blocks.some((b, j) => j > i && overlaps(a, b))))
+  if (uniqueBlocks.some((a, i) => uniqueBlocks.some((b, j) => j > i && overlaps(a, b))))
     return "Los bloques se solapan entre sí.";
   return null;
 }
