@@ -86,7 +86,7 @@ export default function AssignmentsPage() {
   const hasSchedule = gridRows.length > 0;
   const doc: TimetableDocument = {
     teacher: teacher?.name || "", teacherCode: teacher?.code || "",
-    rows: rows.map(x => ({
+    rows: gridRows.map(x => ({
       subject: x.subject?.name || "Materia por verificar", code: x.subject?.code || "Sin CRN",
       group: x.group?.name || "Grupo por verificar", semester: x.subject?.semester || x.group?.semester || 0,
       day: DAYS[x.block.day_of_week], start: x.block.start_time.slice(0,5), end: x.block.end_time.slice(0,5),
@@ -205,7 +205,6 @@ export default function AssignmentsPage() {
       <div><Button variant="ghost" onClick={()=>{setTeacherId("");setEditor(null);setCreatingCalendar(false);}}>← Profesores</Button><h2 className="mt-2 text-2xl font-bold">{teacher.code} — {teacher.name}</h2><p className="text-sm text-muted-foreground">Horario académico del profesor</p></div>
       <div className="flex flex-wrap gap-2">
         <Button variant="secondary" onClick={async()=>{try{downloadPdf(await buildTimetablePdf(doc), "horario-"+teacher.code+".pdf");}catch(e){setError(e instanceof Error?e.message:"No se pudo generar el horario.");}}} disabled={!hasSchedule}>Descargar horario</Button>
-        <Button variant="outline" disabled={!pendingRevisions.length || confirmingSchedule} onClick={async()=>{setConfirmingSchedule(true);setError("");try{for(const item of pendingRevisions){await transitionAssignment(item.revisionId,item.version,"confirm");}await refresh();setPendingRevisions([]);}catch(e){setError(e instanceof Error?e.message:"No se pudo confirmar el horario.");}finally{setConfirmingSchedule(false);}}}>{confirmingSchedule ? "Confirmando…" : pendingRevisions.length ? "Confirmar horario ("+pendingRevisions.length+")" : "Confirmar horario"}</Button>
       </div>
     </div>
     <div className="flex flex-wrap gap-2">
@@ -223,10 +222,10 @@ export default function AssignmentsPage() {
       <table className="w-full min-w-[720px] border-separate border-spacing-1 text-center text-sm">
         <thead><tr><th className="w-24 p-2 text-left">Horas</th>{WEEKDAYS.map(day=><th key={day} className="p-2 capitalize">{DAYS[day]}</th>)}</tr></thead>
         <tbody>{SHIFT_PERIODS[shift].map(period=><tr key={period[0]}>
-          <th className="whitespace-nowrap p-2 text-left">{period[0]}–{period[1]}</th>
+          <th className="h-20 whitespace-nowrap p-2 text-left">{period[0]}–{period[1]}</th>
           {WEEKDAYS.map(day=>{const cellKey=keyOf(day,period[0]);const item=cells.get(cellKey);if(mergedCovered.has(cellKey))return null;const span=mergedSpans.get(cellKey)||1;return <td key={day} rowSpan={span} className="min-w-28 align-middle">
             <button type="button" onClick={(event)=>{if(event.shiftKey && !item){setSelectedCells(current=>current.some(x=>x.day_of_week===day && x.start_time===period[0])?current.filter(x=>!(x.day_of_week===day && x.start_time===period[0])):[...current,{day_of_week:day,start_time:period[0],end_time:period[1],classroom_id:""}]);return;}setSelectedCells([]);setEditor(item ? editDraft(item) : newDraft(day,period));}}
-              className={"block min-h-16 w-full rounded-xl border p-2 text-left text-xs transition-colors focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0 "+(selectedCells.some(x=>x.day_of_week===day && x.start_time===period[0])?"border-amber-400 bg-amber-400/15":item?.pending?"border-amber-400/70 bg-amber-400/10":item?"border-cyan-400/30 bg-cyan-500/10 hover:bg-cyan-500/20":"border-border bg-muted/30 hover:bg-muted/50 active:bg-muted/50")}>
+              className={"block h-full min-h-16 w-full rounded-xl border p-2 text-left text-xs transition-colors focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0 "+(selectedCells.some(x=>x.day_of_week===day && x.start_time===period[0])?"border-amber-400 bg-amber-400/15":item?.pending?"border-amber-400/70 bg-amber-400/10":item?"border-cyan-400/30 bg-cyan-500/10 hover:bg-cyan-500/20":"border-border bg-muted/30 hover:bg-muted/50 active:bg-muted/50")}>
               <strong className="block text-xs">{item?.subject?.name || (item ? "Materia" : "+ Asignar materia")}</strong>
               {item && <><span className="block text-[11px]">Grupo {item.group?.name || "Por verificar"}</span><span className="block text-[11px] text-muted-foreground">{item.block.classroom || data.classrooms.find(room => room.id === item.block.classroom_id)?.code || "Aula por verificar"}</span>{item.pending && <span className="mt-1 inline-block rounded bg-amber-400/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200">Pendiente</span>}</>}
             </button>
@@ -235,7 +234,7 @@ export default function AssignmentsPage() {
       </table>
       {selectedCells.length > 0 && <div className="mt-3 rounded-lg border border-amber-400/40 bg-amber-400/5 p-3"><p className="text-sm text-muted-foreground">{selectedCells.length} bloques seleccionados. Selecciona una materia y un grupo en el formulario inferior.</p><div className="mt-2"><Button variant="outline" size="sm" onClick={()=>{setSelectedCells([]);setEditor(null);}}>Limpiar selección</Button></div></div>}
     </Card> : <Card className="p-6 text-sm text-muted-foreground">Crea o selecciona un Calendario para configurar las materias y los bloques.</Card>}
-    {pendingRevisions.length > 0 && <Card className="flex flex-wrap items-center justify-between gap-3 border-amber-400/70 bg-amber-400/10 p-3"><div><p className="font-semibold text-amber-200">Horario pendiente de confirmación</p><p className="text-xs text-muted-foreground">{pendingRows.length} bloques preparados. Aún no son oficiales.</p></div><Button disabled={confirmingSchedule} onClick={async()=>{setConfirmingSchedule(true);setError("");try{for(const item of pendingRevisions){await transitionAssignment(item.revisionId,item.version,"confirm");}await refresh();setPendingRevisions([]);}catch(e){setError(e instanceof Error?e.message:"No se pudo confirmar el horario.");}finally{setConfirmingSchedule(false);}}}>{confirmingSchedule ? "Confirmando…" : "Confirmar horario"}</Button></Card>}
+    {pendingRevisions.length > 0 && <Card className="flex flex-wrap items-center justify-between gap-3 border-amber-400/70 bg-amber-400/10 p-3"><div><p className="font-semibold text-amber-200">Horario pendiente de confirmación</p><p className="text-xs text-muted-foreground">{pendingRows.length} bloques preparados. Aún no son oficiales.</p></div><Button disabled={confirmingSchedule} onClick={async()=>{setConfirmingSchedule(true);setError("");try{for(const item of pendingRevisions){await transitionAssignment(item.revisionId,item.version,"confirm");}await refresh();setPendingRevisions([]);}catch(e){setError(typeof e==="object" && e && "message" in e ? String((e as {message:unknown}).message) : "No se pudo confirmar el horario.");}finally{setConfirmingSchedule(false);}}}>{confirmingSchedule ? "Confirmando…" : "Confirmar horario"}</Button></Card>}
     {editor && <AssignmentEditor key={editor.context.teacherId+":"+editor.context.periodId+":"+editor.context.shift+":"+editor.draft.block.day_of_week+":"+editor.draft.block.start_time+":"+(editor.draft.assignmentId||"new")} initial={editor.draft} context={editor.context} onClose={()=>{setEditor(null);setSelectedCells([]);}} onSaved={(revisionId,version,draft,ctx)=>{setPendingRevisions(current=>[...current.filter(item=>item.revisionId!==revisionId),{revisionId,version,draft,context:ctx}]);setEditor(null);setSelectedCells([]);}} />}
     {error && <p role="alert" className="text-destructive">{error}</p>}
   </div>;
