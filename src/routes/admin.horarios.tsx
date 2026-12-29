@@ -196,6 +196,7 @@ export default function AssignmentsPage() {
         assignmentId: item.assignment.id,
         revisionId: item.pending ? item.revision.id : undefined,
         cancelRevisionId: item.revision.id,
+        cancelRevisionVersion: item.revision.version,
         expectedVersion: item.pending ? item.revision.version : Math.max(...data.revisions.filter(x => x.assignment_id === item.assignment.id).map(x => x.version)),
         subjectId: item.assignment.subject_id,
         groupId: item.assignment.group_id || "",
